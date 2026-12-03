@@ -11,7 +11,7 @@ import {SENSORS,SMAP} from './sensors.js';
 const CTRL={env:[]};   // tabblad Sensor komt uit sensor.params (sleutels met prefix "<id>.")
 CTRL.env=[
   {g:'Wereld',items:[
-   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker']]},
+   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein']]},
    {k:'speed',label:'Rijsnelheid',min:1,max:40,step:1,fmt:v=>v+' m/s ('+Math.round(v*3.6)+' km/h)'}]},
   {g:'Weer en ondergrond',items:[
    {k:'rain',label:'Regen',min:0,max:1,step:0.05,fmt:v=>v==0?'droog':v<0.35?'lichte regen':v<0.7?'matige regen':'stortbui'},

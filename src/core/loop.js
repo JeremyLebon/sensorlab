@@ -9,7 +9,7 @@ import {resize,setLayout,buildLayoutButtons,VIS} from './layout.js';
 import {buildPanels} from './panels.js';
 import {buildControls,syncControls} from './ui.js';
 import {applyState,buildExps,EXPS} from './experiments.js';
-import {SENSORS} from './sensors.js';
+import {SENSORS,SMAP} from './sensors.js';
 import {canTick,initCan,canDebug} from './can.js';
 
 let last=performance.now();
@@ -50,5 +50,5 @@ export function start(){
   setLayout(innerWidth<860?['world']:['world',...SENSORS.map(s=>s.views[0].id)]);
   requestAnimationFrame(frame);
   // testhaak (tests/smoke.mjs)
-  window.__sim={EGO,S,F,SENSORS,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench,can:canDebug};
+  window.__sim={EGO,S,F,SENSORS,sensors:SMAP,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench,can:canDebug};
 }

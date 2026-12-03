@@ -6,7 +6,8 @@ import {S} from './state.js';
 import street from '../worlds/street.js';
 import highway from '../worlds/highway.js';
 import farm from '../worlds/farm.js';
-export const WORLDS={street,highway,farm};
+import parking from '../worlds/parking.js';
+export const WORLDS={street,highway,farm,parking};
 export let W=null;                             // enkel in dit bestand toewijzen (live binding voor importeurs)
 export const TDX=new Map();                    // verplaatsing van rijdend verkeer (blijft bij herbouw)
 export const onPrims=[];                       // callbacks na het herbouwen van de botsvormen (bv. lidar-hoekvakken)

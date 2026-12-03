@@ -57,6 +57,21 @@ ok(!r.real['Voetganger'], 'voetganger op 45 m buiten bereik van de radar (mrr)')
 r = await radar({world: 'highway', lidar: {live: false}, radar: {preset: 'lrr', statFilter: true}});
 ok(!r.real['Vangrail (0,55–0,8 m)'] && r.filt['Vangrail (0,55–0,8 m)'] > 0, 'stilstandfilter verwijdert de vangrail');
 
+// ultrasoon: kernuitspraken van de experimenten (zie src/sensors/ultra/experiments.js)
+const ultra = set => page.evaluate(async s => { const sim = window.__sim; sim.applyState(s); await new Promise(r => setTimeout(r, 600));
+  const m = sim.sensors.ultra.stats(); return Object.fromEntries(m.res.map(r => [r.sp.id, {d: r.d, obj: r.obj, blind: r.blind}])); }, set);
+const U0 = {world: 'parking', ped: {x: 30, y: 5}, lidar: {live: false}};
+let u = await ultra({...U0, ped: {x: 1.4, y: 0.3}, ultra: {preset: 'pdc'}});
+ok(Math.abs(u.VLi.d - 1.22) < 0.05 && Math.abs(u.VRi.d - 1.32) < 0.05, `ultrasoon: kind voor de wagen, links binnen ${u.VLi.d?.toFixed(2)} m, rechts binnen ${u.VRi.d?.toFixed(2)} m`);
+u = await ultra({...U0, vx: 7.5, ultra: {preset: 'pdc', set: 'front'}});
+ok(u.VLb.obj === 'Schuine muur (45°)' && u.VLi.d === null, 'ultrasoon: schuine muur enkel gezien door voor links buiten');
+u = await ultra({...U0, vx: 14.4, ultra: {preset: 'pdc', set: 'front'}});
+ok(u.VLi.obj === 'Glazen etalage', 'ultrasoon: wielstop dichtbij onder de kegel, meting springt naar de etalage');
+u = await ultra({...U0, dog: {x: 30, y: 5}, ultra: {preset: 'pdc', set: 'rear', temp: -15, tempComp: false, noise: 0}});
+ok(Math.abs(u.ARi.d - 1.81) < 0.02, `ultrasoon: −15 °C zonder compensatie meet ${u.ARi.d?.toFixed(2)} m i.p.v. 1,70 m`);
+u = await ultra({...U0, ped: {x: 0.28, y: 0.25}, ultra: {preset: 'pdc', set: 'front'}});
+ok(u.VLi.blind && u.VLi.d === null, 'ultrasoon: kind in de dode zone wordt niet gemeten');
+
 // worker en main thread moeten exact dezelfde puntenwolk geven (zelfde seed per kolom)
 const nW = await page.evaluate(() => window.__sim.SENSORS[0].workerCount());
 console.log(`  info workers: ${nW}`);
