@@ -7,7 +7,8 @@ import street from '../worlds/street.js';
 import highway from '../worlds/highway.js';
 import farm from '../worlds/farm.js';
 import parking from '../worlds/parking.js';
-export const WORLDS={street,highway,farm,parking};
+import city from '../worlds/city.js';
+export const WORLDS={street,highway,farm,parking,city};
 export let W=null;                             // enkel in dit bestand toewijzen (live binding voor importeurs)
 export const TDX=new Map();                    // verplaatsing van rijdend verkeer (blijft bij herbouw)
 export const onPrims=[];                       // callbacks na het herbouwen van de botsvormen (bv. lidar-hoekvakken)
@@ -27,17 +28,22 @@ export function buildWorld(){
     o.models.push({k:'truck',cx,cy,col:o.col});o.hx=cx;o.hy=cy;};
   const person=(o,x,y,h=1.78)=>{cyl(o,x,y,0.22,0,h,'person');o.hx=x;o.hy=y;};
   W=WORLDS[S.world].build({O,box,cyl,wall,car,truck,person});   // vult ook objs
-  objs.forEach((o,i)=>{o.idx=i;o.uid=o.name+'#'+i;o.dx=TDX.get(o.uid)||0;});W.objs=objs;W.dynamic=objs.some(o=>o.v!==0);
+  objs.forEach((o,i)=>{o.idx=i;o.uid=o.name+'#'+i;o.dx=TDX.get(o.uid)||0;o.dy=0;o.vyNow=0;if(o.walk){o.wt=TDX.get(o.uid+'#w')||0;walkPos(o);}});W.objs=objs;W.dynamic=objs.some(o=>o.v!==0||o.walk);
   buildPrims();
 }
+// heen en weer lopen in y: walk = {d (afstand, + = naar links), v (m/s), pause (s), t0 (startfase, s)}; o.dy en o.vyNow
+export function walkPos(o){const w=o.walk,T=Math.abs(w.d)/w.v,P=2*(T+w.pause),t=((o.wt+(w.t0||0))%P+P)%P;
+  if(t<w.pause){o.dy=0;o.vyNow=0;}else if(t<w.pause+T){o.dy=(t-w.pause)*w.v*Math.sign(w.d||1);o.vyNow=w.v*Math.sign(w.d);}
+  else if(t<2*w.pause+T){o.dy=w.d;o.vyNow=0;}else{o.dy=w.d-(t-2*w.pause-T)*w.v*Math.sign(w.d);o.vyNow=-w.v*Math.sign(w.d);}
+  o.dy=Math.abs(w.d)<1e-9?0:Math.sign(w.d)*Math.min(Math.abs(w.d),Math.abs(o.dy));}
 export function buildPrims(){
   const P=[];
   // pi = index van het onderdeel binnen het object (een box levert 4 segmenten met dezelfde pi)
-  for(const ob of W.objs){const dx=ob.dx;ob.parts.forEach((p,pi)=>{
-    if(p.s==='box'){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),pts=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>[dx+p.cx+(a*p.lx/2)*c-(b*p.ly/2)*s,p.cy+(a*p.lx/2)*s+(b*p.ly/2)*c]);
+  for(const ob of W.objs){const dx=ob.dx,dy=ob.dy||0;ob.parts.forEach((p,pi)=>{
+    if(p.s==='box'){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),pts=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>[dx+p.cx+(a*p.lx/2)*c-(b*p.ly/2)*s,dy+p.cy+(a*p.lx/2)*s+(b*p.ly/2)*c]);
       for(let i=0;i<4;i++){const A=pts[i],B=pts[(i+1)%4];P.push({k:0,o:ob,pi,x1:A[0],y1:A[1],x2:B[0],y2:B[1],z0:p.z0,z1:p.z1});}}
-    else if(p.s==='cyl')P.push({k:1,o:ob,pi,cx:dx+p.cx,cy:p.cy,r:p.r,z0:p.z0,z1:p.z1});
-    else P.push({k:0,o:ob,pi,x1:dx+p.x1,y1:p.y1,x2:dx+p.x2,y2:p.y2,z0:p.z0,z1:p.z1});});}
+    else if(p.s==='cyl')P.push({k:1,o:ob,pi,cx:dx+p.cx,cy:dy+p.cy,r:p.r,z0:p.z0,z1:p.z1});
+    else P.push({k:0,o:ob,pi,x1:dx+p.x1,y1:dy+p.y1,x2:dx+p.x2,y2:dy+p.y2,z0:p.z0,z1:p.z1});});}
   W.prims=P;for(const f of onPrims)f();
 }
 /* wegmarkering: retroreflecterende verf → hogere reflectie dan asfalt (definitie per wereld) */

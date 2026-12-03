@@ -146,7 +146,7 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 .pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,auto);gap:6px;touch-action:none;user-select:none}
 .pad button{font:600 15px var(--f-body);padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .pad button.on{background:var(--acc);color:var(--surface)}
-.dash{position:absolute;right:12px;top:12px;min-width:170px;font:12px/1.5 var(--f-mono);background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:6px 10px;pointer-events:none;font-variant-numeric:tabular-nums}
+.dash{position:absolute;right:12px;bottom:70px;min-width:170px;font:12px/1.5 var(--f-mono);background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:6px 10px;pointer-events:none;font-variant-numeric:tabular-nums}
 .dash .spd{font:700 26px/1.1 var(--f-display)}
 .dash .bar{display:inline-block;height:7px;border-radius:2px;vertical-align:1px}
 .dash .ns{color:#fff;background:var(--bad);border-radius:4px;padding:1px 6px;font-weight:600}
@@ -258,7 +258,7 @@ var S = {
 var EGO = { yaw: 0, vyRate: 0, target: 0, mode: "cruise", v: 0, steer: 0, w: 0, acc: 0, gas: 0, brake: 0 };
 var BASE = JSON.parse(JSON.stringify(S));
 var F = { dirty: true, worldDirty: true, pendingCam: null, driving: false };
-var WORLDSTART = { street: { ped: { x: 12, y: 1.2 }, dog: { x: 7, y: -1.8 }, speed: 8 }, farm: { ped: { x: 18, y: -2 }, dog: { x: 9, y: 1.6 }, speed: 6 }, highway: { ped: { x: 334, y: -8.2 }, dog: { x: 0, y: 0 }, speed: 30 }, parking: { ped: { x: 1.4, y: 0.3 }, dog: { x: -6, y: -1.2 }, speed: 1 } };
+var WORLDSTART = { street: { ped: { x: 12, y: 1.2 }, dog: { x: 7, y: -1.8 }, speed: 8 }, farm: { ped: { x: 18, y: -2 }, dog: { x: 9, y: 1.6 }, speed: 6 }, highway: { ped: { x: 334, y: -8.2 }, dog: { x: 0, y: 0 }, speed: 30 }, parking: { ped: { x: 1.4, y: 0.3 }, dog: { x: -6, y: -1.2 }, speed: 1 }, city: { ped: { x: 36, y: -5.2 }, dog: { x: 58, y: 6.6 }, speed: 11 } };
 
 // src/worlds/street.js
 var street_default = {
@@ -523,8 +523,109 @@ var parking_default = {
   }
 };
 
+// src/worlds/city.js
+var XC0 = 150;
+var XC1 = 158;
+var city_default = {
+  label: "Stad",
+  build({ O, box: box2, cyl, wall, car, person }) {
+    let o;
+    const W4 = {
+      ground: "city",
+      lanes: [0, 3.5],
+      x0: -60,
+      x1: 340,
+      roads: [[-4.3, 5.5]],
+      rects: [[XC0, XC1, -60, 60]],
+      start: 0,
+      end: 300,
+      dust: { dx: 10, dy: 0, r: 4 },
+      hud: [["Overstekende voetganger", "voetganger"], ["Fietser", "fietser"]]
+    };
+    o = O("Overstekende voetganger", 0.35, "#e2557a", { key: true, walk: { d: 10.5, v: 1.4, pause: 3, t0: 0 } });
+    person(o, 71.6, -4.6);
+    o = O("Kind tussen geparkeerde auto's", 0.35, "#ff7ab0", { key: true, walk: { d: 4.2, v: 1.1, pause: 6, t0: 2 } });
+    cyl(o, 112.5, -3.4, 0.16, 0, 1.1, "person");
+    o.hx = 112.5;
+    o.hy = -3.4;
+    o = O("Fietser", 0.35, "#2fb3a0", { key: true, v: 5 });
+    box2(o, 40, -0.9, 1.7, 0.5, 0, 1.7, 0);
+    o.hx = 40;
+    o.hy = -0.9;
+    for (const [x, c, v] of [[90, "#c9ccd1", -9], [210, "#9c2b2b", -10], [300, "#2b5aa8", -8]]) {
+      o = O("Tegenligger", 0.6, c, { key: true, v });
+      car(o, x, 3.5, Math.PI, c);
+    }
+    o = O("Kruisend verkeer", 0.6, "#e6c229", { key: true, walk: { d: 80, v: 9, pause: 5, t0: 4 } });
+    car(o, 154, -40, Math.PI / 2, "#e6c229");
+    o = O("Voetganger", 0.35, "#e2557a", { key: true });
+    person(o, S.ped.x, S.ped.y);
+    o = O("Hond (0,5 m)", 0.3, "#c98a4b", { key: true });
+    box2(o, S.dog.x, S.dog.y, 0.75, 0.28, 0, 0.5, 0.4, "dog");
+    o.hx = S.dog.x;
+    o.hy = S.dog.y;
+    const parked = [[20, "#d9dde0"], [26, "#3a3f45"], [44, "#b23a3a"], [50, "#f1f4f6"], [95, "#5c6b7a"], [101, "#c7a12b"], [124, "#2f6db5"], [130, "#e6e9ec"], [176, "#16191c"], [182, "#7a8b5c"], [230, "#b8c3cc"], [236, "#c43d2a"]];
+    for (const [x, c] of parked) {
+      o = O("Geparkeerde auto", 0.6, c, { key: true });
+      car(o, x, -3.1, 0, c);
+    }
+    o = O("Bestelwagen (geparkeerd)", 0.5, "#e8eaec", { key: true });
+    box2(o, 107.5, -3.15, 5.4, 2, 0.3, 2.6);
+    o = O("Stoeprand (15 cm)", 0.25, "#9aa3ab", { key: true });
+    wall(o, -60, -4.3, XC0, -4.3, 0, 0.15, 0.25);
+    wall(o, XC1, -4.3, 340, -4.3, 0, 0.15, 0.25);
+    wall(o, -60, 5.5, XC0, 5.5, 0, 0.15, 0.25);
+    wall(o, XC1, 5.5, 340, 5.5, 0, 0.15, 0.25);
+    o = O("Bomen (stam)", 0.3, "#6b4b2e", { key: true });
+    const trees = [];
+    for (let x = -30; x <= 320; x += 16) if (x < XC0 - 4 || x > XC1 + 4) {
+      trees.push([x, -5.6], [x + 8, 7.3]);
+    }
+    for (const [x, y] of trees) cyl(o, x, y, 0.15, 0, 3.2);
+    o = O("Bomen (kruin)", 0.15, "#4f9a52", { glass: false });
+    for (const [x, y] of trees) cyl(o, x, y, 1.6, 3.2, 6.4);
+    o = O("Verkeerslichten", 0.5, "#2c3135", { key: true });
+    for (const [x, y] of [[XC0 - 1, -4.8], [XC1 + 1, 6], [XC0 - 1, 6], [XC1 + 1, -4.8]]) cyl(o, x, y, 0.08, 0, 3.6);
+    o = O("Verkeersbord (retroreflecterend)", 3, "#2a8fd6", { key: true });
+    box2(o, 64, -4.9, 0.05, 0.7, 2, 2.7);
+    box2(o, 140, -4.9, 0.05, 0.7, 2, 2.7);
+    o = O("Glaswand bushokje", 0.08, "#8fc4ff", { glass: true, key: true });
+    wall(o, 196, 6.6, 202, 6.6, 0, 2.4, 0.04);
+    o = O("Bushokje (dak)", 0.4, "#7b8794");
+    box2(o, 199, 7.4, 6.4, 1.8, 2.4, 2.55);
+    o = O("Gebouwen", 0.4, "#a7b0b8");
+    const row = (y0, dir, seed) => {
+      let x = -60, i = seed;
+      while (x < 340) {
+        const w = 10 + i * 37 % 9, h = 9 + i * 53 % 13;
+        if (!(x + w > XC0 - 6 && x < XC1 + 6) && i % 7 !== 3) box2(o, x + w / 2, y0 + dir * 6, w - 0.4, 12, 0, h);
+        x += w;
+        i++;
+      }
+    };
+    row(-6.8, -1, 1);
+    row(9, 1, 5);
+    return W4;
+  },
+  // onderbroken middenlijn op 1,75 m, doorlopende kantlijnen; zebrapad op x = 70; geen markering op het kruispunt
+  isMark(x, y) {
+    if (x > XC0 && x < XC1) return false;
+    if (Math.abs(y - 1.75) < 0.07 && fmod(x, 6) < 3) return true;
+    if (Math.abs(y + 1.9) < 0.07 || Math.abs(y - 5.2) < 0.07) return true;
+    if (x > 69 && x < 73 && y > -4.2 && y < 5.4 && fmod(y + 4.2, 1) < 0.5) return true;
+    return false;
+  },
+  marks(dashes, solids, W4) {
+    for (let x = W4.x0; x < W4.x1; x += 6) if (x + 3 < XC0 || x > XC1) dashes.push([x + 1.5, 1.75, 3, 0.14]);
+    for (const y of [-1.9, 5.2]) {
+      solids.push([y, 0.14, W4.x0, XC0], [y, 0.14, XC1, W4.x1]);
+    }
+    for (let y = -4.2; y < 5.4; y += 1) dashes.push([71, y + 0.25, 4, 0.5]);
+  }
+};
+
 // src/core/world.js
-var WORLDS = { street: street_default, highway: highway_default, farm: farm_default, parking: parking_default };
+var WORLDS = { street: street_default, highway: highway_default, farm: farm_default, parking: parking_default, city: city_default };
 var W = null;
 var TDX = /* @__PURE__ */ new Map();
 var onPrims = [];
@@ -569,24 +670,47 @@ function buildWorld() {
     o.idx = i;
     o.uid = o.name + "#" + i;
     o.dx = TDX.get(o.uid) || 0;
+    o.dy = 0;
+    o.vyNow = 0;
+    if (o.walk) {
+      o.wt = TDX.get(o.uid + "#w") || 0;
+      walkPos(o);
+    }
   });
   W.objs = objs;
-  W.dynamic = objs.some((o) => o.v !== 0);
+  W.dynamic = objs.some((o) => o.v !== 0 || o.walk);
   buildPrims();
+}
+function walkPos(o) {
+  const w = o.walk, T = Math.abs(w.d) / w.v, P2 = 2 * (T + w.pause), t = ((o.wt + (w.t0 || 0)) % P2 + P2) % P2;
+  if (t < w.pause) {
+    o.dy = 0;
+    o.vyNow = 0;
+  } else if (t < w.pause + T) {
+    o.dy = (t - w.pause) * w.v * Math.sign(w.d || 1);
+    o.vyNow = w.v * Math.sign(w.d);
+  } else if (t < 2 * w.pause + T) {
+    o.dy = w.d;
+    o.vyNow = 0;
+  } else {
+    o.dy = w.d - (t - 2 * w.pause - T) * w.v * Math.sign(w.d);
+    o.vyNow = -w.v * Math.sign(w.d);
+  }
+  o.dy = Math.abs(w.d) < 1e-9 ? 0 : Math.sign(w.d) * Math.min(Math.abs(w.d), Math.abs(o.dy));
 }
 function buildPrims() {
   const P2 = [];
   for (const ob of W.objs) {
-    const dx = ob.dx;
+    const dx = ob.dx, dy = ob.dy || 0;
     ob.parts.forEach((p, pi) => {
       if (p.s === "box") {
-        const c = Math.cos(p.yaw), s = Math.sin(p.yaw), pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [dx + p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c]);
+        const c = Math.cos(p.yaw), s = Math.sin(p.yaw), pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [dx + p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, dy + p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c]);
         for (let i = 0; i < 4; i++) {
           const A2 = pts[i], B2 = pts[(i + 1) % 4];
           P2.push({ k: 0, o: ob, pi, x1: A2[0], y1: A2[1], x2: B2[0], y2: B2[1], z0: p.z0, z1: p.z1 });
         }
-      } else if (p.s === "cyl") P2.push({ k: 1, o: ob, pi, cx: dx + p.cx, cy: p.cy, r: p.r, z0: p.z0, z1: p.z1 });
-      else P2.push({ k: 0, o: ob, pi, x1: dx + p.x1, y1: p.y1, x2: dx + p.x2, y2: p.y2, z0: p.z0, z1: p.z1 });
+      } else if (p.s === "cyl") P2.push({ k: 1, o: ob, pi, cx: dx + p.cx, cy: dy + p.cy, r: p.r, z0: p.z0, z1: p.z1 });
+      else P2.push({ k: 0, o: ob, pi, x1: dx + p.x1, y1: dy + p.y1, x2: dx + p.x2, y2: dy + p.y2, z0: p.z0, z1: p.z1 });
     });
   }
   W.prims = P2;
@@ -817,10 +941,11 @@ function buildRoads() {
   scene.remove(roadGroup);
   roadGroup = new THREE2.Group();
   scene.add(roadGroup);
-  for (const [y0, y1] of W.roads) {
-    const r = new THREE2.Mesh(new THREE2.PlaneGeometry(W.x1 - W.x0, y1 - y0), roadMat);
+  for (const q of [...W.roads, ...W.rects || []]) {
+    const [x0, x1, y0, y1] = q.length === 4 ? q : [W.x0, W.x1, q[0], q[1]];
+    const r = new THREE2.Mesh(new THREE2.PlaneGeometry(x1 - x0, y1 - y0), roadMat);
     r.rotation.x = -Math.PI / 2;
-    r.position.set((W.x0 + W.x1) / 2, -8e-3, -(y0 + y1) / 2);
+    r.position.set((x0 + x1) / 2, -8e-3, -(y0 + y1) / 2);
     r.renderOrder = -2;
     roadGroup.add(r);
   }
@@ -840,10 +965,10 @@ function buildRoads() {
     im.renderOrder = -1;
     roadGroup.add(im);
   }
-  for (const [y, w] of solids) {
-    const s = new THREE2.Mesh(pl, markMat);
-    s.scale.set(W.x1 - W.x0, 1, w);
-    s.position.set((W.x0 + W.x1) / 2, -4e-3, -y);
+  for (const [y, w, xa, xb] of solids) {
+    const x0 = xa ?? W.x0, x1 = xb ?? W.x1, s = new THREE2.Mesh(pl, markMat);
+    s.scale.set(x1 - x0, 1, w);
+    s.position.set((x0 + x1) / 2, -4e-3, -y);
     s.renderOrder = -1;
     roadGroup.add(s);
   }
@@ -958,6 +1083,7 @@ function buildWorldMeshes() {
       og.add(mesh);
     }
     og.position.x = ob.dx;
+    og.position.z = -(ob.dy || 0);
   }
   buildRoads();
   applyObjMode();
@@ -1613,7 +1739,8 @@ function updateBeams(dt) {
 }
 
 // lw:virtual:lidar-worker
-var virtual_lidar_worker_default = '(()=>{var f={world:"street",rain:0,fog:0,dust:!1,dustD:.6,wet:!1,interf:!1,speed:8,objects:"full",ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0,acfg:"waymo",ause:{lidar:!0,radar:!0,ultra:!0,gnss:!0,cam:!0},aeb:!0};var He=JSON.parse(JSON.stringify(f));var C=Math.PI/180;function X(e){return function(){e|=0,e=e+1831565813|0;let r=Math.imul(e^e>>>15,1|e);return r=r+Math.imul(r^r>>>7,61|r)^r,((r^r>>>14)>>>0)/4294967296}}var R=(e,r)=>(e%r+r)%r;function _(e){return Math.sqrt(-2*Math.log(1-e()))*Math.cos(2*Math.PI*e())}var $={label:"Straat",build({O:e,box:r,cyl:n,wall:i,car:s,person:a}){let t,o={ground:"street",lanes:[0,3.5],x0:-60,x1:110,roads:[[-5.75,7.75]],start:0,end:46,dust:{dx:10,dy:-.5,r:4.5},hud:[["Voetganger","voetganger"],["Hond (0,5 m)","hond"]]};t=e("Voetganger",.35,"#e2557a",{key:!0}),a(t,f.ped.x,f.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,f.dog.x,f.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=f.dog.x,t.hy=f.dog.y,t=e("Witte auto",.7,"#f1f4f6",{key:!0}),s(t,16,-3.6,0),t=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0}),s(t,25,4.6,Math.PI),t=e("Vrachtwagen-laadbak (vanaf 1,0 m)",.45,"#3d7cc9",{key:!0}),r(t,38,-3.4,6.5,2.4,1,3.6),t=e("Vrachtwagen-cabine en wielen",.45,"#2f5e98"),r(t,42.4,-3.4,2.2,2.4,.4,3.2);for(let c of[37.5,40.8])for(let u of[-2.4,-4.4])r(t,c,u,1,.3,0,1,0,"wheel");t=e("Slagboom (0,9\\u20131,0 m)",.6,"#e04848",{key:!0}),r(t,52,-.6,.1,7.6,.9,1),t=e("Slagboompaal",.5,"#cfd5da"),r(t,52,-4.8,.3,.3,0,1.1),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),i(t,-60,-5.9,110,-5.9,0,.15,.25),i(t,-60,7.9,110,7.9,0,.15,.25),t=e("Palen (\\xD8 12 cm)",.5,"#7fb03c",{key:!0});for(let c=-36;c<=100;c+=8)n(t,c+2,-7.2,.06,0,3.5);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,20,-7.6,.05,.8,1.7,2.4),t=e("Paal verkeersbord",.5,"#9aa3ab"),n(t,20,-7.6,.04,0,1.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),i(t,22,9.4,29,9.4,0,2.5,.04),t=e("Bushokje (dak en zijkant)",.4,"#7b8794"),r(t,25.5,10.4,7.2,2.2,2.5,2.65),i(t,22,9.4,22,11.4,0,2.5,.08),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),a(t,25.5,10.6),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-10,-10,8,1.4,0,1.3),t=e("Gebouw",.4,"#a7b0b8"),r(t,46,19,18,8,0,9),r(t,-26,16,14,8,0,7),r(t,8,17,12,7,0,6),t=e("Muur",.5,"#a7b0b8"),i(t,-60,-15,110,-15,0,2.5,.3),o},isMark(e,r){return Math.abs(r-1)<.07&&R(e,6)<3||Math.abs(r+5.45)<.07||Math.abs(r-7.45)<.07||e>30&&e<34&&r>-5.6&&r<7.6&&R(r+5.6,1)<.5},marks(e,r,n){for(let i=n.x0;i<n.x1;i+=6)e.push([i+1.5,1,3,.14]);r.push([-5.45,.14],[7.45,.14]);for(let i=-5.6;i<7.6;i+=1)e.push([32,i+.25,4,.5])}};var O={label:"Snelweg",build({O:e,box:r,cyl:n,wall:i,car:s,truck:a,person:t}){let o,c={ground:"highway",lanes:[-3.5,0,3.5],x0:-300,x1:1100,roads:[[-8.2,5.6],[6.3,17.6]],start:0,end:860,dust:{dx:12,dy:0,r:5},hud:[["Auto voor ons","auto voor ons"],["Verloren band (0,25 m)","verloren band"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:29}),s(o,40,0,0),o=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0,v:33}),s(o,14,3.5,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:30.5}),s(o,-26,0,0),o=e("Vrachtwagen met oplegger",.45,"#d9dde0",{key:!0,v:24}),a(o,70,-3.5),o=e("Motorrijder",.3,"#2d2f33",{key:!0,v:36}),r(o,-45,3.5,2.1,.75,0,1.5,0,!1),o.models.push({k:"moto",cx:-45,cy:3.5}),o.hx=-45,o.hy=3.5;for(let[u,m,b,h]of[[120,11.95,"#8c97a3",-31],[260,8.45,"#2b5aa8",-34],[360,15.45,"#e6e9ec",-28]])o=e("Tegenliggers",.6,b,{key:!0,v:h}),o.tid=u,s(o,u,m,Math.PI,b);o=e("Verloren band (0,25 m)",.08,"#1d1f22",{key:!0}),n(o,130,.2,.36,0,.25,"tire"),o.hx=130,o.hy=.2,o=e("Pechauto op pechstrook",.6,"#c7a12b",{key:!0}),s(o,330,-6.6,.05),o=e("Persoon op pechstrook",.35,"#ff7a1a",{key:!0}),t(o,f.ped.x,f.ped.y),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0}),i(o,-300,-8.8,1100,-8.8,.55,.8,.08),i(o,-300,18.2,1100,18.2,.55,.8,.08),o=e("Vangrailpalen",.4,"#8d959c");for(let u=-120;u<=1100;u+=4)r(o,u,-8.9,.1,.1,0,.8);o=e("Middenberm (New Jersey, 0,85 m)",.35,"#c5c3bc",{key:!0}),r(o,400,5.95,1400,.6,0,.85),o=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let u=-200;u<=1100;u+=100)r(o,u,-9.3,.12,.12,0,1);o=e("Portiek met borden",.5,"#8d959c",{key:!0}),r(o,240,-10,.5,.5,0,7.2),r(o,240,19,.5,.5,0,7.2),r(o,240,4.5,.6,29.5,6.5,7.1),o=e("Borden boven de weg (retro)",3,"#1f6fb8",{key:!0});for(let u of[-3.5,0,3.5])r(o,239.6,u,.12,3.3,5.3,6.9);o=e("Brug (onderkant 5,4 m)",.35,"#b0b4b3",{key:!0}),r(o,520,4.5,12,56,5.4,6.4);for(let u of[-11.5,5.95,20])r(o,520,u,1.2,1.2,0,5.4);return o=e("Tunnel (120 m)",.35,"#9c9f9b",{key:!0}),r(o,700,4.5,120,29.6,6,6.8),i(o,640,-9.6,760,-9.6,0,6,.4),i(o,640,18.6,760,18.6,0,6,.4),o=e("Geluidsmuur",.3,"#8b9a86"),i(o,-300,-14,1100,-14,0,4,.3),c},isMark(e,r){for(let n of[-1.75,1.75,10.2,13.7])if(Math.abs(r-n)<.08&&R(e,12)<3)return!0;for(let n of[-5.25,5.25,6.75,17.15])if(Math.abs(r-n)<.1)return!0;return!1},marks(e,r,n){for(let i of[-1.75,1.75,10.2,13.7])for(let s=n.x0;s<n.x1;s+=12)e.push([s+1.5,i,3,.16]);r.push([-5.25,.2],[5.25,.2],[6.75,.2],[17.15,.2])}};var ee={label:"Erf en akker",build({O:e,box:r,cyl:n,wall:i,person:s}){let a,t={ground:"farm",lanes:[0],x0:-40,x1:90,roads:[[-3,3]],start:0,end:40,dust:{dx:10,dy:0,r:5},hud:[["Persoon (in het veld)","persoon"],["Hond (0,5 m)","hond"]]};a=e("Persoon (in het veld)",.35,"#e2557a",{key:!0}),s(a,f.ped.x,f.ped.y),a=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(a,f.dog.x,f.dog.y,.75,.28,0,.5,.4,"dog"),a.hx=f.dog.x,a.hy=f.dog.y,a=e("Ma\\xEFsrijen (0,8 m)",.2,"#6b9a3a",{key:!0});for(let o=0;o<12;o++)r(a,25,5+o*.75,40,.25,0,.8);a=e("Persoon tussen gewas",.35,"#e2557a",{key:!0}),s(a,22,8.4),a=e("Ronde balen",.3,"#d9b45a",{key:!0});for(let[o,c]of[[14,-6],[16,-6],[15,-7.7]])n(a,o,c,.75,0,1.5);a=e("Draadafsluiting (1,0 m)",.5,"#b9c0c6",{key:!0,thin:.003}),i(a,-30,-12,80,-12,.98,1.01,.01),i(a,-30,-12,80,-12,.48,.51,.01),a=e("Afsluitpalen (\\xD8 10 cm)",.3,"#8a6a45",{key:!0});for(let o=-30;o<=80;o+=5)n(a,o,-12,.05,0,1.2);a=e("Tractor",.4,"#2f8a3d",{key:!0}),r(a,32,-4.5,3.2,1.9,.6,1.6),r(a,31.5,-4.5,1.6,1.4,1.6,2.9);for(let[o,c,u]of[[30.7,-3.6,.8],[30.7,-5.4,.8],[33.3,-3.7,.5],[33.3,-5.3,.5]])n(a,o,c,u*.35,0,u*2,"twheel");a=e("Schuur",.4,"#a94f3c"),r(a,0,16,20,10,0,7),a=e("Silo",.6,"#c9ced2"),n(a,-16,12,3,0,12),a=e("Graanwagen (vanaf 1,1 m)",.4,"#d07a2a",{key:!0}),r(a,48,-4,5,2.3,1.1,3);for(let o of[47,49])for(let c of[-3,-5])r(a,o,c,1,.35,0,1.1,0,"wheel");return t},isMark(){return!1},marks(){}};var te={label:"Parkeerterrein",build({O:e,box:r,cyl:n,wall:i,car:s,person:a}){let t,o={ground:"parking",lanes:[0],x0:-30,x1:60,roads:[[-6.5,6.5]],start:0,end:14.8,dust:{dx:6,dy:0,r:3},hud:[["Kind (1,1 m)","kind"],["Hond (0,5 m)","hond"]]};return t=e("Kind (1,1 m)",.35,"#e2557a",{key:!0}),n(t,f.ped.x,f.ped.y,.16,0,1.1,"person"),t.hx=f.ped.x,t.hy=f.ped.y,t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,f.dog.x,f.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=f.dog.x,t.hy=f.dog.y,t=e("Paaltje (\\xD8 10 cm, 0,9 m)",.5,"#e8b21c",{key:!0}),n(t,3.2,-.9,.05,0,.9),t=e("Schuine muur (45\\xB0)",.4,"#b8aea2",{key:!0}),i(t,7.4,2.4,10.2,-.4,0,1.4,.2),t=e("Glazen etalage",.08,"#8fc4ff",{glass:!0,key:!0}),i(t,16,-2.2,16,2.2,0,2.6,.04),t=e("Winkel (gevel)",.4,"#9aa3ab"),i(t,16,-6,16,-2.2,0,3.5,.3),i(t,16,2.2,16,6,0,3.5,.3),r(t,19,0,6,12,2.6,3.5),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),a(t,17.2,.4),t=e("Wielstop (12 cm)",.25,"#d9d9d9",{key:!0}),r(t,15.3,.2,.2,1.6,0,.12),t=e("Lage muur (40 cm)",.4,"#a7a092",{key:!0}),r(t,11.5,-1.8,.3,2,0,.4),t=e("Geparkeerde auto links",.6,"#c9ccd1",{key:!0}),s(t,6.5,3.6,0),t=e("Geparkeerde auto rechts",.6,"#2b5aa8",{key:!0}),s(t,1,-3.6,0),t=e("Bestelwagen rechts",.5,"#e6e9ec",{key:!0}),r(t,9.6,-3.8,5.4,2,.3,2.5),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-1.5,4.2,6,.9,0,1.2),t=e("Muur achter de wagen",.5,"#a7b0b8",{key:!0}),i(t,-6.4,-3,-6.4,3,0,2,.3),t=e("Paal achter (\\xD8 20 cm)",.5,"#7d8792",{key:!0}),n(t,-5.6,1,.1,0,1.8),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),i(t,-30,-6.6,60,-6.6,0,.15,.25),i(t,-30,6.6,60,6.6,0,.15,.25),o},isMark(e,r){let n=Math.abs(r);return n>2.6&&n<6&&R(e+1.25,2.6)<.12},marks(e,r,n){for(let i=n.x0;i<n.x1;i+=2.6)for(let s of[4.3,-4.3])e.push([i-1.25+.06,s,.12,3.4])}};var Re={street:$,highway:O,farm:ee,parking:te},H=null;var re=[];function oe(e){H=e}function ne(e,r){let n=Re[H.ground];return n&&n.isMark?n.isMark(e,r):!1}var M={preset:"vlp16",type:"rot",hfov:360,hres:.2,layers:16,vfov:30,vcenter:0,rmax:100,freq:10,mount:"roofM",mountH:1.85,mountYaw:0,err:{yaw:0,pitch:0,h:0,x:0},echo:"first",noise:.02,deskew:!0,color:"height",psize:1,beams:!0,live:!1},_e=JSON.parse(JSON.stringify(M));var se=[{x0:-4.66,x1:0,y0:-.92,y1:.92,z0:.25,z1:.97},{x0:-3.88,x1:-1.33,y0:-.76,y1:.76,z0:.97,z1:1.43}];var ae={front:{x:.06,y:0,yaw:0,kind:"bumper",label:"Voorbumper / grille, midden"},cornerL:{x:-.3,y:.95,yaw:45,kind:"bumper",label:"Hoek linksvoor (45\\xB0)"},cornerR:{x:-.3,y:-.95,yaw:-45,kind:"bumper",label:"Hoek rechtsvoor (\\u221245\\xB0)"},rear:{x:-4.72,y:0,yaw:180,kind:"bumper",label:"Achterbumper, midden"},rearL:{x:-4.36,y:.95,yaw:135,kind:"bumper",label:"Hoek linksachter (135\\xB0)"},rearR:{x:-4.36,y:-.95,yaw:-135,kind:"bumper",label:"Hoek rechtsachter (\\u2212135\\xB0)"},mirrorL:{x:-1.2,y:1.02,yaw:90,kind:"mirror",label:"Buitenspiegel links (90\\xB0)"},mirrorR:{x:-1.2,y:-1.02,yaw:-90,kind:"mirror",label:"Buitenspiegel rechts (\\u221290\\xB0)"},screen:{x:-1.42,y:0,yaw:0,kind:"inside",label:"Achter de voorruit"},roofF:{x:-1.7,y:0,yaw:0,kind:"roof",label:"Dak, boven voorruit"},roofM:{x:-2.55,y:0,yaw:0,kind:"roof",label:"Dak, midden"},roofR:{x:-3.5,y:0,yaw:0,kind:"roof",label:"Dak, achteraan"},center:{x:-2.33,y:0,yaw:0,kind:"inside",label:"Midden van de wagen (vloer)"}};function ie(e){let r=ae[e.mount]||ae.front;return{x:r.x,y:r.y,yaw:(r.yaw+(e.mountYaw||0))*Math.PI/180}}var ue={name:"grond",rho:.2};function fe(e,r,n,i,s,a){for(let t of se){let o=0,c=1e9;if(Math.abs(i)<1e-12){if(e<t.x0||e>t.x1)continue}else{let y=(t.x0-e)/i,d=(t.x1-e)/i;y>d&&([y,d]=[d,y]),o=Math.max(o,y),c=Math.min(c,d)}if(Math.abs(s)<1e-12){if(r<t.y0||r>t.y1)continue}else{let y=(t.y0-r)/s,d=(t.y1-r)/s;y>d&&([y,d]=[d,y]),o=Math.max(o,y),c=Math.min(c,d)}if(a<-1e-9&&(c=Math.min(c,-n/a)),c<=o)continue;let u=n+o*a,m=n+c*a,b=Math.min(u,m);if(Math.max(u,m)>=t.z0&&b<=t.z1)return!0}return!1}var z=new Float64Array(96),D=new Array(96),L=720,T=2*Math.PI,q=null;re.push(()=>{q=null});function Se(e,r,n){let i=n.x2-n.x1,s=n.y2-n.y1,a=i*i+s*s,t=a>0?((e-n.x1)*i+(r-n.y1)*s)/a:0;return t=Math.max(0,Math.min(1,t)),Math.hypot(n.x1+t*i-e,n.y1+t*s-r)}function ce(e,r,n,i){let s=new Array(L);for(let a=0;a<L;a++)s[a]=[];for(let a of H.prims){let t,o,c;if(a.k===0){if(c=Se(e,r,a),c>i)continue;let h=Math.atan2(a.y1-r,a.x1-e),y=Math.atan2(a.y2-r,a.x2-e),d=R(y-h+Math.PI,T)-Math.PI;t=d>=0?h:y,o=Math.abs(d)}else{let h=a.cx-e,y=a.cy-r,d=Math.hypot(h,y);if(c=Math.max(0,d-a.r),c>i)continue;let p=d>a.r+1e-6?Math.asin(a.r/d):Math.PI;t=Math.atan2(y,h)-p,o=2*p}let u=c>.001?Math.atan((n+.25)/c):Math.PI;if(t-=u,o+=2*u,o>=T){for(let h=0;h<L;h++)s[h].push(a);continue}let m=Math.floor(R(t+Math.PI,T)/T*L),b=Math.ceil(o/T*L)+1;for(let h=0;h<b;h++)s[(m+h)%L].push(a)}q=s}function ze(e,r,n,i){let s=H.dustC,a=e-s.cx,t=r-s.cy,o=a*n+t*i,c=a*a+t*t-s.r*s.r,u=o*o-c;if(u<0)return null;let m=Math.sqrt(u),b=Math.max(-o-m,0),h=-o+m;return h>b?[b,h]:null}function Le(e,r,n,i,s,a){let t=Math.cos(s),o=Math.sin(s),c=Math.tan(a),u=Math.cos(a),m=0,b=q?q[Math.floor(R(s+Math.PI,T)/T*L)%L]:H.prims;for(let l of b){let x;if(l.k===0){let k=l.x2-l.x1,g=l.y2-l.y1,v=t*g-o*k;if(v>-1e-12&&v<1e-12)continue;let S=l.x1-r,B=l.y1-n;if(x=(S*g-B*k)/v,x<.05)continue;let E=(S*o-B*t)/v;if(E<0||E>1)continue}else{let k=r-l.cx,g=n-l.cy,v=k*t+g*o,S=k*k+g*g-l.r*l.r,B=v*v-S;if(B<0||(x=-v-Math.sqrt(B),x<.05))continue}let w=i+x*c;if(!(w<l.z0||w>l.z1)&&(z[m]=x,D[m]=l.o,m++,m>92))break}c<-1e-6&&(z[m]=-i/c,D[m]=ue,m++);for(let l=1;l<m;l++){let x=z[l],w=D[l],k=l-1;for(;k>=0&&z[k]>x;)z[k+1]=z[k],D[k+1]=D[k],k--;z[k+1]=x,D[k+1]=w}let h=1,y=-1,d=null,p=!1;for(let l=0;l<m;l++){let x=D[l];if(x.glass){if(e()<.85){h*=.8;continue}p=!0}y=z[l],d=x;break}return{dx:t,dy:o,cE:u,hT:y,hO:d,trans:h,glassHit:p}}var Be=()=>f.fog*.06+f.rain*.012,N=()=>.1/(M.rmax*M.rmax);function le(e,r,n,i,s,a){let t=Le(e,r,n,i,s,a),o=Be(),c=N(),u=[],m=f.dust?ze(r,n,t.dx,t.dy):null,b=f.dustD*.12;if(t.hO){let p=t.hT/t.cE,l=t.hO.rho,x=1;if(t.hO===ue){x=0;let g=Math.abs(Math.sin(a));ne(r+t.hT*t.dx,n+t.hT*t.dy)?(x=7,l=(f.wet?.25:.6)*Math.sqrt(g)):l=(f.wet?.02:H.ground==="farm"?.15:.2)*g}t.glassHit&&(l=.08,x=2),t.hO.thin&&(l*=Math.min(1,t.hO.thin/(.003*p+.008)));let w=1;if(m){let g=Math.max(0,Math.min(m[1],t.hT)-m[0]);w=Math.exp(-2*b*g/t.cE)}let k=l*t.trans*Math.exp(-2*o*p)*w/(p*p);k>=c&&p>=.3&&u.push({R:p,sig:k,src:x,o:t.hO})}let h=u.length?u[0].R:1e9,y=(p,l,x,w,k)=>{if(p<=0)return;let g=w-Math.log(1-e())/p;if(g>=k||g>=h||g<.3)return;let v=l*Math.exp(-2*o*g)/(g*g);v>=c&&u.push({R:g,sig:v,src:x,o:null})};if(f.rain>0&&y(f.rain*.012,.0015,3,0,1e9),f.fog>0&&y(f.fog*.03,.002,4,0,1e9),m&&y(f.dustD*.5,.006,5,m[0]/t.cE,m[1]/t.cE),f.interf&&e()<.004&&u.push({R:1+e()*Math.min(M.rmax*.6,40),sig:c*3,src:6,o:null}),!u.length)return null;let d=u[0];if(M.echo==="first")for(let p of u)p.R<d.R&&(d=p);else if(M.echo==="last")for(let p of u)p.R>d.R&&(d=p);else for(let p of u)p.sig>d.sig&&(d=p);return d}var de=()=>ie(M);function he(e){return{pos:new Float32Array(e*3),Z:new Float32Array(e),SG:new Float32Array(e),LY:new Uint8Array(e),SRC:new Uint8Array(e),OID:new Int16Array(e),BL:new Uint8Array(e)}}var me=e=>[e.pos.buffer,e.Z.buffer,e.SG.buffer,e.LY.buffer,e.SRC.buffer,e.OID.buffer,e.BL.buffer];function ye(e,r){let n=de(),i=e.nL,s=e.els,a=M.mountH,t=n.x,o=n.y,c=n.yaw,u=M.err.yaw*C,m=M.err.pitch*C,b=N(),h=Math.cos(e.ayaw),y=Math.sin(e.ayaw),d=Math.cos(e.qyaw),p=Math.sin(e.qyaw),l=M.type==="rot",x=r.pos;for(let w=e.i0;w<=e.i1;w++){let k=X((e.seed^Math.imul(w+1,2654435761))>>>0),g=e.az0+(w+.5)*e.step,v=g*C,S=v+u+c,B=Math.cos(S),E=Math.sin(S),pe=Math.cos(v),F=v+c,xe=Math.cos(F),ke=Math.sin(F),V=e.v&&l?e.v*R(g+180,360)/360/M.freq:0,ge=e.ax+V*h,Me=e.ay+V*y,be=ge+t*h-o*y,we=Me+t*y+o*h,ve=e.qx+(e.shiftQ?V*h:0),Pe=e.qy+(e.shiftQ?V*y:0);for(let I=0;I<i;I++){let P=(w-e.i0)*i+I,j=s[I]+m*pe,J=!1;if(r.BL[P]=0,fe(t,o,a,B,E,Math.tan(j)))r.BL[P]=1;else{let A=le(k,be,we,a,S+e.ayaw,j);if(A){let G=A.R+(M.noise>0?_(k)*M.noise:0);if(G>=.3){let U=s[I],Y=G*Math.cos(U),Z=a+M.err.h+G*Math.sin(U),K=t+M.err.x+Y*xe,Q=o+Y*ke;x[P*3]=ve+K*d-Q*p,x[P*3+1]=Z,x[P*3+2]=-(Pe+K*p+Q*d),r.Z[P]=Z,r.SG[P]=Math.log10(Math.max(A.sig/b,1)),r.LY[P]=I,r.SRC[P]=A.src,r.OID[P]=A.o&&A.o.idx!==void 0?A.o.idx:-1,J=!0}}}J||(x[P*3]=0,x[P*3+1]=-1e5,x[P*3+2]=0,r.OID[P]=-2)}}}function Ae(e){let r=[];for(let s of e.objs)r[s.idx]=s;let n=e.prims,i=[];for(let s=0;s<n.length;s+=8){let a=r[n[s+1]];n[s]===0?i.push({k:0,o:a,x1:n[s+2],y1:n[s+3],x2:n[s+4],y2:n[s+5],z0:n[s+6],z1:n[s+7]}):i.push({k:1,o:a,cx:n[s+2],cy:n[s+3],r:n[s+4],z0:n[s+6],z1:n[s+7]})}return{ground:e.ground,dustC:e.dustC,objs:r,prims:i}}var W=null;self.onmessage=e=>{let r=e.data,n=performance.now();Object.assign(f,r.S),Object.assign(M,r.L),r.world.prims&&(W=Ae(r.world)),W.dustC=r.world.dustC,oe(W),r.bin&&ce(r.bin.ox,r.bin.oy,r.bin.margin,r.bin.rc);let i=(r.job.i1-r.job.i0+1)*r.job.nL,s=he(i);ye(r.job,s),self.postMessage({job:r.job,out:s,ms:performance.now()-n},me(s))};})();\n';
+var virtual_lidar_worker_default = `(()=>{var u={world:"street",rain:0,fog:0,dust:!1,dustD:.6,wet:!1,interf:!1,speed:8,objects:"full",ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0,acfg:"waymo",ause:{lidar:!0,radar:!0,ultra:!0,gnss:!0,cam:!0},aeb:!0};var Ce=JSON.parse(JSON.stringify(u));var N=Math.PI/180;function $(e){return function(){e|=0,e=e+1831565813|0;let r=Math.imul(e^e>>>15,1|e);return r=r+Math.imul(r^r>>>7,61|r)^r,((r^r>>>14)>>>0)/4294967296}}var w=(e,r)=>(e%r+r)%r;function O(e){return Math.sqrt(-2*Math.log(1-e()))*Math.cos(2*Math.PI*e())}var ee={label:"Straat",build({O:e,box:r,cyl:n,wall:a,car:i,person:s}){let t,o={ground:"street",lanes:[0,3.5],x0:-60,x1:110,roads:[[-5.75,7.75]],start:0,end:46,dust:{dx:10,dy:-.5,r:4.5},hud:[["Voetganger","voetganger"],["Hond (0,5 m)","hond"]]};t=e("Voetganger",.35,"#e2557a",{key:!0}),s(t,u.ped.x,u.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=u.dog.x,t.hy=u.dog.y,t=e("Witte auto",.7,"#f1f4f6",{key:!0}),i(t,16,-3.6,0),t=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0}),i(t,25,4.6,Math.PI),t=e("Vrachtwagen-laadbak (vanaf 1,0 m)",.45,"#3d7cc9",{key:!0}),r(t,38,-3.4,6.5,2.4,1,3.6),t=e("Vrachtwagen-cabine en wielen",.45,"#2f5e98"),r(t,42.4,-3.4,2.2,2.4,.4,3.2);for(let c of[37.5,40.8])for(let f of[-2.4,-4.4])r(t,c,f,1,.3,0,1,0,"wheel");t=e("Slagboom (0,9\\u20131,0 m)",.6,"#e04848",{key:!0}),r(t,52,-.6,.1,7.6,.9,1),t=e("Slagboompaal",.5,"#cfd5da"),r(t,52,-4.8,.3,.3,0,1.1),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),a(t,-60,-5.9,110,-5.9,0,.15,.25),a(t,-60,7.9,110,7.9,0,.15,.25),t=e("Palen (\\xD8 12 cm)",.5,"#7fb03c",{key:!0});for(let c=-36;c<=100;c+=8)n(t,c+2,-7.2,.06,0,3.5);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,20,-7.6,.05,.8,1.7,2.4),t=e("Paal verkeersbord",.5,"#9aa3ab"),n(t,20,-7.6,.04,0,1.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),a(t,22,9.4,29,9.4,0,2.5,.04),t=e("Bushokje (dak en zijkant)",.4,"#7b8794"),r(t,25.5,10.4,7.2,2.2,2.5,2.65),a(t,22,9.4,22,11.4,0,2.5,.08),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),s(t,25.5,10.6),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-10,-10,8,1.4,0,1.3),t=e("Gebouw",.4,"#a7b0b8"),r(t,46,19,18,8,0,9),r(t,-26,16,14,8,0,7),r(t,8,17,12,7,0,6),t=e("Muur",.5,"#a7b0b8"),a(t,-60,-15,110,-15,0,2.5,.3),o},isMark(e,r){return Math.abs(r-1)<.07&&w(e,6)<3||Math.abs(r+5.45)<.07||Math.abs(r-7.45)<.07||e>30&&e<34&&r>-5.6&&r<7.6&&w(r+5.6,1)<.5},marks(e,r,n){for(let a=n.x0;a<n.x1;a+=6)e.push([a+1.5,1,3,.14]);r.push([-5.45,.14],[7.45,.14]);for(let a=-5.6;a<7.6;a+=1)e.push([32,a+.25,4,.5])}};var te={label:"Snelweg",build({O:e,box:r,cyl:n,wall:a,car:i,truck:s,person:t}){let o,c={ground:"highway",lanes:[-3.5,0,3.5],x0:-300,x1:1100,roads:[[-8.2,5.6],[6.3,17.6]],start:0,end:860,dust:{dx:12,dy:0,r:5},hud:[["Auto voor ons","auto voor ons"],["Verloren band (0,25 m)","verloren band"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:29}),i(o,40,0,0),o=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0,v:33}),i(o,14,3.5,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:30.5}),i(o,-26,0,0),o=e("Vrachtwagen met oplegger",.45,"#d9dde0",{key:!0,v:24}),s(o,70,-3.5),o=e("Motorrijder",.3,"#2d2f33",{key:!0,v:36}),r(o,-45,3.5,2.1,.75,0,1.5,0,!1),o.models.push({k:"moto",cx:-45,cy:3.5}),o.hx=-45,o.hy=3.5;for(let[f,p,y,d]of[[120,11.95,"#8c97a3",-31],[260,8.45,"#2b5aa8",-34],[360,15.45,"#e6e9ec",-28]])o=e("Tegenliggers",.6,y,{key:!0,v:d}),o.tid=f,i(o,f,p,Math.PI,y);o=e("Verloren band (0,25 m)",.08,"#1d1f22",{key:!0}),n(o,130,.2,.36,0,.25,"tire"),o.hx=130,o.hy=.2,o=e("Pechauto op pechstrook",.6,"#c7a12b",{key:!0}),i(o,330,-6.6,.05),o=e("Persoon op pechstrook",.35,"#ff7a1a",{key:!0}),t(o,u.ped.x,u.ped.y),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0}),a(o,-300,-8.8,1100,-8.8,.55,.8,.08),a(o,-300,18.2,1100,18.2,.55,.8,.08),o=e("Vangrailpalen",.4,"#8d959c");for(let f=-120;f<=1100;f+=4)r(o,f,-8.9,.1,.1,0,.8);o=e("Middenberm (New Jersey, 0,85 m)",.35,"#c5c3bc",{key:!0}),r(o,400,5.95,1400,.6,0,.85),o=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let f=-200;f<=1100;f+=100)r(o,f,-9.3,.12,.12,0,1);o=e("Portiek met borden",.5,"#8d959c",{key:!0}),r(o,240,-10,.5,.5,0,7.2),r(o,240,19,.5,.5,0,7.2),r(o,240,4.5,.6,29.5,6.5,7.1),o=e("Borden boven de weg (retro)",3,"#1f6fb8",{key:!0});for(let f of[-3.5,0,3.5])r(o,239.6,f,.12,3.3,5.3,6.9);o=e("Brug (onderkant 5,4 m)",.35,"#b0b4b3",{key:!0}),r(o,520,4.5,12,56,5.4,6.4);for(let f of[-11.5,5.95,20])r(o,520,f,1.2,1.2,0,5.4);return o=e("Tunnel (120 m)",.35,"#9c9f9b",{key:!0}),r(o,700,4.5,120,29.6,6,6.8),a(o,640,-9.6,760,-9.6,0,6,.4),a(o,640,18.6,760,18.6,0,6,.4),o=e("Geluidsmuur",.3,"#8b9a86"),a(o,-300,-14,1100,-14,0,4,.3),c},isMark(e,r){for(let n of[-1.75,1.75,10.2,13.7])if(Math.abs(r-n)<.08&&w(e,12)<3)return!0;for(let n of[-5.25,5.25,6.75,17.15])if(Math.abs(r-n)<.1)return!0;return!1},marks(e,r,n){for(let a of[-1.75,1.75,10.2,13.7])for(let i=n.x0;i<n.x1;i+=12)e.push([i+1.5,a,3,.16]);r.push([-5.25,.2],[5.25,.2],[6.75,.2],[17.15,.2])}};var re={label:"Erf en akker",build({O:e,box:r,cyl:n,wall:a,person:i}){let s,t={ground:"farm",lanes:[0],x0:-40,x1:90,roads:[[-3,3]],start:0,end:40,dust:{dx:10,dy:0,r:5},hud:[["Persoon (in het veld)","persoon"],["Hond (0,5 m)","hond"]]};s=e("Persoon (in het veld)",.35,"#e2557a",{key:!0}),i(s,u.ped.x,u.ped.y),s=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(s,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),s.hx=u.dog.x,s.hy=u.dog.y,s=e("Ma\\xEFsrijen (0,8 m)",.2,"#6b9a3a",{key:!0});for(let o=0;o<12;o++)r(s,25,5+o*.75,40,.25,0,.8);s=e("Persoon tussen gewas",.35,"#e2557a",{key:!0}),i(s,22,8.4),s=e("Ronde balen",.3,"#d9b45a",{key:!0});for(let[o,c]of[[14,-6],[16,-6],[15,-7.7]])n(s,o,c,.75,0,1.5);s=e("Draadafsluiting (1,0 m)",.5,"#b9c0c6",{key:!0,thin:.003}),a(s,-30,-12,80,-12,.98,1.01,.01),a(s,-30,-12,80,-12,.48,.51,.01),s=e("Afsluitpalen (\\xD8 10 cm)",.3,"#8a6a45",{key:!0});for(let o=-30;o<=80;o+=5)n(s,o,-12,.05,0,1.2);s=e("Tractor",.4,"#2f8a3d",{key:!0}),r(s,32,-4.5,3.2,1.9,.6,1.6),r(s,31.5,-4.5,1.6,1.4,1.6,2.9);for(let[o,c,f]of[[30.7,-3.6,.8],[30.7,-5.4,.8],[33.3,-3.7,.5],[33.3,-5.3,.5]])n(s,o,c,f*.35,0,f*2,"twheel");s=e("Schuur",.4,"#a94f3c"),r(s,0,16,20,10,0,7),s=e("Silo",.6,"#c9ced2"),n(s,-16,12,3,0,12),s=e("Graanwagen (vanaf 1,1 m)",.4,"#d07a2a",{key:!0}),r(s,48,-4,5,2.3,1.1,3);for(let o of[47,49])for(let c of[-3,-5])r(s,o,c,1,.35,0,1.1,0,"wheel");return t},isMark(){return!1},marks(){}};var oe={label:"Parkeerterrein",build({O:e,box:r,cyl:n,wall:a,car:i,person:s}){let t,o={ground:"parking",lanes:[0],x0:-30,x1:60,roads:[[-6.5,6.5]],start:0,end:14.8,dust:{dx:6,dy:0,r:3},hud:[["Kind (1,1 m)","kind"],["Hond (0,5 m)","hond"]]};return t=e("Kind (1,1 m)",.35,"#e2557a",{key:!0}),n(t,u.ped.x,u.ped.y,.16,0,1.1,"person"),t.hx=u.ped.x,t.hy=u.ped.y,t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=u.dog.x,t.hy=u.dog.y,t=e("Paaltje (\\xD8 10 cm, 0,9 m)",.5,"#e8b21c",{key:!0}),n(t,3.2,-.9,.05,0,.9),t=e("Schuine muur (45\\xB0)",.4,"#b8aea2",{key:!0}),a(t,7.4,2.4,10.2,-.4,0,1.4,.2),t=e("Glazen etalage",.08,"#8fc4ff",{glass:!0,key:!0}),a(t,16,-2.2,16,2.2,0,2.6,.04),t=e("Winkel (gevel)",.4,"#9aa3ab"),a(t,16,-6,16,-2.2,0,3.5,.3),a(t,16,2.2,16,6,0,3.5,.3),r(t,19,0,6,12,2.6,3.5),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),s(t,17.2,.4),t=e("Wielstop (12 cm)",.25,"#d9d9d9",{key:!0}),r(t,15.3,.2,.2,1.6,0,.12),t=e("Lage muur (40 cm)",.4,"#a7a092",{key:!0}),r(t,11.5,-1.8,.3,2,0,.4),t=e("Geparkeerde auto links",.6,"#c9ccd1",{key:!0}),i(t,6.5,3.6,0),t=e("Geparkeerde auto rechts",.6,"#2b5aa8",{key:!0}),i(t,1,-3.6,0),t=e("Bestelwagen rechts",.5,"#e6e9ec",{key:!0}),r(t,9.6,-3.8,5.4,2,.3,2.5),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-1.5,4.2,6,.9,0,1.2),t=e("Muur achter de wagen",.5,"#a7b0b8",{key:!0}),a(t,-6.4,-3,-6.4,3,0,2,.3),t=e("Paal achter (\\xD8 20 cm)",.5,"#7d8792",{key:!0}),n(t,-5.6,1,.1,0,1.8),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),a(t,-30,-6.6,60,-6.6,0,.15,.25),a(t,-30,6.6,60,6.6,0,.15,.25),o},isMark(e,r){let n=Math.abs(r);return n>2.6&&n<6&&w(e+1.25,2.6)<.12},marks(e,r,n){for(let a=n.x0;a<n.x1;a+=2.6)for(let i of[4.3,-4.3])e.push([a-1.25+.06,i,.12,3.4])}};var R=150,z=158,ne={label:"Stad",build({O:e,box:r,cyl:n,wall:a,car:i,person:s}){let t,o={ground:"city",lanes:[0,3.5],x0:-60,x1:340,roads:[[-4.3,5.5]],rects:[[R,z,-60,60]],start:0,end:300,dust:{dx:10,dy:0,r:4},hud:[["Overstekende voetganger","voetganger"],["Fietser","fietser"]]};t=e("Overstekende voetganger",.35,"#e2557a",{key:!0,walk:{d:10.5,v:1.4,pause:3,t0:0}}),s(t,71.6,-4.6),t=e("Kind tussen geparkeerde auto's",.35,"#ff7ab0",{key:!0,walk:{d:4.2,v:1.1,pause:6,t0:2}}),n(t,112.5,-3.4,.16,0,1.1,"person"),t.hx=112.5,t.hy=-3.4,t=e("Fietser",.35,"#2fb3a0",{key:!0,v:5}),r(t,40,-.9,1.7,.5,0,1.7,0),t.hx=40,t.hy=-.9;for(let[y,d,x]of[[90,"#c9ccd1",-9],[210,"#9c2b2b",-10],[300,"#2b5aa8",-8]])t=e("Tegenligger",.6,d,{key:!0,v:x}),i(t,y,3.5,Math.PI,d);t=e("Kruisend verkeer",.6,"#e6c229",{key:!0,walk:{d:80,v:9,pause:5,t0:4}}),i(t,154,-40,Math.PI/2,"#e6c229"),t=e("Voetganger",.35,"#e2557a",{key:!0}),s(t,u.ped.x,u.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=u.dog.x,t.hy=u.dog.y;let c=[[20,"#d9dde0"],[26,"#3a3f45"],[44,"#b23a3a"],[50,"#f1f4f6"],[95,"#5c6b7a"],[101,"#c7a12b"],[124,"#2f6db5"],[130,"#e6e9ec"],[176,"#16191c"],[182,"#7a8b5c"],[230,"#b8c3cc"],[236,"#c43d2a"]];for(let[y,d]of c)t=e("Geparkeerde auto",.6,d,{key:!0}),i(t,y,-3.1,0,d);t=e("Bestelwagen (geparkeerd)",.5,"#e8eaec",{key:!0}),r(t,107.5,-3.15,5.4,2,.3,2.6),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),a(t,-60,-4.3,R,-4.3,0,.15,.25),a(t,z,-4.3,340,-4.3,0,.15,.25),a(t,-60,5.5,R,5.5,0,.15,.25),a(t,z,5.5,340,5.5,0,.15,.25),t=e("Bomen (stam)",.3,"#6b4b2e",{key:!0});let f=[];for(let y=-30;y<=320;y+=16)(y<R-4||y>z+4)&&f.push([y,-5.6],[y+8,7.3]);for(let[y,d]of f)n(t,y,d,.15,0,3.2);t=e("Bomen (kruin)",.15,"#4f9a52",{glass:!1});for(let[y,d]of f)n(t,y,d,1.6,3.2,6.4);t=e("Verkeerslichten",.5,"#2c3135",{key:!0});for(let[y,d]of[[R-1,-4.8],[z+1,6],[R-1,6],[z+1,-4.8]])n(t,y,d,.08,0,3.6);t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,64,-4.9,.05,.7,2,2.7),r(t,140,-4.9,.05,.7,2,2.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),a(t,196,6.6,202,6.6,0,2.4,.04),t=e("Bushokje (dak)",.4,"#7b8794"),r(t,199,7.4,6.4,1.8,2.4,2.55),t=e("Gebouwen",.4,"#a7b0b8");let p=(y,d,x)=>{let h=-60,m=x;for(;h<340;){let l=10+m*37%9,k=9+m*53%13;!(h+l>R-6&&h<z+6)&&m%7!==3&&r(t,h+l/2,y+d*6,l-.4,12,0,k),h+=l,m++}};return p(-6.8,-1,1),p(9,1,5),o},isMark(e,r){return e>R&&e<z?!1:Math.abs(r-1.75)<.07&&w(e,6)<3||Math.abs(r+1.9)<.07||Math.abs(r-5.2)<.07||e>69&&e<73&&r>-4.2&&r<5.4&&w(r+4.2,1)<.5},marks(e,r,n){for(let a=n.x0;a<n.x1;a+=6)(a+3<R||a>z)&&e.push([a+1.5,1.75,3,.14]);for(let a of[-1.9,5.2])r.push([a,.14,n.x0,R],[a,.14,z,n.x1]);for(let a=-4.2;a<5.4;a+=1)e.push([71,a+.25,4,.5])}};var Be={street:ee,highway:te,farm:re,parking:oe,city:ne},I=null;var ae=[];function se(e){I=e}function ie(e,r){let n=Be[I.ground];return n&&n.isMark?n.isMark(e,r):!1}var M={preset:"vlp16",type:"rot",hfov:360,hres:.2,layers:16,vfov:30,vcenter:0,rmax:100,freq:10,mount:"roofM",mountH:1.85,mountYaw:0,err:{yaw:0,pitch:0,h:0,x:0},echo:"first",noise:.02,deskew:!0,color:"height",psize:1,beams:!0,live:!1},n0=JSON.parse(JSON.stringify(M));var fe=[{x0:-4.66,x1:0,y0:-.92,y1:.92,z0:.25,z1:.97},{x0:-3.88,x1:-1.33,y0:-.76,y1:.76,z0:.97,z1:1.43}];var ue={front:{x:.06,y:0,yaw:0,kind:"bumper",label:"Voorbumper / grille, midden"},cornerL:{x:-.3,y:.95,yaw:45,kind:"bumper",label:"Hoek linksvoor (45\\xB0)"},cornerR:{x:-.3,y:-.95,yaw:-45,kind:"bumper",label:"Hoek rechtsvoor (\\u221245\\xB0)"},rear:{x:-4.72,y:0,yaw:180,kind:"bumper",label:"Achterbumper, midden"},rearL:{x:-4.36,y:.95,yaw:135,kind:"bumper",label:"Hoek linksachter (135\\xB0)"},rearR:{x:-4.36,y:-.95,yaw:-135,kind:"bumper",label:"Hoek rechtsachter (\\u2212135\\xB0)"},mirrorL:{x:-1.2,y:1.02,yaw:90,kind:"mirror",label:"Buitenspiegel links (90\\xB0)"},mirrorR:{x:-1.2,y:-1.02,yaw:-90,kind:"mirror",label:"Buitenspiegel rechts (\\u221290\\xB0)"},screen:{x:-1.42,y:0,yaw:0,kind:"inside",label:"Achter de voorruit"},roofF:{x:-1.7,y:0,yaw:0,kind:"roof",label:"Dak, boven voorruit"},roofM:{x:-2.55,y:0,yaw:0,kind:"roof",label:"Dak, midden"},roofR:{x:-3.5,y:0,yaw:0,kind:"roof",label:"Dak, achteraan"},center:{x:-2.33,y:0,yaw:0,kind:"inside",label:"Midden van de wagen (vloer)"}};function ce(e){let r=ue[e.mount]||ue.front;return{x:r.x,y:r.y,yaw:(r.yaw+(e.mountYaw||0))*Math.PI/180}}var de={name:"grond",rho:.2};function le(e,r,n,a,i,s){for(let t of fe){let o=0,c=1e9;if(Math.abs(a)<1e-12){if(e<t.x0||e>t.x1)continue}else{let x=(t.x0-e)/a,h=(t.x1-e)/a;x>h&&([x,h]=[h,x]),o=Math.max(o,x),c=Math.min(c,h)}if(Math.abs(i)<1e-12){if(r<t.y0||r>t.y1)continue}else{let x=(t.y0-r)/i,h=(t.y1-r)/i;x>h&&([x,h]=[h,x]),o=Math.max(o,x),c=Math.min(c,h)}if(s<-1e-9&&(c=Math.min(c,-n/s)),c<=o)continue;let f=n+o*s,p=n+c*s,y=Math.min(f,p);if(Math.max(f,p)>=t.z0&&y<=t.z1)return!0}return!1}var L=new Float64Array(96),C=new Array(96),A=720,D=2*Math.PI,q=null;ae.push(()=>{q=null});function Le(e,r,n){let a=n.x2-n.x1,i=n.y2-n.y1,s=a*a+i*i,t=s>0?((e-n.x1)*a+(r-n.y1)*i)/s:0;return t=Math.max(0,Math.min(1,t)),Math.hypot(n.x1+t*a-e,n.y1+t*i-r)}function he(e,r,n,a){let i=new Array(A);for(let s=0;s<A;s++)i[s]=[];for(let s of I.prims){let t,o,c;if(s.k===0){if(c=Le(e,r,s),c>a)continue;let d=Math.atan2(s.y1-r,s.x1-e),x=Math.atan2(s.y2-r,s.x2-e),h=w(x-d+Math.PI,D)-Math.PI;t=h>=0?d:x,o=Math.abs(h)}else{let d=s.cx-e,x=s.cy-r,h=Math.hypot(d,x);if(c=Math.max(0,h-s.r),c>a)continue;let m=h>s.r+1e-6?Math.asin(s.r/h):Math.PI;t=Math.atan2(x,d)-m,o=2*m}let f=c>.001?Math.atan((n+.25)/c):Math.PI;if(t-=f,o+=2*f,o>=D){for(let d=0;d<A;d++)i[d].push(s);continue}let p=Math.floor(w(t+Math.PI,D)/D*A),y=Math.ceil(o/D*A)+1;for(let d=0;d<y;d++)i[(p+d)%A].push(s)}q=i}function Ae(e,r,n,a){let i=I.dustC,s=e-i.cx,t=r-i.cy,o=s*n+t*a,c=s*s+t*t-i.r*i.r,f=o*o-c;if(f<0)return null;let p=Math.sqrt(f),y=Math.max(-o-p,0),d=-o+p;return d>y?[y,d]:null}function He(e,r,n,a,i,s){let t=Math.cos(i),o=Math.sin(i),c=Math.tan(s),f=Math.cos(s),p=0,y=q?q[Math.floor(w(i+Math.PI,D)/D*A)%A]:I.prims;for(let l of y){let k;if(l.k===0){let g=l.x2-l.x1,b=l.y2-l.y1,P=t*b-o*g;if(P>-1e-12&&P<1e-12)continue;let B=l.x1-r,H=l.y1-n;if(k=(B*b-H*g)/P,k<.05)continue;let E=(B*o-H*t)/P;if(E<0||E>1)continue}else{let g=r-l.cx,b=n-l.cy,P=g*t+b*o,B=g*g+b*b-l.r*l.r,H=P*P-B;if(H<0||(k=-P-Math.sqrt(H),k<.05))continue}let v=a+k*c;if(!(v<l.z0||v>l.z1)&&(L[p]=k,C[p]=l.o,p++,p>92))break}c<-1e-6&&(L[p]=-a/c,C[p]=de,p++);for(let l=1;l<p;l++){let k=L[l],v=C[l],g=l-1;for(;g>=0&&L[g]>k;)L[g+1]=L[g],C[g+1]=C[g],g--;L[g+1]=k,C[g+1]=v}let d=1,x=-1,h=null,m=!1;for(let l=0;l<p;l++){let k=C[l];if(k.glass){if(e()<.85){d*=.8;continue}m=!0}x=L[l],h=k;break}return{dx:t,dy:o,cE:f,hT:x,hO:h,trans:d,glassHit:m}}var Te=()=>u.fog*.06+u.rain*.012,W=()=>.1/(M.rmax*M.rmax);function ye(e,r,n,a,i,s){let t=He(e,r,n,a,i,s),o=Te(),c=W(),f=[],p=u.dust?Ae(r,n,t.dx,t.dy):null,y=u.dustD*.12;if(t.hO){let m=t.hT/t.cE,l=t.hO.rho,k=1;if(t.hO===de){k=0;let b=Math.abs(Math.sin(s));ie(r+t.hT*t.dx,n+t.hT*t.dy)?(k=7,l=(u.wet?.25:.6)*Math.sqrt(b)):l=(u.wet?.02:I.ground==="farm"?.15:.2)*b}t.glassHit&&(l=.08,k=2),t.hO.thin&&(l*=Math.min(1,t.hO.thin/(.003*m+.008)));let v=1;if(p){let b=Math.max(0,Math.min(p[1],t.hT)-p[0]);v=Math.exp(-2*y*b/t.cE)}let g=l*t.trans*Math.exp(-2*o*m)*v/(m*m);g>=c&&m>=.3&&f.push({R:m,sig:g,src:k,o:t.hO})}let d=f.length?f[0].R:1e9,x=(m,l,k,v,g)=>{if(m<=0)return;let b=v-Math.log(1-e())/m;if(b>=g||b>=d||b<.3)return;let P=l*Math.exp(-2*o*b)/(b*b);P>=c&&f.push({R:b,sig:P,src:k,o:null})};if(u.rain>0&&x(u.rain*.012,.0015,3,0,1e9),u.fog>0&&x(u.fog*.03,.002,4,0,1e9),p&&x(u.dustD*.5,.006,5,p[0]/t.cE,p[1]/t.cE),u.interf&&e()<.004&&f.push({R:1+e()*Math.min(M.rmax*.6,40),sig:c*3,src:6,o:null}),!f.length)return null;let h=f[0];if(M.echo==="first")for(let m of f)m.R<h.R&&(h=m);else if(M.echo==="last")for(let m of f)m.R>h.R&&(h=m);else for(let m of f)m.sig>h.sig&&(h=m);return h}var me=()=>ce(M);function pe(e){return{pos:new Float32Array(e*3),Z:new Float32Array(e),SG:new Float32Array(e),LY:new Uint8Array(e),SRC:new Uint8Array(e),OID:new Int16Array(e),BL:new Uint8Array(e)}}var xe=e=>[e.pos.buffer,e.Z.buffer,e.SG.buffer,e.LY.buffer,e.SRC.buffer,e.OID.buffer,e.BL.buffer];function ke(e,r){let n=me(),a=e.nL,i=e.els,s=M.mountH,t=n.x,o=n.y,c=n.yaw,f=M.err.yaw*N,p=M.err.pitch*N,y=W(),d=Math.cos(e.ayaw),x=Math.sin(e.ayaw),h=Math.cos(e.qyaw),m=Math.sin(e.qyaw),l=M.type==="rot",k=r.pos;for(let v=e.i0;v<=e.i1;v++){let g=$((e.seed^Math.imul(v+1,2654435761))>>>0),b=e.az0+(v+.5)*e.step,P=b*N,B=P+f+c,H=Math.cos(B),E=Math.sin(B),ge=Math.cos(P),J=P+c,be=Math.cos(J),Me=Math.sin(J),G=e.v&&l?e.v*w(b+180,360)/360/M.freq:0,we=e.ax+G*d,ve=e.ay+G*x,Pe=we+t*d-o*x,Se=ve+t*x+o*d,Re=e.qx+(e.shiftQ?G*d:0),ze=e.qy+(e.shiftQ?G*x:0);for(let V=0;V<a;V++){let S=(v-e.i0)*a+V,U=i[V]+p*ge,Y=!1;if(r.BL[S]=0,le(t,o,s,H,E,Math.tan(U)))r.BL[S]=1;else{let T=ye(g,Pe,Se,s,B+e.ayaw,U);if(T){let F=T.R+(M.noise>0?O(g)*M.noise:0);if(F>=.3){let Z=i[V],K=F*Math.cos(Z),X=s+M.err.h+F*Math.sin(Z),Q=t+M.err.x+K*be,_=o+K*Me;k[S*3]=Re+Q*h-_*m,k[S*3+1]=X,k[S*3+2]=-(ze+Q*m+_*h),r.Z[S]=X,r.SG[S]=Math.log10(Math.max(T.sig/y,1)),r.LY[S]=V,r.SRC[S]=T.src,r.OID[S]=T.o&&T.o.idx!==void 0?T.o.idx:-1,Y=!0}}}Y||(k[S*3]=0,k[S*3+1]=-1e5,k[S*3+2]=0,r.OID[S]=-2)}}}function Ie(e){let r=[];for(let i of e.objs)r[i.idx]=i;let n=e.prims,a=[];for(let i=0;i<n.length;i+=8){let s=r[n[i+1]];n[i]===0?a.push({k:0,o:s,x1:n[i+2],y1:n[i+3],x2:n[i+4],y2:n[i+5],z0:n[i+6],z1:n[i+7]}):a.push({k:1,o:s,cx:n[i+2],cy:n[i+3],r:n[i+4],z0:n[i+6],z1:n[i+7]})}return{ground:e.ground,dustC:e.dustC,objs:r,prims:a}}var j=null;self.onmessage=e=>{let r=e.data,n=performance.now();Object.assign(u,r.S),Object.assign(M,r.L),r.world.prims&&(j=Ie(r.world)),j.dustC=r.world.dustC,se(j),r.bin&&he(r.bin.ox,r.bin.oy,r.bin.margin,r.bin.rc);let a=(r.job.i1-r.job.i0+1)*r.job.nL,i=pe(a);ke(r.job,i),self.postMessage({job:r.job,out:i,ms:performance.now()-n},xe(i))};})();
+`;
 
 // src/sensors/lidar/scan.js
 var PB = null;
@@ -1909,7 +2036,8 @@ function bicycle(dt, acc5, steerTarget) {
   steerTarget = Math.max(-maxS, Math.min(maxS, steerTarget));
   const ds = steerTarget - EGO.steer, rate = 50 * D2R2 * dt;
   EGO.steer += Math.max(-rate, Math.min(rate, ds));
-  EGO.v = EGO.v + acc5 * dt;
+  const nv = EGO.v + acc5 * dt;
+  EGO.v = EGO.v > 0 && nv < 0 || EGO.v < 0 && nv > 0 ? 0 : nv;
   if (EGO.v > 45) EGO.v = 45;
   if (EGO.v < -5) EGO.v = -5;
   EGO.acc = acc5;
@@ -2504,7 +2632,34 @@ var RCS = {
   "Portiek met borden": { rcs: 40, mode: "obj" },
   "Borden boven de weg (retro)": { rcs: 60, mode: "obj" },
   "Brug (onderkant 5,4 m)": { rcs: 300, mode: "obj" },
-  "Geluidsmuur": { rcs: 10, mode: "ext", mirror: true }
+  "Geluidsmuur": { rcs: 10, mode: "ext", mirror: true },
+  "Tunnel (120 m)": { rcs: 10, mode: "ext", mirror: true },
+  // stad
+  "Overstekende voetganger": PERSON,
+  "Kind tussen geparkeerde auto's": { rcs: 0.3, mode: "obj" },
+  "Fietser": { rcs: 1.5, mode: "obj" },
+  "Tegenligger": CAR,
+  "Kruisend verkeer": CAR,
+  "Geparkeerde auto": CAR,
+  "Bestelwagen (geparkeerd)": { rcs: 20, mode: "obj", under: 0.1 },
+  "Bomen (stam)": { rcs: 0.5, mode: "part" },
+  "Bomen (kruin)": { rcs: 0.3, mode: "part", T: 0.6 },
+  "Verkeerslichten": { rcs: 1, mode: "part" },
+  "Bushokje (dak)": { rcs: 1, mode: "ext" },
+  "Gebouwen": { rcs: 10, mode: "ext", mirror: true },
+  // parkeerterrein
+  "Kind (1,1 m)": { rcs: 0.3, mode: "obj" },
+  "Paaltje (\xD8 10 cm, 0,9 m)": { rcs: 0.3, mode: "obj" },
+  "Schuine muur (45\xB0)": { rcs: 5, mode: "ext" },
+  "Glazen etalage": { rcs: 0.05, mode: "ext", T: 0.9 },
+  "Winkel (gevel)": { rcs: 10, mode: "ext" },
+  "Wielstop (12 cm)": { rcs: 0.02, mode: "ext" },
+  "Lage muur (40 cm)": { rcs: 2, mode: "ext" },
+  "Geparkeerde auto links": CAR,
+  "Geparkeerde auto rechts": CAR,
+  "Bestelwagen rechts": { rcs: 20, mode: "obj", under: 0.1 },
+  "Muur achter de wagen": { rcs: 10, mode: "ext" },
+  "Paal achter (\xD8 20 cm)": { rcs: 0.5, mode: "obj" }
 };
 var rcsOf = (o) => RCS[o.name] || { rcs: Math.max(0.05, o.rho * 2), mode: "obj" };
 
@@ -4638,7 +4793,7 @@ function detect2(rng) {
         H3 = Math.max(H3, p.z1);
       }
       if (!n2) continue;
-      const ox = sx / n2 + o.dx, oy = sy / n2, dx = ox - cp.x, dy = oy - cp.y, d = Math.hypot(dx, dy);
+      const ox = sx / n2 + o.dx, oy = sy / n2 + (o.dy || 0), dx = ox - cp.x, dy = oy - cp.y, d = Math.hypot(dx, dy);
       const fwdD = dx * ch + dy * sh, lat = -dx * sh + dy * ch;
       if (fwdD < 1) continue;
       if (Math.abs(Math.atan2(lat, fwdD)) > half) continue;
@@ -4762,7 +4917,7 @@ function drawOverlay(res4) {
         return [p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c];
       });
       for (const [px, py] of pts) for (const z of [p.z0, p.z1]) {
-        const q = proj(px + o.dx, py, z);
+        const q = proj(px + o.dx, py + (o.dy || 0), z);
         if (!q) continue;
         any = true;
         x0 = Math.min(x0, q[0]);
@@ -5113,25 +5268,24 @@ function autonomy(dt) {
   A.vr = vr;
   let steer = 0, ey = null, eh = EGO.yaw;
   A.lat = "geen (rechtdoor)";
-  const g = SENSORS.find((s) => s.id === "gnss"), gs = g && S.ause.gnss ? g.stats() : null;
-  if (gs && gs.est && gs.est.err != null) {
+  const c = SENSORS.find((q) => q.id === "cam"), r = c && S.ause.cam ? c.stats() : null;
+  if (r && r.lines) {
+    const L5 = r.lines.links, R3 = r.lines.rechts;
+    let ctr = null;
+    if (L5 && L5.ok && R3 && R3.ok) ctr = (L5.off + R3.off) / 2;
+    else if (L5 && L5.ok) ctr = L5.off - 1.75;
+    else if (R3 && R3.ok) ctr = R3.off + 1.75;
+    if (ctr !== null && Math.abs(EGO.target - S.vy) < 1.2) {
+      ey = -ctr;
+      if (r.heading !== void 0) eh = -r.heading * Math.PI / 180;
+      A.lat = "camera (rijstrooklijnen)";
+    }
+  }
+  const g = SENSORS.find((q) => q.id === "gnss"), gs = g && S.ause.gnss ? g.stats() : null;
+  if (ey === null && gs && gs.est && gs.est.err != null) {
     ey = gs.est.y - EGO.target;
     eh = gs.est.h;
     A.lat = "GNSS (" + gs.est.src + ")";
-  } else {
-    const c = SENSORS.find((s) => s.id === "cam"), r = c && S.ause.cam ? c.stats() : null;
-    if (r && r.lines) {
-      const L5 = r.lines.links, R3 = r.lines.rechts;
-      let ctr = null;
-      if (L5 && L5.ok && R3 && R3.ok) ctr = (L5.off + R3.off) / 2;
-      else if (L5 && L5.ok) ctr = L5.off - 1.75;
-      else if (R3 && R3.ok) ctr = R3.off + 1.75;
-      if (ctr !== null) {
-        ey = -ctr;
-        if (r.heading !== void 0) eh = -r.heading * Math.PI / 180;
-        A.lat = "camera (rijstrooklijnen)";
-      }
-    }
   }
   if (ey !== null && v > 0.5) {
     const Ld = Math.max(7, 1.1 * v), alpha = Math.atan2(-ey, Ld) - eh;
@@ -5153,7 +5307,7 @@ function resetAutonomy() {
 var CTRL = { env: [] };
 CTRL.env = [
   { g: "Wereld", items: [
-    { k: "world", t: "sel", label: "Omgeving", opts: [["street", "Straat"], ["highway", "Snelweg"], ["farm", "Erf en akker"], ["parking", "Parkeerterrein"]] },
+    { k: "world", t: "sel", label: "Omgeving", opts: [["street", "Straat"], ["highway", "Snelweg"], ["farm", "Erf en akker"], ["parking", "Parkeerterrein"], ["city", "Stad"]] },
     { k: "speed", label: "Rijsnelheid (cruise / autonoom)", min: 1, max: 40, step: 1, fmt: (v) => v + " m/s (" + Math.round(v * 3.6) + " km/h)" }
   ] },
   { g: "Autonoom rijden", note: "Rijmodus <b>Autonoom</b> (knoppen onderaan): de wagen rijdt en remt op basis van de sensoren die hier meetellen. De noodrem werkt ook in de manuele modus.", items: [
@@ -5762,8 +5916,8 @@ function dash() {
     return;
   }
   el.hidden = false;
-  const v = egoSpeed(), bar = (f, c) => '<span class="bar" style="width:' + Math.round(60 * Math.min(1, f)) + "px;background:" + c + '"></span>';
-  let h = '<div class="spd">' + Math.round(v * 3.6) + " km/h" + (v < -0.05 ? " (achteruit)" : "") + "</div>gas " + bar(EGO.gas || 0, "var(--ok)") + "<br>rem " + bar(EGO.brake || 0, "var(--bad)") + "<br>stuur " + (EGO.steer * 180 / Math.PI).toFixed(0) + "\xB0";
+  const v = egoSpeed(), pc = (f) => Math.round(100 * Math.min(1, Math.max(0, f || 0))) + " %";
+  let h = '<div class="spd">' + Math.round(v * 3.6) + " km/h" + (v < -0.05 ? " (achteruit)" : "") + "</div>gas " + pc(EGO.gas) + " \xB7 rem " + pc(EGO.brake) + "<br>stuur " + (EGO.steer * 180 / Math.PI).toFixed(0) + "\xB0 \xB7 " + (EGO.acc || 0).toFixed(1) + " m/s\xB2";
   if (A.state !== "uit") {
     h += "<br>" + (A.state === "NOODREM" ? '<span class="ns">NOODREM</span>' : "<b>" + A.state + "</b>") + (A.obst ? "<br>" + A.why + (A.ttc ? " \xB7 TTC " + A.ttc.toFixed(1) + " s" : "") : "");
     if (EGO.mode === "auto") h += "<br>rijstrook: " + A.lat;
@@ -5784,6 +5938,14 @@ function frame(now) {
   }
   stepDrive(dt, cmd);
   if (F.driving) {
+    if (W.dynamic) {
+      for (const o of W.objs) if (o.walk) {
+        o.wt += dt;
+        walkPos(o);
+        TDX.set(o.uid + "#w", o.wt);
+        if (o.group) o.group.position.z = -o.dy;
+      }
+    }
     if (W.dynamic) {
       for (const o of W.objs) if (o.v) {
         o.dx += o.v * dt;

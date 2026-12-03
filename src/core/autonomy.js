@@ -39,12 +39,14 @@ export function autonomy(dt){
   A.obst=ob;A.vr=vr;
   // rijstrook houden
   let steer=0,ey=null,eh=EGO.yaw;A.lat='geen (rechtdoor)';
-  const g=SENSORS.find(s=>s.id==='gnss'),gs=g&&S.ause.gnss?g.stats():null;
-  if(gs&&gs.est&&gs.est.err!=null){ey=gs.est.y-EGO.target;eh=gs.est.h;A.lat='GNSS ('+gs.est.src+')';}
-  else{const c=SENSORS.find(s=>s.id==='cam'),r=c&&S.ause.cam?c.stats():null;
-    if(r&&r.lines){const L=r.lines.links,R=r.lines.rechts;let ctr=null;
-      if(L&&L.ok&&R&&R.ok)ctr=(L.off+R.off)/2;else if(L&&L.ok)ctr=L.off-1.75;else if(R&&R.ok)ctr=R.off+1.75;
-      if(ctr!==null){ey=-ctr;if(r.heading!==undefined)eh=-r.heading*Math.PI/180;A.lat='camera (rijstrooklijnen)';}}}
+  // eerst de rijstrooklijnen van de camera (zoals in een echte wagen), anders de GNSS-positie t.o.v. de rijstrook
+  const c=SENSORS.find(q=>q.id==='cam'),r=c&&S.ause.cam?c.stats():null;
+  if(r&&r.lines){const L=r.lines.links,R=r.lines.rechts;let ctr=null;
+    if(L&&L.ok&&R&&R.ok)ctr=(L.off+R.off)/2;else if(L&&L.ok)ctr=L.off-1.75;else if(R&&R.ok)ctr=R.off+1.75;
+    // camera kent enkel de huidige rijstrook: bij een gevraagde rijstrookwissel (◀/▶) neemt GNSS over
+    if(ctr!==null&&Math.abs(EGO.target-S.vy)<1.2){ey=-ctr;if(r.heading!==undefined)eh=-r.heading*Math.PI/180;A.lat='camera (rijstrooklijnen)';}}
+  const g=SENSORS.find(q=>q.id==='gnss'),gs=g&&S.ause.gnss?g.stats():null;
+  if(ey===null&&gs&&gs.est&&gs.est.err!=null){ey=gs.est.y-EGO.target;eh=gs.est.h;A.lat='GNSS ('+gs.est.src+')';}
   if(ey!==null&&v>0.5){const Ld=Math.max(7,1.1*v),alpha=Math.atan2(-ey,Ld)-eh;steer=Math.atan(2*WB*Math.sin(alpha)/Ld);}
   A.cmd={acc,steer};return A.cmd;
 }

@@ -51,7 +51,7 @@ export function detect(rng){
     for(const o of W.objs){const cl=classify(o.name);if(!cl)continue;
       // middelpunt en hoogte uit de onderdelen
       let sx=0,sy=0,n=0,H=0;for(const p of o.parts){const cx=p.s==='wall'?(p.x1+p.x2)/2:p.cx,cy=p.s==='wall'?(p.y1+p.y2)/2:p.cy;sx+=cx;sy+=cy;n++;H=Math.max(H,p.z1);}
-      if(!n)continue;const ox=sx/n+o.dx,oy=sy/n,dx=ox-cp.x,dy=oy-cp.y,d=Math.hypot(dx,dy);
+      if(!n)continue;const ox=sx/n+o.dx,oy=sy/n+(o.dy||0),dx=ox-cp.x,dy=oy-cp.y,d=Math.hypot(dx,dy);
       const fwdD=dx*ch+dy*sh,lat=-dx*sh+dy*ch;if(fwdD<1)continue;if(Math.abs(Math.atan2(lat,fwdD))>half)continue;
       const base={voertuig:120,persoon:60,dier:40,motor:90,verkeersbord:80}[cl.c];
       let range=base*L.obj*lf;if(K.light==='nacht'&&o.rho<0.1&&cl.c!=='verkeersbord')range*=0.5;if(cl.c==='verkeersbord'&&K.light==='nacht'&&o.rho>1)range=base;

@@ -13,7 +13,7 @@ import {CONFIGS,resetAutonomy} from './autonomy.js';
 const CTRL={env:[]};   // tabblad Sensor komt uit sensor.params (sleutels met prefix "<id>.")
 CTRL.env=[
   {g:'Wereld',items:[
-   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein']]},
+   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein'],['city','Stad']]},
    {k:'speed',label:'Rijsnelheid (cruise / autonoom)',min:1,max:40,step:1,fmt:v=>v+' m/s ('+Math.round(v*3.6)+' km/h)'}]},
   {g:'Autonoom rijden',note:'Rijmodus <b>Autonoom</b> (knoppen onderaan): de wagen rijdt en remt op basis van de sensoren die hier meetellen. De noodrem werkt ook in de manuele modus.',items:[
    {k:'acfg',t:'sel',label:'Sensorconfiguratie',opts:Object.entries(CONFIGS).map(([k,c])=>[k,c.label])},

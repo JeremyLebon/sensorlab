@@ -23,6 +23,14 @@ export const RCS={
   'Graanwagen (vanaf 1,1 m)':{rcs:30,mode:'obj'},
   'Vangrail (0,55–0,8 m)':{rcs:5,mode:'ext',mirror:true},'Vangrailpalen':{rcs:0.1,mode:'part'},'Middenberm (New Jersey, 0,85 m)':{rcs:3,mode:'ext',mirror:true},
   'Hectometerpaaltjes (retro)':{rcs:0.1,mode:'part'},'Portiek met borden':{rcs:40,mode:'obj'},'Borden boven de weg (retro)':{rcs:60,mode:'obj'},
-  'Brug (onderkant 5,4 m)':{rcs:300,mode:'obj'},'Geluidsmuur':{rcs:10,mode:'ext',mirror:true}
+  'Brug (onderkant 5,4 m)':{rcs:300,mode:'obj'},'Geluidsmuur':{rcs:10,mode:'ext',mirror:true},'Tunnel (120 m)':{rcs:10,mode:'ext',mirror:true},
+  // stad
+  'Overstekende voetganger':PERSON,"Kind tussen geparkeerde auto's":{rcs:0.3,mode:'obj'},'Fietser':{rcs:1.5,mode:'obj'},'Tegenligger':CAR,'Kruisend verkeer':CAR,
+  'Geparkeerde auto':CAR,'Bestelwagen (geparkeerd)':{rcs:20,mode:'obj',under:0.1},'Bomen (stam)':{rcs:0.5,mode:'part'},'Bomen (kruin)':{rcs:0.3,mode:'part',T:0.6},
+  'Verkeerslichten':{rcs:1,mode:'part'},'Bushokje (dak)':{rcs:1,mode:'ext'},'Gebouwen':{rcs:10,mode:'ext',mirror:true},
+  // parkeerterrein
+  'Kind (1,1 m)':{rcs:0.3,mode:'obj'},'Paaltje (Ø 10 cm, 0,9 m)':{rcs:0.3,mode:'obj'},'Schuine muur (45°)':{rcs:5,mode:'ext'},'Glazen etalage':{rcs:0.05,mode:'ext',T:0.9},
+  'Winkel (gevel)':{rcs:10,mode:'ext'},'Wielstop (12 cm)':{rcs:0.02,mode:'ext'},'Lage muur (40 cm)':{rcs:2,mode:'ext'},'Geparkeerde auto links':CAR,'Geparkeerde auto rechts':CAR,
+  'Bestelwagen rechts':{rcs:20,mode:'obj',under:0.1},'Muur achter de wagen':{rcs:10,mode:'ext'},'Paal achter (Ø 20 cm)':{rcs:0.5,mode:'obj'}
 };
 export const rcsOf=o=>RCS[o.name]||{rcs:Math.max(0.05,o.rho*2),mode:'obj'};

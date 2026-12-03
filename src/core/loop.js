@@ -1,7 +1,7 @@
 /* core/loop.js — hoofdlus en opstart */
 import {$} from './util.js';
 import {S,EGO,F} from './state.js';
-import {W,TDX,buildWorld} from './world.js';
+import {W,TDX,buildWorld,walkPos} from './world.js';
 import {renderer,scene,camera,controls,veh,buildWorldMeshes,themeColors} from './scene.js';
 import {updateRain,updateDust,updateFog} from './weather.js';
 import {view,setView,followCams,camSync,camSyncX} from './camera.js';
@@ -18,8 +18,8 @@ let last=performance.now(),dashT=0;
 // dashboard rechtsboven in de 3D-wereld: snelheid, pedalen, stuur, beslissing van de autonome modus
 function dash(){const now=performance.now();if(now-dashT<120)return;dashT=now;const el=$('dash');
   if(EGO.mode==='cruise'){el.hidden=true;return;}el.hidden=false;
-  const v=egoSpeed(),bar=(f,c)=>'<span class="bar" style="width:'+Math.round(60*Math.min(1,f))+'px;background:'+c+'"></span>';
-  let h='<div class="spd">'+Math.round(v*3.6)+' km/h'+(v<-0.05?' (achteruit)':'')+'</div>gas '+bar(EGO.gas||0,'var(--ok)')+'<br>rem '+bar(EGO.brake||0,'var(--bad)')+'<br>stuur '+(EGO.steer*180/Math.PI).toFixed(0)+'°';
+  const v=egoSpeed(),pc=f=>Math.round(100*Math.min(1,Math.max(0,f||0)))+' %';
+  let h='<div class="spd">'+Math.round(v*3.6)+' km/h'+(v<-0.05?' (achteruit)':'')+'</div>gas '+pc(EGO.gas)+' · rem '+pc(EGO.brake)+'<br>stuur '+(EGO.steer*180/Math.PI).toFixed(0)+'° · '+(EGO.acc||0).toFixed(1)+' m/s²';
   if(A.state!=='uit'){h+='<br>'+(A.state==='NOODREM'?'<span class="ns">NOODREM</span>':'<b>'+A.state+'</b>')+(A.obst?'<br>'+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'');
     if(EGO.mode==='auto')h+='<br>rijstrook: '+A.lat;}
   el.innerHTML=h;}
@@ -32,6 +32,7 @@ function frame(now){
   stepDrive(dt,cmd);
   // rijdend verkeer
   if(F.driving){
+    if(W.dynamic)for(const o of W.objs)if(o.walk){o.wt+=dt;walkPos(o);TDX.set(o.uid+'#w',o.wt);if(o.group)o.group.position.z=-o.dy;}
     if(W.dynamic)for(const o of W.objs)if(o.v){o.dx+=o.v*dt;const x=(o.hx??0)+o.dx;if(x-S.vx>380)o.dx-=600;else if(x-S.vx<-220)o.dx+=600;TDX.set(o.uid,o.dx);if(o.group)o.group.position.x=o.dx;}
     if(!F.worldDirty&&S.vx>W.end){S.vx=W.start;TDX.clear();F.worldDirty=true;const sh=W.end-W.start;camera.position.x-=sh;controls.target.x-=sh;camSyncX();}}
   if(F.worldDirty){buildWorld();buildWorldMeshes();F.worldDirty=false;F.dirty=true;}

@@ -47,7 +47,7 @@ function drawOverlay(res){
   for(const ob of res.objs){const o=ob.o;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,any=false;
     for(const p of o.parts){const pts=p.s==='wall'?[[p.x1,p.y1],[p.x2,p.y2]]:p.s==='cyl'?[[p.cx-p.r,p.cy],[p.cx+p.r,p.cy],[p.cx,p.cy-p.r],[p.cx,p.cy+p.r]]:
         [[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>{const c=Math.cos(p.yaw||0),s=Math.sin(p.yaw||0);return [p.cx+a*p.lx/2*c-b*p.ly/2*s,p.cy+a*p.lx/2*s+b*p.ly/2*c];});
-      for(const [px,py] of pts)for(const z of [p.z0,p.z1]){const q=proj(px+o.dx,py,z);if(!q)continue;any=true;x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}}
+      for(const [px,py] of pts)for(const z of [p.z0,p.z1]){const q=proj(px+o.dx,py+(o.dy||0),z);if(!q)continue;any=true;x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}}
     if(!any||x1<0||x0>W)continue;
     const col=ob.cls==='persoon'?'#ff5a8a':ob.cls==='voertuig'?'#5fb8ff':ob.cls==='verkeersbord'?'#ffd21f':'#ffa630';
     ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(x0,y0,x1-x0,y1-y0);

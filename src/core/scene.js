@@ -33,14 +33,14 @@ export const worldMats=new Set();
 export function mat(col,glass){const m=new THREE.MeshStandardMaterial({color:col,roughness:glass?0.1:0.75,metalness:0,transparent:true,opacity:glass?0.22:1,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:6});m.userData.glass=glass;worldMats.add(m);return m;}
 export function buildRoads(){
   scene.remove(roadGroup);roadGroup=new THREE.Group();scene.add(roadGroup);
-  for(const [y0,y1] of W.roads){const r=new THREE.Mesh(new THREE.PlaneGeometry(W.x1-W.x0,y1-y0),roadMat);r.rotation.x=-Math.PI/2;r.position.set((W.x0+W.x1)/2,-0.008,-(y0+y1)/2);r.renderOrder=-2;roadGroup.add(r);}
+  for(const q of [...W.roads,...(W.rects||[])]){const [x0,x1,y0,y1]=q.length===4?q:[W.x0,W.x1,q[0],q[1]];const r=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),roadMat);r.rotation.x=-Math.PI/2;r.position.set((x0+x1)/2,-0.008,-(y0+y1)/2);r.renderOrder=-2;roadGroup.add(r);}
   // markeringen tekenen (dezelfde definitie als het lidarmodel, als strepen) — zie worlds/*.js marks()
   const pl=new THREE.PlaneGeometry(1,1);pl.rotateX(-Math.PI/2);
   const dashes=[],solids=[];
   const wd=WORLDS[W.ground];if(wd&&wd.marks)wd.marks(dashes,solids,W);
   if(dashes.length){const im=new THREE.InstancedMesh(pl,markMat,dashes.length);const m4=new THREE.Matrix4();
     dashes.forEach((d,i)=>{m4.makeScale(d[2],1,d[3]);m4.setPosition(d[0],-0.004,-d[1]);im.setMatrixAt(i,m4);});im.renderOrder=-1;roadGroup.add(im);}
-  for(const [y,w] of solids){const s=new THREE.Mesh(pl,markMat);s.scale.set(W.x1-W.x0,1,w);s.position.set((W.x0+W.x1)/2,-0.004,-y);s.renderOrder=-1;roadGroup.add(s);}
+  for(const [y,w,xa,xb] of solids){const x0=xa??W.x0,x1=xb??W.x1,s=new THREE.Mesh(pl,markMat);s.scale.set(x1-x0,1,w);s.position.set((x0+x1)/2,-0.004,-y);s.renderOrder=-1;roadGroup.add(s);}
 }
 export function buildWorldMeshes(){
   scene.remove(worldGroup);worldMats.clear();
@@ -73,7 +73,7 @@ export function buildWorldMeshes(){
       else{const dx=p.x2-p.x1,dy=p.y2-p.y1,len=Math.hypot(dx,dy);mesh=new THREE.Mesh(new THREE.BoxGeometry(len,p.z1-p.z0,Math.max(p.t,0.015)),m);
         mesh.position.copy(V((p.x1+p.x2)/2,(p.y1+p.y2)/2,(p.z0+p.z1)/2));mesh.rotation.y=Math.atan2(dy,dx);}
       og.add(mesh);}
-    og.position.x=ob.dx;
+    og.position.x=ob.dx;og.position.z=-(ob.dy||0);
   }
   buildRoads();applyObjMode();themeColors();
   $('dogBtn').hidden=W.ground==='highway';

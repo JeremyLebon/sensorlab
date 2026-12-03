@@ -21,7 +21,8 @@ function bicycle(dt,acc,steerTarget){
   // stuur: begrensde stuursnelheid, kleinere maximale uitslag bij hogere snelheid
   const maxS=30*D2R/(1+Math.abs(EGO.v)/12);steerTarget=Math.max(-maxS,Math.min(maxS,steerTarget));
   const ds=steerTarget-EGO.steer,rate=50*D2R*dt;EGO.steer+=Math.max(-rate,Math.min(rate,ds));
-  EGO.v=EGO.v+acc*dt;if(EGO.v>45)EGO.v=45;if(EGO.v<-5)EGO.v=-5;
+  // remmen of uitbollen keert de rijrichting nooit om (achteruit enkel via de achteruitlogica)
+  const nv=EGO.v+acc*dt;EGO.v=(EGO.v>0&&nv<0)||(EGO.v<0&&nv>0)?0:nv;if(EGO.v>45)EGO.v=45;if(EGO.v<-5)EGO.v=-5;
   EGO.acc=acc;
   const c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);
   let rx=S.vx+XR*c,ry=S.vy+XR*s;                 // achteras
