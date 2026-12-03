@@ -12,6 +12,7 @@ export function metrics(r){if(!r)return;
     rows.push(['Lijn '+side,l===undefined?'—':!l?'geen markering':l.ok?nl(Math.abs(l.off),2)+' m · '+lvl[l.level]+(l.dashed?' (onderbroken)':''):'<b class="r">niet gevonden</b>',l&&l.ok&&l.level<2?'w':'']);}
   if(r.heading!==undefined)rows.push(['Hoek t.o.v. de rijstrook',nl(r.heading,1)+'°']);
   rows.push(['Zicht (mist)',nl(r.V,0)+' m',r.V<80?'w':'']);rows.push(['Licht',LIGHT[K.light].label]);rows.push(['Contrast lens + regen',Math.round(lensF()*100)+' %',lensF()<0.6?'w':'']);
+  rows.push(['Belichting'+(r.inside?' (in tunnel / onder dak)':''),r.exp<0.7?'te donker ('+Math.round(r.exp*100)+' %)':r.exp>1.4?'overbelicht ('+Math.round(r.exp*100)+' %)':'goed',r.exp<0.7||r.exp>1.4?'w':'']);
   if(r.ldw)rows.push(['Waarschuwing','rijstrook verlaten ('+(r.ldw===1?'links':'rechts')+')','r']);
   $('camLane').innerHTML='<table>'+rows.map(x=>'<tr><td class="lbl">'+x[0]+'</td><td><b class="'+(x[2]||'')+'">'+x[1]+'</b></td></tr>').join('')+'</table>';
   $('camObj').innerHTML=r.objs.length?'<table><tr><td class="lbl"><b>Object</b></td><td><b>geschat · werkelijk</b></td></tr>'+r.objs.map(o=>'<tr><td class="lbl">'+o.o.name+'<br><span class="canlay2">'+o.cls+' · '+Math.round(o.conf*100)+' %</span></td><td>'+(o.cls==='verkeersbord'?'—':nl(o.est,1)+' m')+' · '+nl(o.d,1)+' m</td></tr>').join('')+'</table>':'<p class="hint">Niets herkend.</p>';

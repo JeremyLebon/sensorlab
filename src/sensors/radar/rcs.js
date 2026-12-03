@@ -31,6 +31,9 @@ export const RCS={
   // parkeerterrein
   'Kind (1,1 m)':{rcs:0.3,mode:'obj'},'Paaltje (Ø 10 cm, 0,9 m)':{rcs:0.3,mode:'obj'},'Schuine muur (45°)':{rcs:5,mode:'ext'},'Glazen etalage':{rcs:0.05,mode:'ext',T:0.9},
   'Winkel (gevel)':{rcs:10,mode:'ext'},'Wielstop (12 cm)':{rcs:0.02,mode:'ext'},'Lage muur (40 cm)':{rcs:2,mode:'ext'},'Geparkeerde auto links':CAR,'Geparkeerde auto rechts':CAR,
-  'Bestelwagen rechts':{rcs:20,mode:'obj',under:0.1},'Muur achter de wagen':{rcs:10,mode:'ext'},'Paal achter (Ø 20 cm)':{rcs:0.5,mode:'obj'}
+  'Bestelwagen rechts':{rcs:20,mode:'obj',under:0.1},
+  // tunnel
+  'Tunnelwand':{rcs:10,mode:'ext',mirror:true},'Tunnelplafond':{rcs:10,mode:'ext'},'Tunnelverlichting':{rcs:0.2,mode:'part'},'Pechhaven (nis)':{rcs:5,mode:'ext'},
+  'Pechauto in de tunnel':CAR,'Persoon bij pechauto':PERSON,'Vrachtwagen':{rcs:100,mode:'obj'},'Berg':{rcs:10,mode:'ext'},'Muur achter de wagen':{rcs:10,mode:'ext'},'Paal achter (Ø 20 cm)':{rcs:0.5,mode:'obj'}
 };
 export const rcsOf=o=>RCS[o.name]||{rcs:Math.max(0.05,o.rho*2),mode:'obj'};

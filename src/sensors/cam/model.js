@@ -29,12 +29,23 @@ function laneLines(){if(linesFor===W)return LINES;linesFor=W;const d=[],so=[],w=
   const m=new Map();for(const [y,c] of cnt)if(c>=3)m.set(y,true);for(const q of so)m.set(+q[0].toFixed(2),false);
   LINES=[...m].map(([y,dashed])=>({y,dashed})).sort((a,b)=>a.y-b.y);return LINES;}
 export function lensF(){return (1-0.8*K.dirt)*(1-0.4*S.rain);}
+/* Automatische belichting: licht van de omgeving (onder een dak of in een tunnel ±30 %) tegenover de belichting
+   van de camera, die zich traag aanpast (±1,5 s). b = licht / belichting: < 1 te donker (zwart gat aan de
+   tunnelingang), > 1 overbelicht (verblinding aan de uitgang). */
+export const EXP={scene:1,exp:1,b:1,inside:false};
+function roofAbove(x,y,h){for(const o of W.objs)for(const q of o.parts)if(q.s==='box'&&q.z0>h&&q.z0<h+12){const px=x-(q.cx+o.dx),py=y-q.cy,c=Math.cos(q.yaw||0),s=Math.sin(q.yaw||0);
+  if(Math.abs(px*c+py*s)<=q.lx/2&&Math.abs(-px*s+py*c)<=q.ly/2)return true;}return false;}
+export function updateExposure(dt){const cp=camPose();EXP.inside=roofAbove(cp.x,cp.y,cp.h);
+  const out=K.light==='nacht'?0.25:1,inn=K.light==='nacht'?0.35:0.3;EXP.scene=EXP.inside?inn:out;
+  const k=Math.min(1,dt/1.5);EXP.exp=Math.exp(Math.log(EXP.exp)+(Math.log(EXP.scene)-Math.log(EXP.exp))*k);EXP.b=EXP.scene/EXP.exp;}
+export const expF=()=>{const b=EXP.b;return Math.max(0.1,b<1?b:1/b);};
+export function resetExposure(){EXP.exp=EXP.scene=1;EXP.b=1;}
 
 function segHit(ox,oy,dx,dy,len,p){if(p.k===0){const ex=p.x2-p.x1,ey=p.y2-p.y1,den=dx*ey-dy*ex;if(Math.abs(den)<1e-12)return -1;const wx=p.x1-ox,wy=p.y1-oy,t=(wx*ey-wy*ex)/den,u=(wx*dy-wy*dx)/den;return u<0||u>1||t<0.3||t>len?-1:t;}
   const fx=ox-p.cx,fy=oy-p.cy,b=fx*dx+fy*dy,c=fx*fx+fy*fy-p.r*p.r,disc=b*b-c;if(disc<0)return -1;const t=-b-Math.sqrt(disc);return t<0.3||t>len?-1:t;}
 
 export function detect(rng){
-  const cp=camPose(),L=LIGHT[K.light],V=visibility(),lf=lensF(),out={cp,V,lines:{},objs:[],ldw:0};
+  const cp=camPose(),L=LIGHT[EXP.inside&&K.light==='tegenlicht'?'dag':K.light],V=visibility(),lf=lensF()*expF(),out={cp,V,lines:{},objs:[],ldw:0,exp:EXP.b,inside:EXP.inside};
   // --- rijstrookmarkering (enkel vooruitkijkende camera's) ---
   const fwd=Math.abs(((cp.yaw-EGO.yaw)/D2R+540)%360-180)<60;
   if(K.lanes&&fwd){const ls=laneLines(),left=ls.find(l=>l.y>cp.y),right=[...ls].reverse().find(l=>l.y<cp.y);

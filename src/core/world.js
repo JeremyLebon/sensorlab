@@ -8,7 +8,8 @@ import highway from '../worlds/highway.js';
 import farm from '../worlds/farm.js';
 import parking from '../worlds/parking.js';
 import city from '../worlds/city.js';
-export const WORLDS={street,highway,farm,parking,city};
+import tunnel from '../worlds/tunnel.js';
+export const WORLDS={street,highway,farm,parking,city,tunnel};
 export let W=null;                             // enkel in dit bestand toewijzen (live binding voor importeurs)
 export const TDX=new Map();                    // verplaatsing van rijdend verkeer (blijft bij herbouw)
 export const onPrims=[];                       // callbacks na het herbouwen van de botsvormen (bv. lidar-hoekvakken)

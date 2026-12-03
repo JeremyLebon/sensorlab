@@ -136,7 +136,7 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 .pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,auto);gap:6px;touch-action:none;user-select:none}
 .pad button{font:600 15px var(--f-body);padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .pad button.on{background:var(--acc);color:var(--surface)}
-.dash{position:absolute;right:12px;bottom:70px;min-width:170px;font:12px/1.5 var(--f-mono);background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:6px 10px;pointer-events:none;font-variant-numeric:tabular-nums}
+.dash{position:absolute;left:12px;bottom:172px;min-width:170px;font:12px/1.5 var(--f-mono);background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:6px 10px;pointer-events:none;font-variant-numeric:tabular-nums}
 .dash .spd{font:700 26px/1.1 var(--f-display)}
 .dash .bar{display:inline-block;height:7px;border-radius:2px;vertical-align:1px}
 .dash .ns{color:#fff;background:var(--bad);border-radius:4px;padding:1px 6px;font-weight:600}

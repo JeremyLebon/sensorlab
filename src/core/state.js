@@ -9,4 +9,4 @@ export const EGO={yaw:0,vyRate:0,target:0,mode:'cruise',v:0,steer:0,w:0,acc:0,ga
 export const BASE=JSON.parse(JSON.stringify(S));
 // gedeelde vlaggen (meerdere modules schrijven ze): herberekenen, wereld herbouwen, camera na experiment, rijden
 export const F={dirty:true,worldDirty:true,pendingCam:null,driving:false};
-export const WORLDSTART={street:{ped:{x:12,y:1.2},dog:{x:7,y:-1.8},speed:8},farm:{ped:{x:18,y:-2},dog:{x:9,y:1.6},speed:6},highway:{ped:{x:334,y:-8.2},dog:{x:0,y:0},speed:30},parking:{ped:{x:1.4,y:0.3},dog:{x:-6.0,y:-1.2},speed:1},city:{ped:{x:36,y:-5.2},dog:{x:58,y:6.6},speed:11}};
+export const WORLDSTART={street:{ped:{x:12,y:1.2},dog:{x:7,y:-1.8},speed:8},farm:{ped:{x:18,y:-2},dog:{x:9,y:1.6},speed:6},highway:{ped:{x:334,y:-8.2},dog:{x:0,y:0},speed:30},parking:{ped:{x:1.4,y:0.3},dog:{x:-6.0,y:-1.2},speed:1},city:{ped:{x:36,y:-5.2},dog:{x:58,y:6.6},speed:11},tunnel:{ped:{x:-60,y:-6},dog:{x:-60,y:-8},speed:22}};

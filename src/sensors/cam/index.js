@@ -6,7 +6,7 @@ import params from './controls.js';
 import EXPS from './experiments.js';
 import {PRESETS,SENSORKEYS} from './presets.js';
 import {fixMountH,mountPose} from '../../core/vehicle.js';
-import {detect} from './model.js';
+import {detect,updateExposure,resetExposure} from './model.js';
 import {camStage,camR,camCam,renderCam} from './view.js';
 import {metrics,initMeas} from './metrics.js';
 import {makeCan} from './can.js';
@@ -23,12 +23,12 @@ export default {
     if(['preset','mount','mountH'].includes(k))fixMountH(K);
   },
   disabled(){return false;},
-  reset(o){const ns=JSON.parse(JSON.stringify(KBASE));const pr=o.preset||'front';Object.assign(ns,PRESETS[pr]);ns.preset=pr;Object.assign(ns,o);Object.assign(K,ns);acc=1e9;},
+  reset(o){const ns=JSON.parse(JSON.stringify(KBASE));const pr=o.preset||'front';Object.assign(ns,PRESETS[pr]);ns.preset=pr;Object.assign(ns,o);Object.assign(K,ns);acc=1e9;resetExposure();},
   eye(){const P=mountPose(K);return {x:P.x,y:P.y,yaw:P.yaw,h:K.mountH};},
   init(){initMeas();},
   resetView(){},
   update3d(){},
-  step(dt,now,force){acc+=dt;
+  step(dt,now,force){acc+=dt;updateExposure(dt);
     if(force||acc>=1/K.freq){acc=0;n++;res=detect(mulberry32(F.driving?(Math.random()*4294967296)>>>0:99+n));}
     if(force||now-lastMetrics>250){metrics(res);lastMetrics=now;}},
   animate(){},

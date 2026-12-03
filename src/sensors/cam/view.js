@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {$,toast,nl} from '../../core/util.js';
 import {scene,veh} from '../../core/scene.js';
 import {K} from './state.js';
-import {camPose} from './model.js';
+import {camPose,EXP} from './model.js';
 
 export const camStage=document.createElement('section');
 camStage.className='stage sview';camStage.id='camStage';camStage.dataset.pane='cam';camStage.setAttribute('aria-label','Camera');
@@ -30,9 +30,10 @@ export function renderCam(res){
   // eigen wagen en sensorweergave verbergen
   const hide=[veh,...scene.children.filter(o=>o.userData.overlay)],was=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);
   R.render(scene,camCam);hide.forEach((o,i)=>o.visible=was[i]);
-  const f=K.light==='nacht'?'brightness(0.32) contrast(1.2)':K.light==='tegenlicht'?'brightness(1.25) contrast(0.6)':'none';
-  R.domElement.style.filter=(f==='none'?'':f+' ')+(K.dirt>0?'blur('+(K.dirt*4).toFixed(1)+'px)':'')||'none';
-  const g=$('camGlare');g.style.opacity=K.light==='tegenlicht'?'0.85':K.light==='nacht'?'0.6':'0';g.className=K.light;
+  // helderheid = licht van de omgeving / belichting van de camera (tunnel: zwart gat en verblinding)
+  const tl=EXP.inside&&K.light==='tegenlicht'?'dag':K.light,base=tl==='nacht'?0.32:tl==='tegenlicht'?1.25:1,br=Math.max(0.12,Math.min(3,base*EXP.b));
+  R.domElement.style.filter='brightness('+br.toFixed(2)+')'+(tl==='nacht'?' contrast(1.2)':tl==='tegenlicht'?' contrast(0.6)':'')+(EXP.b>1.3?' contrast(0.7) saturate(0.6)':'')+(K.dirt>0?' blur('+(K.dirt*4).toFixed(1)+'px)':'');
+  const g=$('camGlare');g.style.opacity=tl==='tegenlicht'?'0.85':tl==='nacht'&&!EXP.inside?'0.6':'0';g.className=tl;
   drawOverlay(res);
 }
 function drawOverlay(res){
