@@ -6,7 +6,7 @@ import params from './controls.js';
 import EXPS from './experiments.js';
 import {PRESETS,SENSORKEYS} from './presets.js';
 import {fixMountH,mountPose} from '../../core/vehicle.js';
-import {detect,updateExposure,resetExposure} from './model.js';
+import {detect,updateExposure,resetExposure,sightRange} from './model.js';
 import {camStage,camR,camCam,renderCam} from './view.js';
 import {metrics,initMeas} from './metrics.js';
 import {makeCan} from './can.js';
@@ -35,6 +35,7 @@ export default {
   render(vis){if(vis.has('cam'))renderCam(res);},
   can:makeCan(()=>res),
   // autonome modus: herkende objecten met de GESCHATTE afstand (monocamera)
+  sight(){return sightRange();},
   obstacles(inPath){if(!res)return [];const P=mountPose(K),c=Math.cos(P.yaw),s=Math.sin(P.yaw);
     return res.objs.filter(o=>o.cls!=='verkeersbord').map(o=>({x:P.x+o.est*c-o.lat*s,y:P.y+o.est*s+o.lat*c,name:o.o.name+' (camera)'})).filter(o=>inPath(o.x,o.y));},
   stats:()=>res,

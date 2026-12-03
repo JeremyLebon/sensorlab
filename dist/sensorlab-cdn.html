@@ -259,7 +259,7 @@ var S = {
 var EGO = { yaw: 0, vyRate: 0, target: 0, mode: "cruise", v: 0, steer: 0, w: 0, acc: 0, gas: 0, brake: 0, z: 0, pitch: 0 };
 var BASE = JSON.parse(JSON.stringify(S));
 var F = { dirty: true, worldDirty: true, pendingCam: null, driving: false };
-var WORLDSTART = { street: { ped: { x: 12, y: 1.2 }, dog: { x: 7, y: -1.8 }, speed: 8 }, farm: { ped: { x: 18, y: -2 }, dog: { x: 9, y: 1.6 }, speed: 6 }, highway: { ped: { x: 334, y: -8.2 }, dog: { x: 0, y: 0 }, speed: 30 }, parking: { ped: { x: 1.4, y: 0.3 }, dog: { x: -6, y: -1.2 }, speed: 1 }, city: { ped: { x: 36, y: -5.2 }, dog: { x: 58, y: 6.6 }, speed: 11 }, tunnel: { ped: { x: -60, y: -6 }, dog: { x: -60, y: -8 }, speed: 22 }, hill: { ped: { x: -40, y: -4 }, dog: { x: -45, y: -4 }, speed: 22 } };
+var WORLDSTART = { street: { ped: { x: 12, y: 1.2 }, dog: { x: 7, y: -1.8 }, speed: 8 }, farm: { ped: { x: 18, y: -2 }, dog: { x: 9, y: 1.6 }, speed: 6 }, highway: { ped: { x: 334, y: -8.2 }, dog: { x: 0, y: 0 }, speed: 30 }, parking: { ped: { x: 1.4, y: 0.3 }, dog: { x: -6, y: -1.2 }, speed: 1 }, city: { ped: { x: 36, y: -5.2 }, dog: { x: 58, y: 6.6 }, speed: 11 }, tunnel: { ped: { x: -60, y: -6 }, dog: { x: -60, y: -8 }, speed: 22 }, hill: { ped: { x: -40, y: -4 }, dog: { x: -45, y: -4 }, speed: 22 }, track: { ped: { x: -80, y: -30 }, dog: { x: -85, y: -30 }, speed: 25 } };
 
 // src/worlds/street.js
 var street_default = {
@@ -270,10 +270,11 @@ var street_default = {
       ground: "street",
       lanes: [0, 3.5],
       x0: -60,
-      x1: 110,
+      x1: 700,
       roads: [[-5.75, 7.75]],
       start: 0,
       end: 46,
+      endDrive: 640,
       dust: { dx: 10, dy: -0.5, r: 4.5 },
       hud: [["Voetganger", "voetganger"], ["Hond (0,5 m)", "hond"]]
     };
@@ -293,7 +294,8 @@ var street_default = {
     box2(o, 42.4, -3.4, 2.2, 2.4, 0.4, 3.2);
     for (const x of [37.5, 40.8]) for (const y of [-2.4, -4.4]) box2(o, x, y, 1, 0.3, 0, 1, 0, "wheel");
     o = O("Slagboom (0,9\u20131,0 m)", 0.6, "#e04848", { key: true });
-    box2(o, 52, -0.6, 0.1, 7.6, 0.9, 1);
+    if (EGO.mode === "cruise") box2(o, 52, -0.6, 0.1, 7.6, 0.9, 1);
+    else box2(o, 52, -4.8, 0.1, 0.1, 1.1, 8.6);
     o = O("Slagboompaal", 0.5, "#cfd5da");
     box2(o, 52, -4.8, 0.3, 0.3, 0, 1.1);
     o = O("Stoeprand (15 cm)", 0.25, "#9aa3ab", { key: true });
@@ -320,18 +322,37 @@ var street_default = {
     box2(o, 8, 17, 12, 7, 0, 6);
     o = O("Muur", 0.5, "#a7b0b8");
     wall(o, -60, -15, 110, -15, 0, 2.5, 0.3);
+    o = O("Stoeprand verderop", 0.25, "#9aa3ab");
+    wall(o, 110, -5.9, 700, -5.9, 0, 0.15, 0.25);
+    wall(o, 110, 7.9, 700, 7.9, 0, 0.15, 0.25);
+    o = O("Huizen", 0.4, "#b4a99a");
+    for (let x = 130, i = 0; x < 690; x += 14, i++) {
+      if (i % 5 !== 2) box2(o, x, -12 - i % 2, 11, 7, 0, 6 + i * 7 % 5);
+      if (i % 4 !== 1) box2(o, x + 5, 14 + i % 3, 11, 8, 0, 7 + i * 5 % 6);
+    }
+    o = O("Geparkeerde auto", 0.6, "#5c6b7a", { key: true });
+    for (const x of [150, 163, 240, 253, 330, 410, 423, 520, 600]) car(o, x, -3.6, 0, ["#5c6b7a", "#c7a12b", "#2f6db5", "#e6e9ec", "#7a8b5c"][x % 5]);
+    o = O("Palen verderop", 0.5, "#7fb03c");
+    for (let x = 134; x <= 690; x += 24) cyl(o, x, -7.2, 0.06, 0, 3.5);
+    o = O("Bomen verderop", 0.3, "#6b4b2e");
+    for (let x = 180; x <= 690; x += 30) cyl(o, x, 9.2, 0.15, 0, 3.2);
+    o = O("Kruin", 0.15, "#4f9a52");
+    for (let x = 180; x <= 690; x += 30) cyl(o, x, 9.2, 1.5, 3.2, 6.2);
+    o = O("Verkeersbord (retroreflecterend)", 3, "#2a8fd6");
+    box2(o, 370, -7.6, 0.05, 0.8, 1.7, 2.4);
+    cyl(o, 370, -7.6, 0.04, 0, 1.7);
     return W4;
   },
   isMark(x, y) {
     if (Math.abs(y - 1) < 0.07 && fmod(x, 6) < 3) return true;
     if (Math.abs(y + 5.45) < 0.07 || Math.abs(y - 7.45) < 0.07) return true;
-    if (x > 30 && x < 34 && y > -5.6 && y < 7.6 && fmod(y + 5.6, 1) < 0.5) return true;
+    if ((x > 30 && x < 34 || x > 380 && x < 384) && y > -5.6 && y < 7.6 && fmod(y + 5.6, 1) < 0.5) return true;
     return false;
   },
   marks(dashes, solids, W4) {
     for (let x = W4.x0; x < W4.x1; x += 6) dashes.push([x + 1.5, 1, 3, 0.14]);
     solids.push([-5.45, 0.14], [7.45, 0.14]);
-    for (let y = -5.6; y < 7.6; y += 1) dashes.push([32, y + 0.25, 4, 0.5]);
+    for (let y = -5.6; y < 7.6; y += 1) dashes.push([32, y + 0.25, 4, 0.5], [382, y + 0.25, 4, 0.5]);
   }
 };
 
@@ -419,7 +440,7 @@ var farm_default = {
   label: "Erf en akker",
   build({ O, box: box2, cyl, wall, person }) {
     let o;
-    const W4 = { ground: "farm", lanes: [0], x0: -40, x1: 90, roads: [[-3, 3]], start: 0, end: 40, dust: { dx: 10, dy: 0, r: 5 }, hud: [["Persoon (in het veld)", "persoon"], ["Hond (0,5 m)", "hond"]] };
+    const W4 = { ground: "farm", lanes: [0], x0: -40, x1: 600, roads: [[-3, 3]], start: 0, end: 40, endDrive: 520, dust: { dx: 10, dy: 0, r: 5 }, hud: [["Persoon (in het veld)", "persoon"], ["Hond (0,5 m)", "hond"]] };
     o = O("Persoon (in het veld)", 0.35, "#e2557a", { key: true });
     person(o, S.ped.x, S.ped.y);
     o = O("Hond (0,5 m)", 0.3, "#c98a4b", { key: true });
@@ -448,6 +469,24 @@ var farm_default = {
     o = O("Graanwagen (vanaf 1,1 m)", 0.4, "#d07a2a", { key: true });
     box2(o, 48, -4, 5, 2.3, 1.1, 3);
     for (const x of [47, 49]) for (const y of [-3, -5]) box2(o, x, y, 1, 0.35, 0, 1.1, 0, "wheel");
+    o = O("Ma\xEFsveld verderop", 0.2, "#6b9a3a");
+    for (let i = 0; i < 10; i++) box2(o, 240, 5 + i * 0.75, 120, 0.25, 0, 2.2);
+    o = O("Haag verderop", 0.15, "#4f9a52");
+    box2(o, 200, -8, 150, 1.2, 0, 1.6);
+    box2(o, 450, -7, 120, 1.2, 0, 1.6);
+    o = O("Ronde balen verderop", 0.3, "#d9b45a");
+    for (const [x, y] of [[330, -6], [332, -6], [331, -7.7], [420, 7], [422, 7]]) cyl(o, x, y, 0.75, 0, 1.5);
+    o = O("Hoeve", 0.4, "#c8b8a0");
+    box2(o, 380, 18, 24, 11, 0, 7);
+    box2(o, 400, 14, 10, 8, 0, 5);
+    o = O("Bomenrij", 0.3, "#6b4b2e");
+    for (let x = 150; x <= 580; x += 18) cyl(o, x, -11, 0.2, 0, 4);
+    o = O("Kruinen", 0.15, "#4f9a52");
+    for (let x = 150; x <= 580; x += 18) cyl(o, x, -11, 2, 4, 8);
+    o = O("Tractor aan de veldingang", 0.4, "#2f8a3d", { key: true });
+    box2(o, 300, -4.9, 3.2, 1.9, 0.6, 1.6);
+    box2(o, 299.5, -4.9, 1.6, 1.4, 1.6, 2.9);
+    for (const [x, y, r] of [[298.7, -4, 0.8], [298.7, -5.8, 0.8], [301.3, -4.1, 0.5], [301.3, -5.7, 0.5]]) cyl(o, x, y, r * 0.35, 0, r * 2, "twheel");
     return W4;
   },
   isMark() {
@@ -527,6 +566,10 @@ var parking_default = {
 // src/worlds/city.js
 var XC0 = 150;
 var XC1 = 158;
+var XD0 = 420;
+var XD1 = 428;
+var XE = 640;
+var atX = (x) => x > XC0 - 6 && x < XC1 + 6 || x > XD0 - 6 && x < XD1 + 6;
 var city_default = {
   label: "Stad",
   build({ O, box: box2, cyl, wall, car, person }) {
@@ -535,11 +578,11 @@ var city_default = {
       ground: "city",
       lanes: [0, 3.5],
       x0: -60,
-      x1: 340,
+      x1: XE,
       roads: [[-4.3, 5.5]],
-      rects: [[XC0, XC1, -60, 60]],
+      rects: [[XC0, XC1, -60, 60], [XD0, XD1, -60, 60]],
       start: 0,
-      end: 300,
+      end: 600,
       dust: { dx: 10, dy: 0, r: 4 },
       hud: [["Overstekende voetganger", "voetganger"], ["Fietser", "fietser"]]
     };
@@ -553,19 +596,23 @@ var city_default = {
     box2(o, 40, -0.9, 1.7, 0.5, 0, 1.7, 0);
     o.hx = 40;
     o.hy = -0.9;
-    for (const [x, c, v] of [[90, "#c9ccd1", -9], [210, "#9c2b2b", -10], [300, "#2b5aa8", -8]]) {
+    for (const [x, c, v] of [[90, "#c9ccd1", -9], [210, "#9c2b2b", -10], [300, "#2b5aa8", -8], [480, "#3a8a4a", -9], [560, "#d9dde0", -10]]) {
       o = O("Tegenligger", 0.6, c, { key: true, v });
       car(o, x, 3.5, Math.PI, c);
     }
     o = O("Kruisend verkeer", 0.6, "#e6c229", { key: true, walk: { d: 80, v: 9, pause: 5, t0: 4 } });
     car(o, 154, -40, Math.PI / 2, "#e6c229");
+    o = O("Kruisend verkeer", 0.6, "#d0532b", { key: true, walk: { d: -80, v: 8, pause: 6, t0: 1 } });
+    car(o, 424, 40, -Math.PI / 2, "#d0532b");
+    o = O("Overstekende voetganger", 0.35, "#e2557a", { key: true, walk: { d: 10.5, v: 1.3, pause: 5, t0: 3 } });
+    person(o, 341.6, -4.6);
     o = O("Voetganger", 0.35, "#e2557a", { key: true });
     person(o, S.ped.x, S.ped.y);
     o = O("Hond (0,5 m)", 0.3, "#c98a4b", { key: true });
     box2(o, S.dog.x, S.dog.y, 0.75, 0.28, 0, 0.5, 0.4, "dog");
     o.hx = S.dog.x;
     o.hy = S.dog.y;
-    const parked = [[20, "#d9dde0"], [26, "#3a3f45"], [44, "#b23a3a"], [50, "#f1f4f6"], [95, "#5c6b7a"], [101, "#c7a12b"], [124, "#2f6db5"], [130, "#e6e9ec"], [176, "#16191c"], [182, "#7a8b5c"], [230, "#b8c3cc"], [236, "#c43d2a"]];
+    const parked = [[20, "#d9dde0"], [26, "#3a3f45"], [44, "#b23a3a"], [50, "#f1f4f6"], [95, "#5c6b7a"], [101, "#c7a12b"], [124, "#2f6db5"], [130, "#e6e9ec"], [176, "#16191c"], [182, "#7a8b5c"], [230, "#b8c3cc"], [236, "#c43d2a"], [262, "#3a3f45"], [268, "#e6e9ec"], [300, "#2f6db5"], [372, "#b23a3a"], [378, "#c7a12b"], [456, "#d9dde0"], [462, "#16191c"], [520, "#5c6b7a"], [526, "#7a8b5c"], [580, "#c43d2a"]];
     for (const [x, c] of parked) {
       o = O("Geparkeerde auto", 0.6, c, { key: true });
       car(o, x, -3.1, 0, c);
@@ -573,20 +620,17 @@ var city_default = {
     o = O("Bestelwagen (geparkeerd)", 0.5, "#e8eaec", { key: true });
     box2(o, 107.5, -3.15, 5.4, 2, 0.3, 2.6);
     o = O("Stoeprand (15 cm)", 0.25, "#9aa3ab", { key: true });
-    wall(o, -60, -4.3, XC0, -4.3, 0, 0.15, 0.25);
-    wall(o, XC1, -4.3, 340, -4.3, 0, 0.15, 0.25);
-    wall(o, -60, 5.5, XC0, 5.5, 0, 0.15, 0.25);
-    wall(o, XC1, 5.5, 340, 5.5, 0, 0.15, 0.25);
+    for (const [a, b] of [[-60, XC0], [XC1, XD0], [XD1, XE]]) for (const y of [-4.3, 5.5]) wall(o, a, y, b, y, 0, 0.15, 0.25);
     o = O("Bomen (stam)", 0.3, "#6b4b2e", { key: true });
     const trees = [];
-    for (let x = -30; x <= 320; x += 16) if (x < XC0 - 4 || x > XC1 + 4) {
+    for (let x = -30; x <= XE - 20; x += 16) if (!atX(x) && !atX(x + 8)) {
       trees.push([x, -5.6], [x + 8, 7.3]);
     }
     for (const [x, y] of trees) cyl(o, x, y, 0.15, 0, 3.2);
     o = O("Bomen (kruin)", 0.15, "#4f9a52", { glass: false });
     for (const [x, y] of trees) cyl(o, x, y, 1.6, 3.2, 6.4);
     o = O("Verkeerslichten", 0.5, "#2c3135", { key: true });
-    for (const [x, y] of [[XC0 - 1, -4.8], [XC1 + 1, 6], [XC0 - 1, 6], [XC1 + 1, -4.8]]) cyl(o, x, y, 0.08, 0, 3.6);
+    for (const [a, b] of [[XC0, XC1], [XD0, XD1]]) for (const [x, y] of [[a - 1, -4.8], [b + 1, 6], [a - 1, 6], [b + 1, -4.8]]) cyl(o, x, y, 0.08, 0, 3.6);
     o = O("Verkeersbord (retroreflecterend)", 3, "#2a8fd6", { key: true });
     box2(o, 64, -4.9, 0.05, 0.7, 2, 2.7);
     box2(o, 140, -4.9, 0.05, 0.7, 2, 2.7);
@@ -597,9 +641,9 @@ var city_default = {
     o = O("Gebouwen", 0.4, "#a7b0b8");
     const row = (y0, dir, seed) => {
       let x = -60, i = seed;
-      while (x < 340) {
+      while (x < XE) {
         const w = 10 + i * 37 % 9, h = 9 + i * 53 % 13;
-        if (!(x + w > XC0 - 6 && x < XC1 + 6) && i % 7 !== 3) box2(o, x + w / 2, y0 + dir * 6, w - 0.4, 12, 0, h);
+        if (!(x + w > XC0 - 6 && x < XC1 + 6) && !(x + w > XD0 - 6 && x < XD1 + 6) && i % 7 !== 3) box2(o, x + w / 2, y0 + dir * 6, w - 0.4, 12, 0, h);
         x += w;
         i++;
       }
@@ -610,18 +654,18 @@ var city_default = {
   },
   // onderbroken middenlijn op 1,75 m, doorlopende kantlijnen; zebrapad op x = 70; geen markering op het kruispunt
   isMark(x, y) {
-    if (x > XC0 && x < XC1) return false;
+    if (x > XC0 && x < XC1 || x > XD0 && x < XD1) return false;
     if (Math.abs(y - 1.75) < 0.07 && fmod(x, 6) < 3) return true;
     if (Math.abs(y + 1.9) < 0.07 || Math.abs(y - 5.2) < 0.07) return true;
-    if (x > 69 && x < 73 && y > -4.2 && y < 5.4 && fmod(y + 4.2, 1) < 0.5) return true;
+    if ((x > 69 && x < 73 || x > 339 && x < 343) && y > -4.2 && y < 5.4 && fmod(y + 4.2, 1) < 0.5) return true;
     return false;
   },
   marks(dashes, solids, W4) {
-    for (let x = W4.x0; x < W4.x1; x += 6) if (x + 3 < XC0 || x > XC1) dashes.push([x + 1.5, 1.75, 3, 0.14]);
+    for (let x = W4.x0; x < W4.x1; x += 6) if ((x + 3 < XC0 || x > XC1) && (x + 3 < XD0 || x > XD1)) dashes.push([x + 1.5, 1.75, 3, 0.14]);
     for (const y of [-1.9, 5.2]) {
-      solids.push([y, 0.14, W4.x0, XC0], [y, 0.14, XC1, W4.x1]);
+      solids.push([y, 0.14, W4.x0, XC0], [y, 0.14, XC1, XD0], [y, 0.14, XD1, W4.x1]);
     }
-    for (let y = -4.2; y < 5.4; y += 1) dashes.push([71, y + 0.25, 4, 0.5]);
+    for (let y = -4.2; y < 5.4; y += 1) dashes.push([71, y + 0.25, 4, 0.5], [341, y + 0.25, 4, 0.5]);
   }
 };
 
@@ -741,25 +785,193 @@ var hill_default = {
   }
 };
 
+// src/worlds/track.js
+var HW = 6;
+var LINE = 5.8;
+var SEGS = [[300], [50, 90], [100], [50, 90], [100], [40, -35], [40, 70], [40, -35], [108.23], [50, 90], [20], [25, 90], [30], [25, -90], [10], [20, -90], [40], [25, 180], [30]];
+var P = [];
+{
+  let x = 0, y = 0, h = 0;
+  for (const sg of SEGS) {
+    if (sg.length === 1) {
+      const n2 = Math.round(sg[0]);
+      for (let i = 0; i < n2; i++) {
+        P.push([x, y, h, 0]);
+        x += Math.cos(h) * sg[0] / n2;
+        y += Math.sin(h) * sg[0] / n2;
+      }
+    } else {
+      const [R3, a] = sg, k = Math.sign(a) / R3, L5 = R3 * Math.abs(a) * Math.PI / 180, n2 = Math.max(2, Math.round(L5));
+      for (let i = 0; i < n2; i++) {
+        P.push([x, y, h, k]);
+        const dh = k * L5 / n2, hm = h + dh / 2;
+        x += Math.cos(hm) * 2 * Math.sin(Math.abs(dh) / 2) / Math.abs(k) * 1;
+        y += Math.sin(hm) * 2 * Math.sin(Math.abs(dh) / 2) / Math.abs(k);
+        h += dh;
+      }
+    }
+  }
+  P.end = [x, y, h];
+}
+var G = /* @__PURE__ */ new Map();
+var CELL = 10;
+var key = (i, j) => i * 100003 + j;
+P.forEach((p, n2) => {
+  const i0 = Math.floor((p[0] - 16) / CELL), i1 = Math.floor((p[0] + 16) / CELL), j0 = Math.floor((p[1] - 16) / CELL), j1 = Math.floor((p[1] + 16) / CELL);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const q = key(i, j);
+    if (!G.has(q)) G.set(q, []);
+    G.get(q).push(n2);
+  }
+});
+function nearest(x, y) {
+  const c = G.get(key(Math.floor(x / CELL), Math.floor(y / CELL)));
+  let best = -1, bd = 1e9;
+  if (c) for (const n2 of c) {
+    const p = P[n2], d = (x - p[0]) ** 2 + (y - p[1]) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = n2;
+    }
+  }
+  if (best < 0) for (let n2 = 0; n2 < P.length; n2 += 4) {
+    const p = P[n2], d = (x - p[0]) ** 2 + (y - p[1]) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = n2;
+    }
+  }
+  return best;
+}
+function frame(x, y) {
+  const n2 = nearest(x, y), p = P[n2], c = Math.cos(p[2]), s = Math.sin(p[2]), dx = x - p[0], dy = y - p[1], u = dx * c + dy * s;
+  return { d: -dx * s + dy * c, h: p[2] + p[3] * u, k: p[3], s: n2 + u, n: n2 };
+}
+function curveSpeed(n2, dist, aLat = 4, aDec = 2) {
+  let v = Infinity, R3 = 0;
+  for (let i = 0; i < dist; i++) {
+    const k = Math.abs(P[(n2 + i) % P.length][3]);
+    if (!k) continue;
+    const vi = Math.sqrt(aLat / k + 2 * aDec * i);
+    if (vi < v) {
+      v = vi;
+      R3 = 1 / k;
+    }
+  }
+  return { v, R: R3 };
+}
+var at = (n2, off) => {
+  const p = P[(n2 % P.length + P.length) % P.length];
+  return [p[0] - Math.sin(p[2]) * off, p[1] + Math.cos(p[2]) * off, p[2], p[3]];
+};
+var track_default = {
+  label: "Racecircuit",
+  build({ O, box: box2, cyl, wall }) {
+    let o;
+    const W4 = {
+      ground: "track",
+      track: true,
+      laneWidth: 2 * LINE,
+      lanes: [0],
+      x0: -120,
+      x1: 520,
+      roads: [],
+      start: 0,
+      end: 1e9,
+      dust: { dx: 10, dy: 0, r: 4 },
+      hud: [["Pitmuur", "pitmuur"]],
+      ribbons: [{ off: 0, w: 2 * HW, m: "road" }, { off: LINE, w: 0.15, m: "mark" }, { off: -LINE, w: 0.15, m: "mark" }]
+    };
+    W4.ribbonPts = P;
+    const kr = O("Kerb rood", 0.5, "#d8262b"), kw = O("Kerb wit", 0.6, "#f2f2f2");
+    P.forEach((p, n2) => {
+      if (!p[3] || n2 % 2) return;
+      const side = Math.sign(p[3]);
+      for (const off of [side * (HW + 0.5), -side * (HW + 0.5)]) {
+        const q = at(n2, off);
+        box2(n2 / 2 % 2 ? kr : kw, q[0], q[1], 2, 1, 0, 0.08, q[2]);
+      }
+    });
+    o = O("Vangrail", 0.5, "#b9c0c6", { key: true });
+    for (let n2 = 0; n2 < P.length; n2 += 4) {
+      const p = P[n2], side = p[3] ? -Math.sign(p[3]) : 0;
+      for (const sd of side ? [side] : [1, -1]) {
+        const a = at(n2, sd * 13), b = at(n2 + 4, sd * 13);
+        if (n2 >= 6 && n2 <= 250 && sd < 0) continue;
+        wall(o, a[0], a[1], b[0], b[1], 0.5, 0.8, 0.1);
+      }
+    }
+    o = O("Vangrailpalen", 0.4, "#8d959c");
+    for (let n2 = 0; n2 < P.length; n2 += 8) {
+      const p = P[n2], side = p[3] ? -Math.sign(p[3]) : 0;
+      for (const sd of side ? [side] : [1, -1]) {
+        if (n2 >= 6 && n2 <= 250 && sd < 0) continue;
+        const a = at(n2, sd * 13);
+        cyl(o, a[0], a[1], 0.06, 0, 0.8);
+      }
+    }
+    o = O("Bandenstapels", 0.06, "#1d1f22", { key: true });
+    const hp = P.findIndex((p, n2) => n2 > 800 && p[3] > 0.035);
+    for (let n2 = hp; n2 < hp + 80; n2 += 3) {
+      const a = at(n2, -15);
+      cyl(o, a[0], a[1], 0.35, 0, 1);
+    }
+    o = O("Pitmuur", 0.5, "#d9dde0", { key: true });
+    wall(o, 6, -9, 250, -9, 0, 1, 0.3);
+    o = O("Pitgebouw", 0.4, "#7b8794");
+    box2(o, 128, -24, 200, 10, 0, 7);
+    o = O("Tribune", 0.35, "#3d6fb0");
+    box2(o, 128, 22, 180, 12, 0, 9);
+    o = O("Hek tribune", 0.3, "#b9c0c6", { thin: 4e-3 });
+    wall(o, 38, 15.5, 218, 15.5, 0, 2.5, 0.02);
+    o = O("Geparkeerde raceauto", 0.6, "#d8262b", { key: true });
+    for (const x of [60, 90, 120]) box2(o, x, -15, 4.5, 1.9, 0.15, 1.1);
+    o = O("Startportiek", 0.6, "#2c3135", { key: true });
+    cyl(o, 0, -8, 0.25, 0, 6.5);
+    cyl(o, 0, 8, 0.25, 0, 6.5);
+    box2(o, 0, 0, 0.8, 16.5, 5.6, 6.5);
+    o = O("Pionnen", 0.8, "#ff7a1a", { key: true });
+    for (const n2 of [300, 305, 310]) {
+      const a = at(n2, LINE - 1.2);
+      cyl(o, a[0], a[1], 0.15, 0, 0.45);
+    }
+    return W4;
+  },
+  frame,
+  isMark(x, y) {
+    if (Math.abs(x) < 0.35 && Math.abs(y) < HW) return true;
+    const f = frame(x, y), a = Math.abs(f.d);
+    return a > LINE - 0.075 && a < LINE + 0.075;
+  },
+  marks(dashes) {
+    dashes.push([0, 0, 0.6, 2 * HW]);
+  }
+  // start-finishlijn; de kantlijnen zijn linten (ribbons)
+};
+
 // src/core/world.js
-var WORLDS = { street: street_default, highway: highway_default, farm: farm_default, parking: parking_default, city: city_default, tunnel: tunnel_default, hill: hill_default };
+var WORLDS = { street: street_default, highway: highway_default, farm: farm_default, parking: parking_default, city: city_default, tunnel: tunnel_default, hill: hill_default, track: track_default };
+var trackFrame = (x, y) => {
+  const w = WORLDS[W.ground];
+  return W.track && w.frame ? w.frame(x, y) : null;
+};
 var W = null;
-function profileH(P2, x) {
-  if (!P2) return 0;
-  if (x <= P2[0][0]) return P2[0][1];
-  for (let i = 1; i < P2.length; i++) if (x <= P2[i][0]) {
-    const [a, ha] = P2[i - 1], [b, hb] = P2[i];
+function profileH(P4, x) {
+  if (!P4) return 0;
+  if (x <= P4[0][0]) return P4[0][1];
+  for (let i = 1; i < P4.length; i++) if (x <= P4[i][0]) {
+    const [a, ha] = P4[i - 1], [b, hb] = P4[i];
     return ha + (hb - ha) * (x - a) / (b - a);
   }
-  return P2[P2.length - 1][1];
+  return P4[P4.length - 1][1];
 }
 var groundH = (x) => W && W.profile ? profileH(W.profile, x) : 0;
 var groundSlope = (x) => W && W.profile ? profileH(W.profile, x + 0.5) - profileH(W.profile, x - 0.5) : 0;
 function terrainClear(x0, z0, x1, z1) {
-  const P2 = W && W.profile;
-  if (!P2) return true;
+  const P4 = W && W.profile;
+  if (!P4) return true;
   const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-  for (const [x, h] of P2) {
+  for (const [x, h] of P4) {
     if (x <= lo || x >= hi) continue;
     const z = z0 + (z1 - z0) * (x - x0) / (x1 - x0);
     if (h > z + 0.05) return false;
@@ -806,10 +1018,11 @@ function buildWorld() {
   };
   W = WORLDS[S.world].build({ O, box: box2, cyl, wall, car, truck, person });
   objs.forEach((o, i) => {
+    o.v0 = o.v || 0;
     o.idx = i;
     o.uid = o.name + "#" + i;
     o.dx = TDX.get(o.uid) || 0;
-    o.dy = 0;
+    o.dy = TDX.get(o.uid + "#y") || 0;
     o.vyNow = 0;
     if (o.walk) {
       o.wt = TDX.get(o.uid + "#w") || 0;
@@ -821,7 +1034,7 @@ function buildWorld() {
   buildPrims();
 }
 function walkPos(o) {
-  const w = o.walk, T = Math.abs(w.d) / w.v, P2 = 2 * (T + w.pause), t = ((o.wt + (w.t0 || 0)) % P2 + P2) % P2;
+  const w = o.walk, T = Math.abs(w.d) / w.v, P4 = 2 * (T + w.pause), t = ((o.wt + (w.t0 || 0)) % P4 + P4) % P4;
   if (t < w.pause) {
     o.dy = 0;
     o.vyNow = 0;
@@ -838,7 +1051,7 @@ function walkPos(o) {
   o.dy = Math.abs(w.d) < 1e-9 ? 0 : Math.sign(w.d) * Math.min(Math.abs(w.d), Math.abs(o.dy));
 }
 function buildPrims() {
-  const P2 = [];
+  const P4 = [];
   const gp = W.profile;
   for (const ob of W.objs) {
     const dx = ob.dx, dy = ob.dy || 0;
@@ -848,13 +1061,13 @@ function buildPrims() {
         const c = Math.cos(p.yaw), s = Math.sin(p.yaw), pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [dx + p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, dy + p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c]);
         for (let i = 0; i < 4; i++) {
           const A2 = pts[i], B2 = pts[(i + 1) % 4];
-          P2.push({ k: 0, o: ob, pi, x1: A2[0], y1: A2[1], x2: B2[0], y2: B2[1], z0: p.z0, z1: p.z1 });
+          P4.push({ k: 0, o: ob, pi, x1: A2[0], y1: A2[1], x2: B2[0], y2: B2[1], z0: p.z0, z1: p.z1 });
         }
-      } else if (p.s === "cyl") P2.push({ k: 1, o: ob, pi, cx: dx + p.cx, cy: dy + p.cy, r: p.r, z0: p.z0, z1: p.z1 });
-      else P2.push({ k: 0, o: ob, pi, x1: dx + p.x1, y1: dy + p.y1, x2: dx + p.x2, y2: dy + p.y2, z0: p.z0, z1: p.z1 });
+      } else if (p.s === "cyl") P4.push({ k: 1, o: ob, pi, cx: dx + p.cx, cy: dy + p.cy, r: p.r, z0: p.z0, z1: p.z1 });
+      else P4.push({ k: 0, o: ob, pi, x1: dx + p.x1, y1: dy + p.y1, x2: dx + p.x2, y2: dy + p.y2, z0: p.z0, z1: p.z1 });
     });
   }
-  W.prims = P2;
+  W.prims = P4;
   for (const f of onPrims) f();
 }
 function isMark(x, y) {
@@ -966,19 +1179,19 @@ function paint(col2) {
   return new THREE.MeshStandardMaterial({ color: col2, metalness: 0.45, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6, transparent: true });
 }
 function buildCar(col2, bodyMat) {
-  const G2 = carGeos(), g = new THREE.Group(), pm = bodyMat || paint(col2);
-  g.add(new THREE.Mesh(G2.body, pm), new THREE.Mesh(G2.glass, M.glass), new THREE.Mesh(G2.roof, pm));
+  const G3 = carGeos(), g = new THREE.Group(), pm = bodyMat || paint(col2);
+  g.add(new THREE.Mesh(G3.body, pm), new THREE.Mesh(G3.glass, M.glass), new THREE.Mesh(G3.roof, pm));
   for (const [x, z] of [[1.42, 0.83], [1.42, -0.83], [-1.42, 0.83], [-1.42, -0.83]]) {
-    const t = new THREE.Mesh(G2.tire, M.tire);
+    const t = new THREE.Mesh(G3.tire, M.tire);
     t.position.set(x, 0.33, z);
-    const r = new THREE.Mesh(G2.rim, M.rim);
+    const r = new THREE.Mesh(G3.rim, M.rim);
     r.position.set(x, 0.33, z);
     g.add(t, r);
   }
   for (const z of [0.58, -0.58]) {
-    const h = new THREE.Mesh(G2.lamp, M.head);
+    const h = new THREE.Mesh(G3.lamp, M.head);
     h.position.set(2.3, 0.72, z);
-    const t = new THREE.Mesh(G2.lamp, M.tail);
+    const t = new THREE.Mesh(G3.lamp, M.tail);
     t.position.set(-2.36, 0.8, z);
     g.add(h, t);
   }
@@ -1103,6 +1316,33 @@ function buildRoads() {
     const [x0, x1, y0, y1] = q.length === 4 ? q : [W.x0, W.x1, q[0], q[1]];
     strip(x0, x1, y0, y1, roadMat, -8e-3, -2);
   }
+  if (W.ribbons && W.ribbonPts) {
+    const P4 = W.ribbonPts, N2 = P4.length;
+    for (const rb of W.ribbons) {
+      const pos = new Float32Array((N2 + 1) * 2 * 3), idx = [];
+      for (let i = 0; i <= N2; i++) {
+        const p = P4[i % N2], nx = -Math.sin(p[2]), ny = Math.cos(p[2]);
+        for (let j = 0; j < 2; j++) {
+          const o = rb.off + (j ? -1 : 1) * rb.w / 2, k = (i * 2 + j) * 3;
+          pos[k] = p[0] + nx * o;
+          pos[k + 1] = rb.m === "mark" ? -4e-3 : -8e-3;
+          pos[k + 2] = -(p[1] + ny * o);
+        }
+        if (i < N2) {
+          const a = i * 2;
+          idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+      }
+      const g = new THREE2.BufferGeometry();
+      g.setAttribute("position", new THREE2.BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const r = new THREE2.Mesh(g, rb.m === "mark" ? markMat : roadMat);
+      r.material.side = THREE2.DoubleSide;
+      r.renderOrder = rb.m === "mark" ? -1 : -2;
+      roadGroup.add(r);
+    }
+  }
   const pl = new THREE2.PlaneGeometry(1, 1);
   pl.rotateX(-Math.PI / 2);
   const dashes = [], solids = [];
@@ -1165,11 +1405,11 @@ function buildWorldMeshes() {
     const groups = /* @__PURE__ */ new Map();
     for (const p of ob.parts) {
       if (p.vis !== true || p.s === "wall") continue;
-      const key = p.s === "box" ? ["b", p.lx, p.ly, p.z0, p.z1, p.yaw].join() : ["c", p.r, p.z0, p.z1].join();
-      (groups.get(key) || groups.set(key, []).get(key)).push(p);
+      const key2 = p.s === "box" ? ["b", p.lx, p.ly, p.z0, p.z1, p.yaw].join() : ["c", p.r, p.z0, p.z1].join();
+      (groups.get(key2) || groups.set(key2, []).get(key2)).push(p);
     }
     const inst = /* @__PURE__ */ new Set();
-    for (const [key, arr] of groups) {
+    for (const [key2, arr] of groups) {
       if (arr.length < 8) continue;
       const q = arr[0];
       const geo = q.s === "box" ? new THREE2.BoxGeometry(q.lx, q.z1 - q.z0, q.ly) : new THREE2.CylinderGeometry(q.r, q.r, q.z1 - q.z0, q.r > 1 ? 32 : 10);
@@ -1615,12 +1855,12 @@ function dustSpan(ox, oy, dx, dy) {
 }
 var gM = 0;
 function groundT(ox, oz, dx, tE) {
-  const P2 = W.profile;
+  const P4 = W.profile;
   gM = 0;
-  if (!P2) return tE < -1e-6 ? -oz / tE : -1;
-  const segs = [[-1e7, P2[0][1], P2[0][0], P2[0][1]]];
-  for (let i = 1; i < P2.length; i++) segs.push([P2[i - 1][0], P2[i - 1][1], P2[i][0], P2[i][1]]);
-  segs.push([P2[P2.length - 1][0], P2[P2.length - 1][1], 1e7, P2[P2.length - 1][1]]);
+  if (!P4) return tE < -1e-6 ? -oz / tE : -1;
+  const segs = [[-1e7, P4[0][1], P4[0][0], P4[0][1]]];
+  for (let i = 1; i < P4.length; i++) segs.push([P4[i - 1][0], P4[i - 1][1], P4[i][0], P4[i][1]]);
+  segs.push([P4[P4.length - 1][0], P4[P4.length - 1][1], 1e7, P4[P4.length - 1][1]]);
   const order = dx >= 0 ? segs : segs.slice().reverse();
   for (const [xa, ha, xb, hb] of order) {
     const m2 = (hb - ha) / (xb - xa);
@@ -1773,8 +2013,8 @@ function measure(rng, ox, oy, oz, az, el) {
 }
 var lidarPose = () => mountPose(L);
 function lidarOrigin() {
-  const P2 = mountPose(L), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
-  return { ox: S.vx + P2.x * c - P2.y * s, oy: S.vy + P2.x * s + P2.y * c, yaw: EGO.yaw + P2.yaw, P: P2 };
+  const P4 = mountPose(L), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
+  return { ox: S.vx + P4.x * c - P4.y * s, oy: S.vy + P4.x * s + P4.y * c, yaw: EGO.yaw + P4.yaw, P: P4 };
 }
 
 // src/sensors/lidar/rays.js
@@ -1782,7 +2022,7 @@ function allocOut(n2) {
   return { pos: new Float32Array(n2 * 3), Z: new Float32Array(n2), SG: new Float32Array(n2), LY: new Uint8Array(n2), SRC: new Uint8Array(n2), OID: new Int16Array(n2), BL: new Uint8Array(n2) };
 }
 function computeColumns(j, out) {
-  const P2 = lidarPose(), pit = j.pitch || 0, tp = Math.tan(pit), ez = j.ez || 0, nL = j.nL, els = j.els, H3 = L.mountH, mx = P2.x, my = P2.y, myw = P2.yaw, yawE = L.err.yaw * D2R, pitE = L.err.pitch * D2R, th = sTh();
+  const P4 = lidarPose(), pit = j.pitch || 0, tp = Math.tan(pit), ez = j.ez || 0, nL = j.nL, els = j.els, H3 = L.mountH, mx = P4.x, my = P4.y, myw = P4.yaw, yawE = L.err.yaw * D2R, pitE = L.err.pitch * D2R, th = sTh();
   const cy = Math.cos(j.ayaw), sy = Math.sin(j.ayaw), cq = Math.cos(j.qyaw), sq = Math.sin(j.qyaw), rot = L.type === "rot";
   const pa = out.pos;
   for (let i = j.i0; i <= j.i1; i++) {
@@ -1938,7 +2178,7 @@ function updateBeams(dt) {
 }
 
 // lw:virtual:lidar-worker
-var virtual_lidar_worker_default = `(()=>{var c={world:"street",rain:0,fog:0,dust:!1,dustD:.6,wet:!1,interf:!1,speed:8,objects:"full",ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0,acfg:"waymo",ause:{lidar:!0,radar:!0,ultra:!0,gnss:!0,cam:!0},aeb:!0,groundSeg:!0};var Ue=JSON.parse(JSON.stringify(c));var E=Math.PI/180;function re(e){return function(){e|=0,e=e+1831565813|0;let r=Math.imul(e^e>>>15,1|e);return r=r+Math.imul(r^r>>>7,61|r)^r,((r^r>>>14)>>>0)/4294967296}}var M=(e,r)=>(e%r+r)%r;function oe(e){return Math.sqrt(-2*Math.log(1-e()))*Math.cos(2*Math.PI*e())}var ne={label:"Straat",build({O:e,box:r,cyl:a,wall:n,car:u,person:i}){let t,o={ground:"street",lanes:[0,3.5],x0:-60,x1:110,roads:[[-5.75,7.75]],start:0,end:46,dust:{dx:10,dy:-.5,r:4.5},hud:[["Voetganger","voetganger"],["Hond (0,5 m)","hond"]]};t=e("Voetganger",.35,"#e2557a",{key:!0}),i(t,c.ped.x,c.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,c.dog.x,c.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=c.dog.x,t.hy=c.dog.y,t=e("Witte auto",.7,"#f1f4f6",{key:!0}),u(t,16,-3.6,0),t=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0}),u(t,25,4.6,Math.PI),t=e("Vrachtwagen-laadbak (vanaf 1,0 m)",.45,"#3d7cc9",{key:!0}),r(t,38,-3.4,6.5,2.4,1,3.6),t=e("Vrachtwagen-cabine en wielen",.45,"#2f5e98"),r(t,42.4,-3.4,2.2,2.4,.4,3.2);for(let s of[37.5,40.8])for(let f of[-2.4,-4.4])r(t,s,f,1,.3,0,1,0,"wheel");t=e("Slagboom (0,9\\u20131,0 m)",.6,"#e04848",{key:!0}),r(t,52,-.6,.1,7.6,.9,1),t=e("Slagboompaal",.5,"#cfd5da"),r(t,52,-4.8,.3,.3,0,1.1),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),n(t,-60,-5.9,110,-5.9,0,.15,.25),n(t,-60,7.9,110,7.9,0,.15,.25),t=e("Palen (\\xD8 12 cm)",.5,"#7fb03c",{key:!0});for(let s=-36;s<=100;s+=8)a(t,s+2,-7.2,.06,0,3.5);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,20,-7.6,.05,.8,1.7,2.4),t=e("Paal verkeersbord",.5,"#9aa3ab"),a(t,20,-7.6,.04,0,1.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),n(t,22,9.4,29,9.4,0,2.5,.04),t=e("Bushokje (dak en zijkant)",.4,"#7b8794"),r(t,25.5,10.4,7.2,2.2,2.5,2.65),n(t,22,9.4,22,11.4,0,2.5,.08),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),i(t,25.5,10.6),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-10,-10,8,1.4,0,1.3),t=e("Gebouw",.4,"#a7b0b8"),r(t,46,19,18,8,0,9),r(t,-26,16,14,8,0,7),r(t,8,17,12,7,0,6),t=e("Muur",.5,"#a7b0b8"),n(t,-60,-15,110,-15,0,2.5,.3),o},isMark(e,r){return Math.abs(r-1)<.07&&M(e,6)<3||Math.abs(r+5.45)<.07||Math.abs(r-7.45)<.07||e>30&&e<34&&r>-5.6&&r<7.6&&M(r+5.6,1)<.5},marks(e,r,a){for(let n=a.x0;n<a.x1;n+=6)e.push([n+1.5,1,3,.14]);r.push([-5.45,.14],[7.45,.14]);for(let n=-5.6;n<7.6;n+=1)e.push([32,n+.25,4,.5])}};var ae={label:"Snelweg",build({O:e,box:r,cyl:a,wall:n,car:u,truck:i,person:t}){let o,s={ground:"highway",lanes:[-3.5,0,3.5],x0:-300,x1:1100,roads:[[-8.2,5.6],[6.3,17.6]],start:0,end:860,dust:{dx:12,dy:0,r:5},hud:[["Auto voor ons","auto voor ons"],["Verloren band (0,25 m)","verloren band"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:29}),u(o,40,0,0),o=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0,v:33}),u(o,14,3.5,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:30.5}),u(o,-26,0,0),o=e("Vrachtwagen met oplegger",.45,"#d9dde0",{key:!0,v:24}),i(o,70,-3.5),o=e("Motorrijder",.3,"#2d2f33",{key:!0,v:36}),r(o,-45,3.5,2.1,.75,0,1.5,0,!1),o.models.push({k:"moto",cx:-45,cy:3.5}),o.hx=-45,o.hy=3.5;for(let[f,l,y,d]of[[120,11.95,"#8c97a3",-31],[260,8.45,"#2b5aa8",-34],[360,15.45,"#e6e9ec",-28]])o=e("Tegenliggers",.6,y,{key:!0,v:d}),o.tid=f,u(o,f,l,Math.PI,y);o=e("Verloren band (0,25 m)",.08,"#1d1f22",{key:!0}),a(o,130,.2,.36,0,.25,"tire"),o.hx=130,o.hy=.2,o=e("Pechauto op pechstrook",.6,"#c7a12b",{key:!0}),u(o,330,-6.6,.05),o=e("Persoon op pechstrook",.35,"#ff7a1a",{key:!0}),t(o,c.ped.x,c.ped.y),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0}),n(o,-300,-8.8,1100,-8.8,.55,.8,.08),n(o,-300,18.2,1100,18.2,.55,.8,.08),o=e("Vangrailpalen",.4,"#8d959c");for(let f=-120;f<=1100;f+=4)r(o,f,-8.9,.1,.1,0,.8);o=e("Middenberm (New Jersey, 0,85 m)",.35,"#c5c3bc",{key:!0}),r(o,400,5.95,1400,.6,0,.85),o=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let f=-200;f<=1100;f+=100)r(o,f,-9.3,.12,.12,0,1);o=e("Portiek met borden",.5,"#8d959c",{key:!0}),r(o,240,-10,.5,.5,0,7.2),r(o,240,19,.5,.5,0,7.2),r(o,240,4.5,.6,29.5,6.5,7.1),o=e("Borden boven de weg (retro)",3,"#1f6fb8",{key:!0});for(let f of[-3.5,0,3.5])r(o,239.6,f,.12,3.3,5.3,6.9);o=e("Brug (onderkant 5,4 m)",.35,"#b0b4b3",{key:!0}),r(o,520,4.5,12,56,5.4,6.4);for(let f of[-11.5,5.95,20])r(o,520,f,1.2,1.2,0,5.4);return o=e("Tunnel (120 m)",.35,"#9c9f9b",{key:!0}),r(o,700,4.5,120,29.6,6,6.8),n(o,640,-9.6,760,-9.6,0,6,.4),n(o,640,18.6,760,18.6,0,6,.4),o=e("Geluidsmuur",.3,"#8b9a86"),n(o,-300,-14,1100,-14,0,4,.3),s},isMark(e,r){for(let a of[-1.75,1.75,10.2,13.7])if(Math.abs(r-a)<.08&&M(e,12)<3)return!0;for(let a of[-5.25,5.25,6.75,17.15])if(Math.abs(r-a)<.1)return!0;return!1},marks(e,r,a){for(let n of[-1.75,1.75,10.2,13.7])for(let u=a.x0;u<a.x1;u+=12)e.push([u+1.5,n,3,.16]);r.push([-5.25,.2],[5.25,.2],[6.75,.2],[17.15,.2])}};var se={label:"Erf en akker",build({O:e,box:r,cyl:a,wall:n,person:u}){let i,t={ground:"farm",lanes:[0],x0:-40,x1:90,roads:[[-3,3]],start:0,end:40,dust:{dx:10,dy:0,r:5},hud:[["Persoon (in het veld)","persoon"],["Hond (0,5 m)","hond"]]};i=e("Persoon (in het veld)",.35,"#e2557a",{key:!0}),u(i,c.ped.x,c.ped.y),i=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(i,c.dog.x,c.dog.y,.75,.28,0,.5,.4,"dog"),i.hx=c.dog.x,i.hy=c.dog.y,i=e("Ma\\xEFsrijen (0,8 m)",.2,"#6b9a3a",{key:!0});for(let o=0;o<12;o++)r(i,25,5+o*.75,40,.25,0,.8);i=e("Persoon tussen gewas",.35,"#e2557a",{key:!0}),u(i,22,8.4),i=e("Ronde balen",.3,"#d9b45a",{key:!0});for(let[o,s]of[[14,-6],[16,-6],[15,-7.7]])a(i,o,s,.75,0,1.5);i=e("Draadafsluiting (1,0 m)",.5,"#b9c0c6",{key:!0,thin:.003}),n(i,-30,-12,80,-12,.98,1.01,.01),n(i,-30,-12,80,-12,.48,.51,.01),i=e("Afsluitpalen (\\xD8 10 cm)",.3,"#8a6a45",{key:!0});for(let o=-30;o<=80;o+=5)a(i,o,-12,.05,0,1.2);i=e("Tractor",.4,"#2f8a3d",{key:!0}),r(i,32,-4.5,3.2,1.9,.6,1.6),r(i,31.5,-4.5,1.6,1.4,1.6,2.9);for(let[o,s,f]of[[30.7,-3.6,.8],[30.7,-5.4,.8],[33.3,-3.7,.5],[33.3,-5.3,.5]])a(i,o,s,f*.35,0,f*2,"twheel");i=e("Schuur",.4,"#a94f3c"),r(i,0,16,20,10,0,7),i=e("Silo",.6,"#c9ced2"),a(i,-16,12,3,0,12),i=e("Graanwagen (vanaf 1,1 m)",.4,"#d07a2a",{key:!0}),r(i,48,-4,5,2.3,1.1,3);for(let o of[47,49])for(let s of[-3,-5])r(i,o,s,1,.35,0,1.1,0,"wheel");return t},isMark(){return!1},marks(){}};var ue={label:"Parkeerterrein",build({O:e,box:r,cyl:a,wall:n,car:u,person:i}){let t,o={ground:"parking",lanes:[0],x0:-30,x1:60,roads:[[-6.5,6.5]],start:0,end:14.8,dust:{dx:6,dy:0,r:3},hud:[["Kind (1,1 m)","kind"],["Hond (0,5 m)","hond"]]};return t=e("Kind (1,1 m)",.35,"#e2557a",{key:!0}),a(t,c.ped.x,c.ped.y,.16,0,1.1,"person"),t.hx=c.ped.x,t.hy=c.ped.y,t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,c.dog.x,c.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=c.dog.x,t.hy=c.dog.y,t=e("Paaltje (\\xD8 10 cm, 0,9 m)",.5,"#e8b21c",{key:!0}),a(t,3.2,-.9,.05,0,.9),t=e("Schuine muur (45\\xB0)",.4,"#b8aea2",{key:!0}),n(t,7.4,2.4,10.2,-.4,0,1.4,.2),t=e("Glazen etalage",.08,"#8fc4ff",{glass:!0,key:!0}),n(t,16,-2.2,16,2.2,0,2.6,.04),t=e("Winkel (gevel)",.4,"#9aa3ab"),n(t,16,-6,16,-2.2,0,3.5,.3),n(t,16,2.2,16,6,0,3.5,.3),r(t,19,0,6,12,2.6,3.5),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),i(t,17.2,.4),t=e("Wielstop (12 cm)",.25,"#d9d9d9",{key:!0}),r(t,15.3,.2,.2,1.6,0,.12),t=e("Lage muur (40 cm)",.4,"#a7a092",{key:!0}),r(t,11.5,-1.8,.3,2,0,.4),t=e("Geparkeerde auto links",.6,"#c9ccd1",{key:!0}),u(t,6.5,3.6,0),t=e("Geparkeerde auto rechts",.6,"#2b5aa8",{key:!0}),u(t,1,-3.6,0),t=e("Bestelwagen rechts",.5,"#e6e9ec",{key:!0}),r(t,9.6,-3.8,5.4,2,.3,2.5),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-1.5,4.2,6,.9,0,1.2),t=e("Muur achter de wagen",.5,"#a7b0b8",{key:!0}),n(t,-6.4,-3,-6.4,3,0,2,.3),t=e("Paal achter (\\xD8 20 cm)",.5,"#7d8792",{key:!0}),a(t,-5.6,1,.1,0,1.8),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),n(t,-30,-6.6,60,-6.6,0,.15,.25),n(t,-30,6.6,60,6.6,0,.15,.25),o},isMark(e,r){let a=Math.abs(r);return a>2.6&&a<6&&M(e+1.25,2.6)<.12},marks(e,r,a){for(let n=a.x0;n<a.x1;n+=2.6)for(let u of[4.3,-4.3])e.push([n-1.25+.06,u,.12,3.4])}};var P=150,z=158,ie={label:"Stad",build({O:e,box:r,cyl:a,wall:n,car:u,person:i}){let t,o={ground:"city",lanes:[0,3.5],x0:-60,x1:340,roads:[[-4.3,5.5]],rects:[[P,z,-60,60]],start:0,end:300,dust:{dx:10,dy:0,r:4},hud:[["Overstekende voetganger","voetganger"],["Fietser","fietser"]]};t=e("Overstekende voetganger",.35,"#e2557a",{key:!0,walk:{d:10.5,v:1.4,pause:3,t0:0}}),i(t,71.6,-4.6),t=e("Kind tussen geparkeerde auto's",.35,"#ff7ab0",{key:!0,walk:{d:4.2,v:1.1,pause:6,t0:2}}),a(t,112.5,-3.4,.16,0,1.1,"person"),t.hx=112.5,t.hy=-3.4,t=e("Fietser",.35,"#2fb3a0",{key:!0,v:5}),r(t,40,-.9,1.7,.5,0,1.7,0),t.hx=40,t.hy=-.9;for(let[y,d,x]of[[90,"#c9ccd1",-9],[210,"#9c2b2b",-10],[300,"#2b5aa8",-8]])t=e("Tegenligger",.6,d,{key:!0,v:x}),u(t,y,3.5,Math.PI,d);t=e("Kruisend verkeer",.6,"#e6c229",{key:!0,walk:{d:80,v:9,pause:5,t0:4}}),u(t,154,-40,Math.PI/2,"#e6c229"),t=e("Voetganger",.35,"#e2557a",{key:!0}),i(t,c.ped.x,c.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,c.dog.x,c.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=c.dog.x,t.hy=c.dog.y;let s=[[20,"#d9dde0"],[26,"#3a3f45"],[44,"#b23a3a"],[50,"#f1f4f6"],[95,"#5c6b7a"],[101,"#c7a12b"],[124,"#2f6db5"],[130,"#e6e9ec"],[176,"#16191c"],[182,"#7a8b5c"],[230,"#b8c3cc"],[236,"#c43d2a"]];for(let[y,d]of s)t=e("Geparkeerde auto",.6,d,{key:!0}),u(t,y,-3.1,0,d);t=e("Bestelwagen (geparkeerd)",.5,"#e8eaec",{key:!0}),r(t,107.5,-3.15,5.4,2,.3,2.6),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),n(t,-60,-4.3,P,-4.3,0,.15,.25),n(t,z,-4.3,340,-4.3,0,.15,.25),n(t,-60,5.5,P,5.5,0,.15,.25),n(t,z,5.5,340,5.5,0,.15,.25),t=e("Bomen (stam)",.3,"#6b4b2e",{key:!0});let f=[];for(let y=-30;y<=320;y+=16)(y<P-4||y>z+4)&&f.push([y,-5.6],[y+8,7.3]);for(let[y,d]of f)a(t,y,d,.15,0,3.2);t=e("Bomen (kruin)",.15,"#4f9a52",{glass:!1});for(let[y,d]of f)a(t,y,d,1.6,3.2,6.4);t=e("Verkeerslichten",.5,"#2c3135",{key:!0});for(let[y,d]of[[P-1,-4.8],[z+1,6],[P-1,6],[z+1,-4.8]])a(t,y,d,.08,0,3.6);t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,64,-4.9,.05,.7,2,2.7),r(t,140,-4.9,.05,.7,2,2.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),n(t,196,6.6,202,6.6,0,2.4,.04),t=e("Bushokje (dak)",.4,"#7b8794"),r(t,199,7.4,6.4,1.8,2.4,2.55),t=e("Gebouwen",.4,"#a7b0b8");let l=(y,d,x)=>{let m=-60,p=x;for(;m<340;){let h=10+p*37%9,g=9+p*53%13;!(m+h>P-6&&m<z+6)&&p%7!==3&&r(t,m+h/2,y+d*6,h-.4,12,0,g),m+=h,p++}};return l(-6.8,-1,1),l(9,1,5),o},isMark(e,r){return e>P&&e<z?!1:Math.abs(r-1.75)<.07&&M(e,6)<3||Math.abs(r+1.9)<.07||Math.abs(r-5.2)<.07||e>69&&e<73&&r>-4.2&&r<5.4&&M(r+4.2,1)<.5},marks(e,r,a){for(let n=a.x0;n<a.x1;n+=6)(n+3<P||n>z)&&e.push([n+1.5,1.75,3,.14]);for(let n of[-1.9,5.2])r.push([n,.14,a.x0,P],[n,.14,z,a.x1]);for(let n=-4.2;n<5.4;n+=1)e.push([71,n+.25,4,.5])}};var Ce={x0:120,x1:520,yR:-3.3,yL:6.8,h:5.8},fe={label:"Tunnel",build({O:e,box:r,cyl:a,wall:n,car:u,truck:i,person:t}){let o,s=Ce,f={ground:"tunnel",lanes:[0,3.5],x0:-80,x1:760,roads:[[-2.2,5.7]],start:0,end:700,dust:{dx:10,dy:0,r:4},hud:[["Pechauto in de tunnel","pechauto"],["Persoon bij pechauto","persoon"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:21}),u(o,60,3.5,0),o=e("Vrachtwagen",.45,"#d9dde0",{key:!0,v:18}),i(o,150,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:23}),u(o,-40,3.5,0),o=e("Tunnelwand",.35,"#c9c4b6",{key:!0}),n(o,s.x0,s.yR,s.x1,s.yR,0,s.h,.4),n(o,s.x0,s.yL,s.x1,s.yL,0,s.h,.4),o=e("Tunnelplafond",.35,"#8f9289",{key:!0}),r(o,(s.x0+s.x1)/2,(s.yR+s.yL)/2,s.x1-s.x0,s.yL-s.yR+.8,s.h,s.h+.6),o=e("Tunnelverlichting",.6,"#fff2c4");for(let l=s.x0+5;l<s.x1;l+=10)for(let y of[-2.6,6.1])r(o,l,y,1.2,.25,s.h-.15,s.h);o=e("Pechhaven (nis)",.35,"#c9c4b6"),n(o,300,s.yR,300,s.yR-2.5,0,s.h,.3),n(o,340,s.yR,340,s.yR-2.5,0,s.h,.3),o=e("Pechauto in de tunnel",.6,"#c7a12b",{key:!0}),u(o,390,-.2,.04),o=e("Persoon bij pechauto",.35,"#ff7a1a",{key:!0}),t(o,385,-1.6),o=e("Voetganger",.35,"#e2557a",{key:!0}),t(o,c.ped.x,c.ped.y),o=e("Berg",.3,"#7d8c6a"),r(o,(s.x0+s.x1)/2,(s.yR+s.yL)/2,s.x1-s.x0,s.yL-s.yR+.8,s.h+.6,28),r(o,(s.x0+s.x1)/2,s.yR-15.2,s.x1-s.x0+20,30,0,28),r(o,(s.x0+s.x1)/2,s.yL+15.2,s.x1-s.x0+20,30,0,28),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0});for(let[l,y]of[[-80,s.x0],[s.x1,760]])n(o,l,-2.6,y,-2.6,.55,.8,.08),n(o,l,6.1,y,6.1,.55,.8,.08);return o=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(o,95,-3.2,.05,1.2,2.2,3.2),f},isMark(e,r){return Math.abs(r-1.75)<.07&&M(e,12)<3?!0:Math.abs(r+1.9)<.08||Math.abs(r-5.4)<.08},marks(e,r,a){for(let n=a.x0;n<a.x1;n+=12)e.push([n+1.5,1.75,3,.14]);r.push([-1.9,.16],[5.4,.16])}};var De=[[-80,0],[60,0],[70,.25],[80,.8],[150,6.4],[160,7],[170,7.25],[180,7],[190,6.4],[260,.8],[270,.25],[280,0],[520,0]],ce={label:"Heuvel (8 %)",build({O:e,box:r,cyl:a,wall:n,car:u,person:i}){let t,o={ground:"hill",profile:De,lanes:[0,3.5],x0:-80,x1:520,roads:[[-2,5.5]],start:0,end:460,dust:{dx:10,dy:0,r:4},hud:[["Stilstaande auto achter de top","auto achter de top"],["Voetganger","voetganger"]]};t=e("Stilstaande auto achter de top",.7,"#c43d2a",{key:!0}),u(t,205,0,0),t=e("Voetganger",.35,"#e2557a",{key:!0}),i(t,c.ped.x,c.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,c.dog.x,c.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=c.dog.x,t.hy=c.dog.y,t=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0});for(let f=-80;f<520;f+=5)n(t,f,-2.6,f+5,-2.6,.55,.8,.08),n(t,f,6.1,f+5,6.1,.55,.8,.08);t=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let f=0;f<520;f+=50)r(t,f,-3,.12,.12,0,1);t=e("Bomen (stam)",.3,"#6b4b2e");let s=[];for(let f=-60;f<500;f+=22)s.push([f,-8],[f+11,11.5]);for(let[f,l]of s)a(t,f,l,.18,0,3.5);t=e("Bomen (kruin)",.15,"#4f9a52");for(let[f,l]of s)a(t,f,l,1.8,3.5,7.5);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,40,-3.2,.05,.8,1.8,2.6),o},isMark(e,r){return Math.abs(r-1.75)<.07&&M(e,12)<3?!0:Math.abs(r+1.9)<.08||Math.abs(r-5.4)<.08},marks(e,r,a){for(let n=a.x0;n<a.x1;n+=12)e.push([n+1.5,1.75,3,.14]);r.push([-1.9,.16],[5.4,.16])}};var Ne={street:ne,highway:ae,farm:se,parking:ue,city:ie,tunnel:fe,hill:ce},B=null;var de=[];function le(e){B=e}function he(e,r){let a=Ne[B.ground];return a&&a.isMark?a.isMark(e,r):!1}var w={preset:"vlp16",type:"rot",hfov:360,hres:.2,layers:16,vfov:30,vcenter:0,rmax:100,freq:10,mount:"roofM",mountH:1.85,mountYaw:0,err:{yaw:0,pitch:0,h:0,x:0},echo:"first",noise:.02,deskew:!0,color:"height",psize:1,beams:!0,live:!1},w0=JSON.parse(JSON.stringify(w));var pe=[{x0:-4.66,x1:0,y0:-.92,y1:.92,z0:.25,z1:.97},{x0:-3.88,x1:-1.33,y0:-.76,y1:.76,z0:.97,z1:1.43}];var ye={front:{x:.06,y:0,yaw:0,kind:"bumper",label:"Voorbumper / grille, midden"},cornerL:{x:-.3,y:.95,yaw:45,kind:"bumper",label:"Hoek linksvoor (45\\xB0)"},cornerR:{x:-.3,y:-.95,yaw:-45,kind:"bumper",label:"Hoek rechtsvoor (\\u221245\\xB0)"},rear:{x:-4.72,y:0,yaw:180,kind:"bumper",label:"Achterbumper, midden"},rearL:{x:-4.36,y:.95,yaw:135,kind:"bumper",label:"Hoek linksachter (135\\xB0)"},rearR:{x:-4.36,y:-.95,yaw:-135,kind:"bumper",label:"Hoek rechtsachter (\\u2212135\\xB0)"},mirrorL:{x:-1.2,y:1.02,yaw:90,kind:"mirror",label:"Buitenspiegel links (90\\xB0)"},mirrorR:{x:-1.2,y:-1.02,yaw:-90,kind:"mirror",label:"Buitenspiegel rechts (\\u221290\\xB0)"},screen:{x:-1.42,y:0,yaw:0,kind:"inside",label:"Achter de voorruit"},roofF:{x:-1.7,y:0,yaw:0,kind:"roof",label:"Dak, boven voorruit"},roofM:{x:-2.55,y:0,yaw:0,kind:"roof",label:"Dak, midden"},roofR:{x:-3.5,y:0,yaw:0,kind:"roof",label:"Dak, achteraan"},center:{x:-2.33,y:0,yaw:0,kind:"inside",label:"Midden van de wagen (vloer)"}};function me(e){let r=ye[e.mount]||ye.front;return{x:r.x,y:r.y,yaw:(r.yaw+(e.mountYaw||0))*Math.PI/180}}var xe={name:"grond",rho:.2};function ke(e,r,a,n,u,i){for(let t of pe){let o=0,s=1e9;if(Math.abs(n)<1e-12){if(e<t.x0||e>t.x1)continue}else{let x=(t.x0-e)/n,m=(t.x1-e)/n;x>m&&([x,m]=[m,x]),o=Math.max(o,x),s=Math.min(s,m)}if(Math.abs(u)<1e-12){if(r<t.y0||r>t.y1)continue}else{let x=(t.y0-r)/u,m=(t.y1-r)/u;x>m&&([x,m]=[m,x]),o=Math.max(o,x),s=Math.min(s,m)}if(i<-1e-9&&(s=Math.min(s,-a/i)),s<=o)continue;let f=a+o*i,l=a+s*i,y=Math.min(f,l);if(Math.max(f,l)>=t.z0&&y<=t.z1)return!0}return!1}var H=new Float64Array(96),I=new Array(96),T=720,C=2*Math.PI,q=null;de.push(()=>{q=null});function Ee(e,r,a){let n=a.x2-a.x1,u=a.y2-a.y1,i=n*n+u*u,t=i>0?((e-a.x1)*n+(r-a.y1)*u)/i:0;return t=Math.max(0,Math.min(1,t)),Math.hypot(a.x1+t*n-e,a.y1+t*u-r)}function ge(e,r,a,n){let u=new Array(T);for(let i=0;i<T;i++)u[i]=[];for(let i of B.prims){let t,o,s;if(i.k===0){if(s=Ee(e,r,i),s>n)continue;let d=Math.atan2(i.y1-r,i.x1-e),x=Math.atan2(i.y2-r,i.x2-e),m=M(x-d+Math.PI,C)-Math.PI;t=m>=0?d:x,o=Math.abs(m)}else{let d=i.cx-e,x=i.cy-r,m=Math.hypot(d,x);if(s=Math.max(0,m-i.r),s>n)continue;let p=m>i.r+1e-6?Math.asin(i.r/m):Math.PI;t=Math.atan2(x,d)-p,o=2*p}let f=s>.001?Math.atan((a+.25)/s):Math.PI;if(t-=f,o+=2*f,o>=C){for(let d=0;d<T;d++)u[d].push(i);continue}let l=Math.floor(M(t+Math.PI,C)/C*T),y=Math.ceil(o/C*T)+1;for(let d=0;d<y;d++)u[(l+d)%T].push(i)}q=u}function Ge(e,r,a,n){let u=B.dustC,i=e-u.cx,t=r-u.cy,o=i*a+t*n,s=i*i+t*t-u.r*u.r,f=o*o-s;if(f<0)return null;let l=Math.sqrt(f),y=Math.max(-o-l,0),d=-o+l;return d>y?[y,d]:null}var Y=0;function qe(e,r,a,n){let u=B.profile;if(Y=0,!u)return n<-1e-6?-r/n:-1;let i=[[-1e7,u[0][1],u[0][0],u[0][1]]];for(let o=1;o<u.length;o++)i.push([u[o-1][0],u[o-1][1],u[o][0],u[o][1]]);i.push([u[u.length-1][0],u[u.length-1][1],1e7,u[u.length-1][1]]);let t=a>=0?i:i.slice().reverse();for(let[o,s,f,l]of t){let y=(l-s)/(f-o),d,x;if(Math.abs(a)<1e-9){if(e<o||e>f)continue;d=0,x=2e3}else d=(o-e)/a,x=(f-e)/a,d>x&&([d,x]=[x,d]);if(x<0)continue;if(d=Math.max(0,d),d>2e3)break;let m=n-y*a;if(Math.abs(m)<1e-12)continue;let p=(s+y*(e-o)-r)/m;if(p>=d-1e-9&&p<=x+1e-9&&p>.05)return Y=y*a,p}return-1}function Fe(e,r,a,n,u,i){let t=Math.cos(u),o=Math.sin(u),s=Math.tan(i),f=Math.cos(i),l=0,y=q?q[Math.floor(M(u+Math.PI,C)/C*T)%T]:B.prims;for(let h of y){let g;if(h.k===0){let b=h.x2-h.x1,k=h.y2-h.y1,v=t*k-o*b;if(v>-1e-12&&v<1e-12)continue;let A=h.x1-r,L=h.y1-a;if(g=(A*k-L*b)/v,g<.05)continue;let D=(A*o-L*t)/v;if(D<0||D>1)continue}else{let b=r-h.cx,k=a-h.cy,v=b*t+k*o,A=b*b+k*k-h.r*h.r,L=v*v-A;if(L<0||(g=-v-Math.sqrt(L),g<.05))continue}let S=n+g*s;if(!(S<h.z0||S>h.z1)&&(H[l]=g,I[l]=h.o,l++,l>92))break}{let h=qe(r,n,t,s);h>0&&(H[l]=h,I[l]=xe,l++)}for(let h=1;h<l;h++){let g=H[h],S=I[h],b=h-1;for(;b>=0&&H[b]>g;)H[b+1]=H[b],I[b+1]=I[b],b--;H[b+1]=g,I[b+1]=S}let d=1,x=-1,m=null,p=!1;for(let h=0;h<l;h++){let g=I[h];if(g.glass){if(e()<.85){d*=.8;continue}p=!0}x=H[h],m=g;break}return{dx:t,dy:o,cE:f,hT:x,hO:m,trans:d,glassHit:p,gm:Y}}var We=()=>c.fog*.06+c.rain*.012,Z=()=>.1/(w.rmax*w.rmax);function be(e,r,a,n,u,i){let t=Fe(e,r,a,n,u,i),o=We(),s=Z(),f=[],l=c.dust?Ge(r,a,t.dx,t.dy):null,y=c.dustD*.12;if(t.hO){let p=t.hT/t.cE,h=t.hO.rho,g=1;if(t.hO===xe){g=0;let k=Math.abs(Math.sin(i-Math.atan(t.gm||0)));he(r+t.hT*t.dx,a+t.hT*t.dy)?(g=7,h=(c.wet?.25:.6)*Math.sqrt(k)):h=(c.wet?.02:B.ground==="farm"?.15:.2)*k}t.glassHit&&(h=.08,g=2),t.hO.thin&&(h*=Math.min(1,t.hO.thin/(.003*p+.008)));let S=1;if(l){let k=Math.max(0,Math.min(l[1],t.hT)-l[0]);S=Math.exp(-2*y*k/t.cE)}let b=h*t.trans*Math.exp(-2*o*p)*S/(p*p);b>=s&&p>=.3&&f.push({R:p,sig:b,src:g,o:t.hO})}let d=f.length?f[0].R:1e9,x=(p,h,g,S,b)=>{if(p<=0)return;let k=S-Math.log(1-e())/p;if(k>=b||k>=d||k<.3)return;let v=h*Math.exp(-2*o*k)/(k*k);v>=s&&f.push({R:k,sig:v,src:g,o:null})};if(c.rain>0&&x(c.rain*.012,.0015,3,0,1e9),c.fog>0&&x(c.fog*.03,.002,4,0,1e9),l&&x(c.dustD*.5,.006,5,l[0]/t.cE,l[1]/t.cE),c.interf&&e()<.004&&f.push({R:1+e()*Math.min(w.rmax*.6,40),sig:s*3,src:6,o:null}),!f.length)return null;let m=f[0];if(w.echo==="first")for(let p of f)p.R<m.R&&(m=p);else if(w.echo==="last")for(let p of f)p.R>m.R&&(m=p);else for(let p of f)p.sig>m.sig&&(m=p);return m}var Me=()=>me(w);function we(e){return{pos:new Float32Array(e*3),Z:new Float32Array(e),SG:new Float32Array(e),LY:new Uint8Array(e),SRC:new Uint8Array(e),OID:new Int16Array(e),BL:new Uint8Array(e)}}var ve=e=>[e.pos.buffer,e.Z.buffer,e.SG.buffer,e.LY.buffer,e.SRC.buffer,e.OID.buffer,e.BL.buffer];function Re(e,r){let a=Me(),n=e.pitch||0,u=Math.tan(n),i=e.ez||0,t=e.nL,o=e.els,s=w.mountH,f=a.x,l=a.y,y=a.yaw,d=w.err.yaw*E,x=w.err.pitch*E,m=Z(),p=Math.cos(e.ayaw),h=Math.sin(e.ayaw),g=Math.cos(e.qyaw),S=Math.sin(e.qyaw),b=w.type==="rot",k=r.pos;for(let v=e.i0;v<=e.i1;v++){let A=re((e.seed^Math.imul(v+1,2654435761))>>>0),L=e.az0+(v+.5)*e.step,D=L*E,W=D+d+y,Se=Math.cos(W),Pe=Math.sin(W),ze=Math.cos(D),K=D+y,j=Math.cos(K),Le=Math.sin(K),G=e.v&&b?e.v*M(L+180,360)/360/w.freq:0,Be=e.ax+G*p,He=e.ay+G*h,Te=Be+f*p-l*h,Ae=He+f*h+l*p,Ve=e.qx+(e.shiftQ?G*p:0),Ie=e.qy+(e.shiftQ?G*h:0);for(let N=0;N<t;N++){let R=(v-e.i0)*t+N,X=o[N]+x*ze,Q=!1;if(r.BL[R]=0,ke(f,l,s,Se,Pe,Math.tan(X)))r.BL[R]=1;else{let _=i+f*u+s,V=be(A,Te,Ae,_,W+e.ayaw,X+n*j);if(V){let U=V.R+(w.noise>0?oe(A)*w.noise:0);if(U>=.3){let $=o[N]+n*j,O=U*Math.cos($),ee=_+w.err.h+U*Math.sin($),J=f+w.err.x+O*j,te=l+O*Le;k[R*3]=Ve+J*g-te*S,k[R*3+1]=ee,k[R*3+2]=-(Ie+J*S+te*g),r.Z[R]=ee-(i+J*u),r.SG[R]=Math.log10(Math.max(V.sig/m,1)),r.LY[R]=N,r.SRC[R]=V.src,r.OID[R]=V.o&&V.o.idx!==void 0?V.o.idx:-1,Q=!0}}}Q||(k[R*3]=0,k[R*3+1]=-1e5,k[R*3+2]=0,r.OID[R]=-2)}}}function je(e){let r=[];for(let u of e.objs)r[u.idx]=u;let a=e.prims,n=[];for(let u=0;u<a.length;u+=8){let i=r[a[u+1]];a[u]===0?n.push({k:0,o:i,x1:a[u+2],y1:a[u+3],x2:a[u+4],y2:a[u+5],z0:a[u+6],z1:a[u+7]}):n.push({k:1,o:i,cx:a[u+2],cy:a[u+3],r:a[u+4],z0:a[u+6],z1:a[u+7]})}return{ground:e.ground,dustC:e.dustC,objs:r,prims:n}}var F=null;self.onmessage=e=>{let r=e.data,a=performance.now();Object.assign(c,r.S),Object.assign(w,r.L),r.world.prims&&(F=je(r.world)),F.dustC=r.world.dustC,F.profile=r.world.profile,le(F),r.bin&&ge(r.bin.ox,r.bin.oy,r.bin.margin,r.bin.rc);let n=(r.job.i1-r.job.i0+1)*r.job.nL,u=we(n);Re(r.job,u),self.postMessage({job:r.job,out:u,ms:performance.now()-a},ve(u))};})();
+var virtual_lidar_worker_default = `(()=>{var l={world:"street",rain:0,fog:0,dust:!1,dustD:.6,wet:!1,interf:!1,speed:8,objects:"full",ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0,acfg:"waymo",ause:{lidar:!0,radar:!0,ultra:!0,gnss:!0,cam:!0},aeb:!0,groundSeg:!0},O={yaw:0,vyRate:0,target:0,mode:"cruise",v:0,steer:0,w:0,acc:0,gas:0,brake:0,z:0,pitch:0},ne=JSON.parse(JSON.stringify(l));var F=Math.PI/180;function c0(e){return function(){e|=0,e=e+1831565813|0;let r=Math.imul(e^e>>>15,1|e);return r=r+Math.imul(r^r>>>7,61|r)^r,((r^r>>>14)>>>0)/4294967296}}var M=(e,r)=>(e%r+r)%r;function d0(e){return Math.sqrt(-2*Math.log(1-e()))*Math.cos(2*Math.PI*e())}var l0={label:"Straat",build({O:e,box:r,cyl:n,wall:f,car:a,person:i}){let t,o={ground:"street",lanes:[0,3.5],x0:-60,x1:700,roads:[[-5.75,7.75]],start:0,end:46,endDrive:640,dust:{dx:10,dy:-.5,r:4.5},hud:[["Voetganger","voetganger"],["Hond (0,5 m)","hond"]]};t=e("Voetganger",.35,"#e2557a",{key:!0}),i(t,l.ped.x,l.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,l.dog.x,l.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=l.dog.x,t.hy=l.dog.y,t=e("Witte auto",.7,"#f1f4f6",{key:!0}),a(t,16,-3.6,0),t=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0}),a(t,25,4.6,Math.PI),t=e("Vrachtwagen-laadbak (vanaf 1,0 m)",.45,"#3d7cc9",{key:!0}),r(t,38,-3.4,6.5,2.4,1,3.6),t=e("Vrachtwagen-cabine en wielen",.45,"#2f5e98"),r(t,42.4,-3.4,2.2,2.4,.4,3.2);for(let s of[37.5,40.8])for(let u of[-2.4,-4.4])r(t,s,u,1,.3,0,1,0,"wheel");t=e("Slagboom (0,9\\u20131,0 m)",.6,"#e04848",{key:!0}),O.mode==="cruise"?r(t,52,-.6,.1,7.6,.9,1):r(t,52,-4.8,.1,.1,1.1,8.6),t=e("Slagboompaal",.5,"#cfd5da"),r(t,52,-4.8,.3,.3,0,1.1),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),f(t,-60,-5.9,110,-5.9,0,.15,.25),f(t,-60,7.9,110,7.9,0,.15,.25),t=e("Palen (\\xD8 12 cm)",.5,"#7fb03c",{key:!0});for(let s=-36;s<=100;s+=8)n(t,s+2,-7.2,.06,0,3.5);t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,20,-7.6,.05,.8,1.7,2.4),t=e("Paal verkeersbord",.5,"#9aa3ab"),n(t,20,-7.6,.04,0,1.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),f(t,22,9.4,29,9.4,0,2.5,.04),t=e("Bushokje (dak en zijkant)",.4,"#7b8794"),r(t,25.5,10.4,7.2,2.2,2.5,2.65),f(t,22,9.4,22,11.4,0,2.5,.08),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),i(t,25.5,10.6),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-10,-10,8,1.4,0,1.3),t=e("Gebouw",.4,"#a7b0b8"),r(t,46,19,18,8,0,9),r(t,-26,16,14,8,0,7),r(t,8,17,12,7,0,6),t=e("Muur",.5,"#a7b0b8"),f(t,-60,-15,110,-15,0,2.5,.3),t=e("Stoeprand verderop",.25,"#9aa3ab"),f(t,110,-5.9,700,-5.9,0,.15,.25),f(t,110,7.9,700,7.9,0,.15,.25),t=e("Huizen",.4,"#b4a99a");for(let s=130,u=0;s<690;s+=14,u++)u%5!==2&&r(t,s,-12-u%2,11,7,0,6+u*7%5),u%4!==1&&r(t,s+5,14+u%3,11,8,0,7+u*5%6);t=e("Geparkeerde auto",.6,"#5c6b7a",{key:!0});for(let s of[150,163,240,253,330,410,423,520,600])a(t,s,-3.6,0,["#5c6b7a","#c7a12b","#2f6db5","#e6e9ec","#7a8b5c"][s%5]);t=e("Palen verderop",.5,"#7fb03c");for(let s=134;s<=690;s+=24)n(t,s,-7.2,.06,0,3.5);t=e("Bomen verderop",.3,"#6b4b2e");for(let s=180;s<=690;s+=30)n(t,s,9.2,.15,0,3.2);t=e("Kruin",.15,"#4f9a52");for(let s=180;s<=690;s+=30)n(t,s,9.2,1.5,3.2,6.2);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6"),r(t,370,-7.6,.05,.8,1.7,2.4),n(t,370,-7.6,.04,0,1.7),o},isMark(e,r){return Math.abs(r-1)<.07&&M(e,6)<3||Math.abs(r+5.45)<.07||Math.abs(r-7.45)<.07||(e>30&&e<34||e>380&&e<384)&&r>-5.6&&r<7.6&&M(r+5.6,1)<.5},marks(e,r,n){for(let f=n.x0;f<n.x1;f+=6)e.push([f+1.5,1,3,.14]);r.push([-5.45,.14],[7.45,.14]);for(let f=-5.6;f<7.6;f+=1)e.push([32,f+.25,4,.5],[382,f+.25,4,.5])}};var h0={label:"Snelweg",build({O:e,box:r,cyl:n,wall:f,car:a,truck:i,person:t}){let o,s={ground:"highway",lanes:[-3.5,0,3.5],x0:-300,x1:1100,roads:[[-8.2,5.6],[6.3,17.6]],start:0,end:860,dust:{dx:12,dy:0,r:5},hud:[["Auto voor ons","auto voor ons"],["Verloren band (0,25 m)","verloren band"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:29}),a(o,40,0,0),o=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0,v:33}),a(o,14,3.5,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:30.5}),a(o,-26,0,0),o=e("Vrachtwagen met oplegger",.45,"#d9dde0",{key:!0,v:24}),i(o,70,-3.5),o=e("Motorrijder",.3,"#2d2f33",{key:!0,v:36}),r(o,-45,3.5,2.1,.75,0,1.5,0,!1),o.models.push({k:"moto",cx:-45,cy:3.5}),o.hx=-45,o.hy=3.5;for(let[u,c,h,d]of[[120,11.95,"#8c97a3",-31],[260,8.45,"#2b5aa8",-34],[360,15.45,"#e6e9ec",-28]])o=e("Tegenliggers",.6,h,{key:!0,v:d}),o.tid=u,a(o,u,c,Math.PI,h);o=e("Verloren band (0,25 m)",.08,"#1d1f22",{key:!0}),n(o,130,.2,.36,0,.25,"tire"),o.hx=130,o.hy=.2,o=e("Pechauto op pechstrook",.6,"#c7a12b",{key:!0}),a(o,330,-6.6,.05),o=e("Persoon op pechstrook",.35,"#ff7a1a",{key:!0}),t(o,l.ped.x,l.ped.y),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0}),f(o,-300,-8.8,1100,-8.8,.55,.8,.08),f(o,-300,18.2,1100,18.2,.55,.8,.08),o=e("Vangrailpalen",.4,"#8d959c");for(let u=-120;u<=1100;u+=4)r(o,u,-8.9,.1,.1,0,.8);o=e("Middenberm (New Jersey, 0,85 m)",.35,"#c5c3bc",{key:!0}),r(o,400,5.95,1400,.6,0,.85),o=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let u=-200;u<=1100;u+=100)r(o,u,-9.3,.12,.12,0,1);o=e("Portiek met borden",.5,"#8d959c",{key:!0}),r(o,240,-10,.5,.5,0,7.2),r(o,240,19,.5,.5,0,7.2),r(o,240,4.5,.6,29.5,6.5,7.1),o=e("Borden boven de weg (retro)",3,"#1f6fb8",{key:!0});for(let u of[-3.5,0,3.5])r(o,239.6,u,.12,3.3,5.3,6.9);o=e("Brug (onderkant 5,4 m)",.35,"#b0b4b3",{key:!0}),r(o,520,4.5,12,56,5.4,6.4);for(let u of[-11.5,5.95,20])r(o,520,u,1.2,1.2,0,5.4);return o=e("Tunnel (120 m)",.35,"#9c9f9b",{key:!0}),r(o,700,4.5,120,29.6,6,6.8),f(o,640,-9.6,760,-9.6,0,6,.4),f(o,640,18.6,760,18.6,0,6,.4),o=e("Geluidsmuur",.3,"#8b9a86"),f(o,-300,-14,1100,-14,0,4,.3),s},isMark(e,r){for(let n of[-1.75,1.75,10.2,13.7])if(Math.abs(r-n)<.08&&M(e,12)<3)return!0;for(let n of[-5.25,5.25,6.75,17.15])if(Math.abs(r-n)<.1)return!0;return!1},marks(e,r,n){for(let f of[-1.75,1.75,10.2,13.7])for(let a=n.x0;a<n.x1;a+=12)e.push([a+1.5,f,3,.16]);r.push([-5.25,.2],[5.25,.2],[6.75,.2],[17.15,.2])}};var p0={label:"Erf en akker",build({O:e,box:r,cyl:n,wall:f,person:a}){let i,t={ground:"farm",lanes:[0],x0:-40,x1:600,roads:[[-3,3]],start:0,end:40,endDrive:520,dust:{dx:10,dy:0,r:5},hud:[["Persoon (in het veld)","persoon"],["Hond (0,5 m)","hond"]]};i=e("Persoon (in het veld)",.35,"#e2557a",{key:!0}),a(i,l.ped.x,l.ped.y),i=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(i,l.dog.x,l.dog.y,.75,.28,0,.5,.4,"dog"),i.hx=l.dog.x,i.hy=l.dog.y,i=e("Ma\\xEFsrijen (0,8 m)",.2,"#6b9a3a",{key:!0});for(let o=0;o<12;o++)r(i,25,5+o*.75,40,.25,0,.8);i=e("Persoon tussen gewas",.35,"#e2557a",{key:!0}),a(i,22,8.4),i=e("Ronde balen",.3,"#d9b45a",{key:!0});for(let[o,s]of[[14,-6],[16,-6],[15,-7.7]])n(i,o,s,.75,0,1.5);i=e("Draadafsluiting (1,0 m)",.5,"#b9c0c6",{key:!0,thin:.003}),f(i,-30,-12,80,-12,.98,1.01,.01),f(i,-30,-12,80,-12,.48,.51,.01),i=e("Afsluitpalen (\\xD8 10 cm)",.3,"#8a6a45",{key:!0});for(let o=-30;o<=80;o+=5)n(i,o,-12,.05,0,1.2);i=e("Tractor",.4,"#2f8a3d",{key:!0}),r(i,32,-4.5,3.2,1.9,.6,1.6),r(i,31.5,-4.5,1.6,1.4,1.6,2.9);for(let[o,s,u]of[[30.7,-3.6,.8],[30.7,-5.4,.8],[33.3,-3.7,.5],[33.3,-5.3,.5]])n(i,o,s,u*.35,0,u*2,"twheel");i=e("Schuur",.4,"#a94f3c"),r(i,0,16,20,10,0,7),i=e("Silo",.6,"#c9ced2"),n(i,-16,12,3,0,12),i=e("Graanwagen (vanaf 1,1 m)",.4,"#d07a2a",{key:!0}),r(i,48,-4,5,2.3,1.1,3);for(let o of[47,49])for(let s of[-3,-5])r(i,o,s,1,.35,0,1.1,0,"wheel");i=e("Ma\\xEFsveld verderop",.2,"#6b9a3a");for(let o=0;o<10;o++)r(i,240,5+o*.75,120,.25,0,2.2);i=e("Haag verderop",.15,"#4f9a52"),r(i,200,-8,150,1.2,0,1.6),r(i,450,-7,120,1.2,0,1.6),i=e("Ronde balen verderop",.3,"#d9b45a");for(let[o,s]of[[330,-6],[332,-6],[331,-7.7],[420,7],[422,7]])n(i,o,s,.75,0,1.5);i=e("Hoeve",.4,"#c8b8a0"),r(i,380,18,24,11,0,7),r(i,400,14,10,8,0,5),i=e("Bomenrij",.3,"#6b4b2e");for(let o=150;o<=580;o+=18)n(i,o,-11,.2,0,4);i=e("Kruinen",.15,"#4f9a52");for(let o=150;o<=580;o+=18)n(i,o,-11,2,4,8);i=e("Tractor aan de veldingang",.4,"#2f8a3d",{key:!0}),r(i,300,-4.9,3.2,1.9,.6,1.6),r(i,299.5,-4.9,1.6,1.4,1.6,2.9);for(let[o,s,u]of[[298.7,-4,.8],[298.7,-5.8,.8],[301.3,-4.1,.5],[301.3,-5.7,.5]])n(i,o,s,u*.35,0,u*2,"twheel");return t},isMark(){return!1},marks(){}};var y0={label:"Parkeerterrein",build({O:e,box:r,cyl:n,wall:f,car:a,person:i}){let t,o={ground:"parking",lanes:[0],x0:-30,x1:60,roads:[[-6.5,6.5]],start:0,end:14.8,dust:{dx:6,dy:0,r:3},hud:[["Kind (1,1 m)","kind"],["Hond (0,5 m)","hond"]]};return t=e("Kind (1,1 m)",.35,"#e2557a",{key:!0}),n(t,l.ped.x,l.ped.y,.16,0,1.1,"person"),t.hx=l.ped.x,t.hy=l.ped.y,t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,l.dog.x,l.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=l.dog.x,t.hy=l.dog.y,t=e("Paaltje (\\xD8 10 cm, 0,9 m)",.5,"#e8b21c",{key:!0}),n(t,3.2,-.9,.05,0,.9),t=e("Schuine muur (45\\xB0)",.4,"#b8aea2",{key:!0}),f(t,7.4,2.4,10.2,-.4,0,1.4,.2),t=e("Glazen etalage",.08,"#8fc4ff",{glass:!0,key:!0}),f(t,16,-2.2,16,2.2,0,2.6,.04),t=e("Winkel (gevel)",.4,"#9aa3ab"),f(t,16,-6,16,-2.2,0,3.5,.3),f(t,16,2.2,16,6,0,3.5,.3),r(t,19,0,6,12,2.6,3.5),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),i(t,17.2,.4),t=e("Wielstop (12 cm)",.25,"#d9d9d9",{key:!0}),r(t,15.3,.2,.2,1.6,0,.12),t=e("Lage muur (40 cm)",.4,"#a7a092",{key:!0}),r(t,11.5,-1.8,.3,2,0,.4),t=e("Geparkeerde auto links",.6,"#c9ccd1",{key:!0}),a(t,6.5,3.6,0),t=e("Geparkeerde auto rechts",.6,"#2b5aa8",{key:!0}),a(t,1,-3.6,0),t=e("Bestelwagen rechts",.5,"#e6e9ec",{key:!0}),r(t,9.6,-3.8,5.4,2,.3,2.5),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-1.5,4.2,6,.9,0,1.2),t=e("Muur achter de wagen",.5,"#a7b0b8",{key:!0}),f(t,-6.4,-3,-6.4,3,0,2,.3),t=e("Paal achter (\\xD8 20 cm)",.5,"#7d8792",{key:!0}),n(t,-5.6,1,.1,0,1.8),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),f(t,-30,-6.6,60,-6.6,0,.15,.25),f(t,-30,6.6,60,6.6,0,.15,.25),o},isMark(e,r){let n=Math.abs(r);return n>2.6&&n<6&&M(e+1.25,2.6)<.12},marks(e,r,n){for(let f=n.x0;f<n.x1;f+=2.6)for(let a of[4.3,-4.3])e.push([f-1.25+.06,a,.12,3.4])}};var z=150,H=158,B=420,I=428,X=640,m0=e=>e>z-6&&e<H+6||e>B-6&&e<I+6,k0={label:"Stad",build({O:e,box:r,cyl:n,wall:f,car:a,person:i}){let t,o={ground:"city",lanes:[0,3.5],x0:-60,x1:X,roads:[[-4.3,5.5]],rects:[[z,H,-60,60],[B,I,-60,60]],start:0,end:600,dust:{dx:10,dy:0,r:4},hud:[["Overstekende voetganger","voetganger"],["Fietser","fietser"]]};t=e("Overstekende voetganger",.35,"#e2557a",{key:!0,walk:{d:10.5,v:1.4,pause:3,t0:0}}),i(t,71.6,-4.6),t=e("Kind tussen geparkeerde auto's",.35,"#ff7ab0",{key:!0,walk:{d:4.2,v:1.1,pause:6,t0:2}}),n(t,112.5,-3.4,.16,0,1.1,"person"),t.hx=112.5,t.hy=-3.4,t=e("Fietser",.35,"#2fb3a0",{key:!0,v:5}),r(t,40,-.9,1.7,.5,0,1.7,0),t.hx=40,t.hy=-.9;for(let[h,d,p]of[[90,"#c9ccd1",-9],[210,"#9c2b2b",-10],[300,"#2b5aa8",-8],[480,"#3a8a4a",-9],[560,"#d9dde0",-10]])t=e("Tegenligger",.6,d,{key:!0,v:p}),a(t,h,3.5,Math.PI,d);t=e("Kruisend verkeer",.6,"#e6c229",{key:!0,walk:{d:80,v:9,pause:5,t0:4}}),a(t,154,-40,Math.PI/2,"#e6c229"),t=e("Kruisend verkeer",.6,"#d0532b",{key:!0,walk:{d:-80,v:8,pause:6,t0:1}}),a(t,424,40,-Math.PI/2,"#d0532b"),t=e("Overstekende voetganger",.35,"#e2557a",{key:!0,walk:{d:10.5,v:1.3,pause:5,t0:3}}),i(t,341.6,-4.6),t=e("Voetganger",.35,"#e2557a",{key:!0}),i(t,l.ped.x,l.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,l.dog.x,l.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=l.dog.x,t.hy=l.dog.y;let s=[[20,"#d9dde0"],[26,"#3a3f45"],[44,"#b23a3a"],[50,"#f1f4f6"],[95,"#5c6b7a"],[101,"#c7a12b"],[124,"#2f6db5"],[130,"#e6e9ec"],[176,"#16191c"],[182,"#7a8b5c"],[230,"#b8c3cc"],[236,"#c43d2a"],[262,"#3a3f45"],[268,"#e6e9ec"],[300,"#2f6db5"],[372,"#b23a3a"],[378,"#c7a12b"],[456,"#d9dde0"],[462,"#16191c"],[520,"#5c6b7a"],[526,"#7a8b5c"],[580,"#c43d2a"]];for(let[h,d]of s)t=e("Geparkeerde auto",.6,d,{key:!0}),a(t,h,-3.1,0,d);t=e("Bestelwagen (geparkeerd)",.5,"#e8eaec",{key:!0}),r(t,107.5,-3.15,5.4,2,.3,2.6),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0});for(let[h,d]of[[-60,z],[H,B],[I,X]])for(let p of[-4.3,5.5])f(t,h,p,d,p,0,.15,.25);t=e("Bomen (stam)",.3,"#6b4b2e",{key:!0});let u=[];for(let h=-30;h<=X-20;h+=16)!m0(h)&&!m0(h+8)&&u.push([h,-5.6],[h+8,7.3]);for(let[h,d]of u)n(t,h,d,.15,0,3.2);t=e("Bomen (kruin)",.15,"#4f9a52",{glass:!1});for(let[h,d]of u)n(t,h,d,1.6,3.2,6.4);t=e("Verkeerslichten",.5,"#2c3135",{key:!0});for(let[h,d]of[[z,H],[B,I]])for(let[p,m]of[[h-1,-4.8],[d+1,6],[h-1,6],[d+1,-4.8]])n(t,p,m,.08,0,3.6);t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,64,-4.9,.05,.7,2,2.7),r(t,140,-4.9,.05,.7,2,2.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),f(t,196,6.6,202,6.6,0,2.4,.04),t=e("Bushokje (dak)",.4,"#7b8794"),r(t,199,7.4,6.4,1.8,2.4,2.55),t=e("Gebouwen",.4,"#a7b0b8");let c=(h,d,p)=>{let m=-60,k=p;for(;m<X;){let y=10+k*37%9,g=9+k*53%13;!(m+y>z-6&&m<H+6)&&!(m+y>B-6&&m<I+6)&&k%7!==3&&r(t,m+y/2,h+d*6,y-.4,12,0,g),m+=y,k++}};return c(-6.8,-1,1),c(9,1,5),o},isMark(e,r){return e>z&&e<H||e>B&&e<I?!1:Math.abs(r-1.75)<.07&&M(e,6)<3||Math.abs(r+1.9)<.07||Math.abs(r-5.2)<.07||(e>69&&e<73||e>339&&e<343)&&r>-4.2&&r<5.4&&M(r+4.2,1)<.5},marks(e,r,n){for(let f=n.x0;f<n.x1;f+=6)(f+3<z||f>H)&&(f+3<B||f>I)&&e.push([f+1.5,1.75,3,.14]);for(let f of[-1.9,5.2])r.push([f,.14,n.x0,z],[f,.14,H,B],[f,.14,I,n.x1]);for(let f=-4.2;f<5.4;f+=1)e.push([71,f+.25,4,.5],[341,f+.25,4,.5])}};var J0={x0:120,x1:520,yR:-3.3,yL:6.8,h:5.8},x0={label:"Tunnel",build({O:e,box:r,cyl:n,wall:f,car:a,truck:i,person:t}){let o,s=J0,u={ground:"tunnel",lanes:[0,3.5],x0:-80,x1:760,roads:[[-2.2,5.7]],start:0,end:700,dust:{dx:10,dy:0,r:4},hud:[["Pechauto in de tunnel","pechauto"],["Persoon bij pechauto","persoon"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:21}),a(o,60,3.5,0),o=e("Vrachtwagen",.45,"#d9dde0",{key:!0,v:18}),i(o,150,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:23}),a(o,-40,3.5,0),o=e("Tunnelwand",.35,"#c9c4b6",{key:!0}),f(o,s.x0,s.yR,s.x1,s.yR,0,s.h,.4),f(o,s.x0,s.yL,s.x1,s.yL,0,s.h,.4),o=e("Tunnelplafond",.35,"#8f9289",{key:!0}),r(o,(s.x0+s.x1)/2,(s.yR+s.yL)/2,s.x1-s.x0,s.yL-s.yR+.8,s.h,s.h+.6),o=e("Tunnelverlichting",.6,"#fff2c4");for(let c=s.x0+5;c<s.x1;c+=10)for(let h of[-2.6,6.1])r(o,c,h,1.2,.25,s.h-.15,s.h);o=e("Pechhaven (nis)",.35,"#c9c4b6"),f(o,300,s.yR,300,s.yR-2.5,0,s.h,.3),f(o,340,s.yR,340,s.yR-2.5,0,s.h,.3),o=e("Pechauto in de tunnel",.6,"#c7a12b",{key:!0}),a(o,390,-.2,.04),o=e("Persoon bij pechauto",.35,"#ff7a1a",{key:!0}),t(o,385,-1.6),o=e("Voetganger",.35,"#e2557a",{key:!0}),t(o,l.ped.x,l.ped.y),o=e("Berg",.3,"#7d8c6a"),r(o,(s.x0+s.x1)/2,(s.yR+s.yL)/2,s.x1-s.x0,s.yL-s.yR+.8,s.h+.6,28),r(o,(s.x0+s.x1)/2,s.yR-15.2,s.x1-s.x0+20,30,0,28),r(o,(s.x0+s.x1)/2,s.yL+15.2,s.x1-s.x0+20,30,0,28),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0});for(let[c,h]of[[-80,s.x0],[s.x1,760]])f(o,c,-2.6,h,-2.6,.55,.8,.08),f(o,c,6.1,h,6.1,.55,.8,.08);return o=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(o,95,-3.2,.05,1.2,2.2,3.2),u},isMark(e,r){return Math.abs(r-1.75)<.07&&M(e,12)<3?!0:Math.abs(r+1.9)<.08||Math.abs(r-5.4)<.08},marks(e,r,n){for(let f=n.x0;f<n.x1;f+=12)e.push([f+1.5,1.75,3,.14]);r.push([-1.9,.16],[5.4,.16])}};var Y0=[[-80,0],[60,0],[70,.25],[80,.8],[150,6.4],[160,7],[170,7.25],[180,7],[190,6.4],[260,.8],[270,.25],[280,0],[520,0]],g0={label:"Heuvel (8 %)",build({O:e,box:r,cyl:n,wall:f,car:a,person:i}){let t,o={ground:"hill",profile:Y0,lanes:[0,3.5],x0:-80,x1:520,roads:[[-2,5.5]],start:0,end:460,dust:{dx:10,dy:0,r:4},hud:[["Stilstaande auto achter de top","auto achter de top"],["Voetganger","voetganger"]]};t=e("Stilstaande auto achter de top",.7,"#c43d2a",{key:!0}),a(t,205,0,0),t=e("Voetganger",.35,"#e2557a",{key:!0}),i(t,l.ped.x,l.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,l.dog.x,l.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=l.dog.x,t.hy=l.dog.y,t=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0});for(let u=-80;u<520;u+=5)f(t,u,-2.6,u+5,-2.6,.55,.8,.08),f(t,u,6.1,u+5,6.1,.55,.8,.08);t=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let u=0;u<520;u+=50)r(t,u,-3,.12,.12,0,1);t=e("Bomen (stam)",.3,"#6b4b2e");let s=[];for(let u=-60;u<500;u+=22)s.push([u,-8],[u+11,11.5]);for(let[u,c]of s)n(t,u,c,.18,0,3.5);t=e("Bomen (kruin)",.15,"#4f9a52");for(let[u,c]of s)n(t,u,c,1.8,3.5,7.5);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,40,-3.2,.05,.8,1.8,2.6),o},isMark(e,r){return Math.abs(r-1.75)<.07&&M(e,12)<3?!0:Math.abs(r+1.9)<.08||Math.abs(r-5.4)<.08},marks(e,r,n){for(let f=n.x0;f<n.x1;f+=12)e.push([f+1.5,1.75,3,.14]);r.push([-1.9,.16],[5.4,.16])}};var Z0=[[300],[50,90],[100],[50,90],[100],[40,-35],[40,70],[40,-35],[108.23],[50,90],[20],[25,90],[30],[25,-90],[10],[20,-90],[40],[25,180],[30]],w=[];{let e=0,r=0,n=0;for(let f of Z0)if(f.length===1){let a=Math.round(f[0]);for(let i=0;i<a;i++)w.push([e,r,n,0]),e+=Math.cos(n)*f[0]/a,r+=Math.sin(n)*f[0]/a}else{let[a,i]=f,t=Math.sign(i)/a,o=a*Math.abs(i)*Math.PI/180,s=Math.max(2,Math.round(o));for(let u=0;u<s;u++){w.push([e,r,n,t]);let c=t*o/s,h=n+c/2;e+=Math.cos(h)*2*Math.sin(Math.abs(c)/2)/Math.abs(t)*1,r+=Math.sin(h)*2*Math.sin(Math.abs(c)/2)/Math.abs(t),n+=c}}w.end=[e,r,n]}var U=new Map,j=10,M0=(e,r)=>e*100003+r;w.forEach((e,r)=>{let n=Math.floor((e[0]-16)/j),f=Math.floor((e[0]+16)/j),a=Math.floor((e[1]-16)/j),i=Math.floor((e[1]+16)/j);for(let t=n;t<=f;t++)for(let o=a;o<=i;o++){let s=M0(t,o);U.has(s)||U.set(s,[]),U.get(s).push(r)}});function Q0(e,r){let n=U.get(M0(Math.floor(e/j),Math.floor(r/j))),f=-1,a=1e9;if(n)for(let i of n){let t=w[i],o=(e-t[0])**2+(r-t[1])**2;o<a&&(a=o,f=i)}if(f<0)for(let i=0;i<w.length;i+=4){let t=w[i],o=(e-t[0])**2+(r-t[1])**2;o<a&&(a=o,f=i)}return f}function b0(e,r){let n=Q0(e,r),f=w[n],a=Math.cos(f[2]),i=Math.sin(f[2]),t=e-f[0],o=r-f[1],s=t*a+o*i;return{d:-t*i+o*a,h:f[2]+f[3]*s,k:f[3],s:n+s,n}}var q=(e,r)=>{let n=w[(e%w.length+w.length)%w.length];return[n[0]-Math.sin(n[2])*r,n[1]+Math.cos(n[2])*r,n[2],n[3]]},v0={label:"Racecircuit",build({O:e,box:r,cyl:n,wall:f}){let a,i={ground:"track",track:!0,laneWidth:11.6,lanes:[0],x0:-120,x1:520,roads:[],start:0,end:1e9,dust:{dx:10,dy:0,r:4},hud:[["Pitmuur","pitmuur"]],ribbons:[{off:0,w:12,m:"road"},{off:5.8,w:.15,m:"mark"},{off:-5.8,w:.15,m:"mark"}]};i.ribbonPts=w;let t=e("Kerb rood",.5,"#d8262b"),o=e("Kerb wit",.6,"#f2f2f2");w.forEach((u,c)=>{if(!u[3]||c%2)return;let h=Math.sign(u[3]);for(let d of[h*(6+.5),-h*(6+.5)]){let p=q(c,d);r(c/2%2?t:o,p[0],p[1],2,1,0,.08,p[2])}}),a=e("Vangrail",.5,"#b9c0c6",{key:!0});for(let u=0;u<w.length;u+=4){let c=w[u],h=c[3]?-Math.sign(c[3]):0;for(let d of h?[h]:[1,-1]){let p=q(u,d*13),m=q(u+4,d*13);u>=6&&u<=250&&d<0||f(a,p[0],p[1],m[0],m[1],.5,.8,.1)}}a=e("Vangrailpalen",.4,"#8d959c");for(let u=0;u<w.length;u+=8){let c=w[u],h=c[3]?-Math.sign(c[3]):0;for(let d of h?[h]:[1,-1]){if(u>=6&&u<=250&&d<0)continue;let p=q(u,d*13);n(a,p[0],p[1],.06,0,.8)}}a=e("Bandenstapels",.06,"#1d1f22",{key:!0});let s=w.findIndex((u,c)=>c>800&&u[3]>.035);for(let u=s;u<s+80;u+=3){let c=q(u,-15);n(a,c[0],c[1],.35,0,1)}a=e("Pitmuur",.5,"#d9dde0",{key:!0}),f(a,6,-9,250,-9,0,1,.3),a=e("Pitgebouw",.4,"#7b8794"),r(a,128,-24,200,10,0,7),a=e("Tribune",.35,"#3d6fb0"),r(a,128,22,180,12,0,9),a=e("Hek tribune",.3,"#b9c0c6",{thin:.004}),f(a,38,15.5,218,15.5,0,2.5,.02),a=e("Geparkeerde raceauto",.6,"#d8262b",{key:!0});for(let u of[60,90,120])r(a,u,-15,4.5,1.9,.15,1.1);a=e("Startportiek",.6,"#2c3135",{key:!0}),n(a,0,-8,.25,0,6.5),n(a,0,8,.25,0,6.5),r(a,0,0,.8,16.5,5.6,6.5),a=e("Pionnen",.8,"#ff7a1a",{key:!0});for(let u of[300,305,310]){let c=q(u,4.6);n(a,c[0],c[1],.15,0,.45)}return i},frame:b0,isMark(e,r){if(Math.abs(e)<.35&&Math.abs(r)<6)return!0;let n=b0(e,r),f=Math.abs(n.d);return f>5.8-.075&&f<5.8+.075},marks(e){e.push([0,0,.6,2*6])}};var _0={street:l0,highway:h0,farm:p0,parking:y0,city:k0,tunnel:x0,hill:g0,track:v0};var T=null;var w0=[];function R0(e){T=e}function P0(e,r){let n=_0[T.ground];return n&&n.isMark?n.isMark(e,r):!1}var v={preset:"vlp16",type:"rot",hfov:360,hres:.2,layers:16,vfov:30,vcenter:0,rmax:100,freq:10,mount:"roofM",mountH:1.85,mountYaw:0,err:{yaw:0,pitch:0,h:0,x:0},echo:"first",noise:.02,deskew:!0,color:"height",psize:1,beams:!0,live:!1},Ce=JSON.parse(JSON.stringify(v));var L0=[{x0:-4.66,x1:0,y0:-.92,y1:.92,z0:.25,z1:.97},{x0:-3.88,x1:-1.33,y0:-.76,y1:.76,z0:.97,z1:1.43}];var S0={front:{x:.06,y:0,yaw:0,kind:"bumper",label:"Voorbumper / grille, midden"},cornerL:{x:-.3,y:.95,yaw:45,kind:"bumper",label:"Hoek linksvoor (45\\xB0)"},cornerR:{x:-.3,y:-.95,yaw:-45,kind:"bumper",label:"Hoek rechtsvoor (\\u221245\\xB0)"},rear:{x:-4.72,y:0,yaw:180,kind:"bumper",label:"Achterbumper, midden"},rearL:{x:-4.36,y:.95,yaw:135,kind:"bumper",label:"Hoek linksachter (135\\xB0)"},rearR:{x:-4.36,y:-.95,yaw:-135,kind:"bumper",label:"Hoek rechtsachter (\\u2212135\\xB0)"},mirrorL:{x:-1.2,y:1.02,yaw:90,kind:"mirror",label:"Buitenspiegel links (90\\xB0)"},mirrorR:{x:-1.2,y:-1.02,yaw:-90,kind:"mirror",label:"Buitenspiegel rechts (\\u221290\\xB0)"},screen:{x:-1.42,y:0,yaw:0,kind:"inside",label:"Achter de voorruit"},roofF:{x:-1.7,y:0,yaw:0,kind:"roof",label:"Dak, boven voorruit"},roofM:{x:-2.55,y:0,yaw:0,kind:"roof",label:"Dak, midden"},roofR:{x:-3.5,y:0,yaw:0,kind:"roof",label:"Dak, achteraan"},center:{x:-2.33,y:0,yaw:0,kind:"inside",label:"Midden van de wagen (vloer)"}};function z0(e){let r=S0[e.mount]||S0.front;return{x:r.x,y:r.y,yaw:(r.yaw+(e.mountYaw||0))*Math.PI/180}}var H0={name:"grond",rho:.2};function B0(e,r,n,f,a,i){for(let t of L0){let o=0,s=1e9;if(Math.abs(f)<1e-12){if(e<t.x0||e>t.x1)continue}else{let p=(t.x0-e)/f,m=(t.x1-e)/f;p>m&&([p,m]=[m,p]),o=Math.max(o,p),s=Math.min(s,m)}if(Math.abs(a)<1e-12){if(r<t.y0||r>t.y1)continue}else{let p=(t.y0-r)/a,m=(t.y1-r)/a;p>m&&([p,m]=[m,p]),o=Math.max(o,p),s=Math.min(s,m)}if(i<-1e-9&&(s=Math.min(s,-n/i)),s<=o)continue;let u=n+o*i,c=n+s*i,h=Math.min(u,c);if(Math.max(u,c)>=t.z0&&h<=t.z1)return!0}return!1}var V=new Float64Array(96),D=new Array(96),E=720,C=2*Math.PI,J=null;w0.push(()=>{J=null});function $0(e,r,n){let f=n.x2-n.x1,a=n.y2-n.y1,i=f*f+a*a,t=i>0?((e-n.x1)*f+(r-n.y1)*a)/i:0;return t=Math.max(0,Math.min(1,t)),Math.hypot(n.x1+t*f-e,n.y1+t*a-r)}function I0(e,r,n,f){let a=new Array(E);for(let i=0;i<E;i++)a[i]=[];for(let i of T.prims){let t,o,s;if(i.k===0){if(s=$0(e,r,i),s>f)continue;let d=Math.atan2(i.y1-r,i.x1-e),p=Math.atan2(i.y2-r,i.x2-e),m=M(p-d+Math.PI,C)-Math.PI;t=m>=0?d:p,o=Math.abs(m)}else{let d=i.cx-e,p=i.cy-r,m=Math.hypot(d,p);if(s=Math.max(0,m-i.r),s>f)continue;let k=m>i.r+1e-6?Math.asin(i.r/m):Math.PI;t=Math.atan2(p,d)-k,o=2*k}let u=s>.001?Math.atan((n+.25)/s):Math.PI;if(t-=u,o+=2*u,o>=C){for(let d=0;d<E;d++)a[d].push(i);continue}let c=Math.floor(M(t+Math.PI,C)/C*E),h=Math.ceil(o/C*E)+1;for(let d=0;d<h;d++)a[(c+d)%E].push(i)}J=a}function O0(e,r,n,f){let a=T.dustC,i=e-a.cx,t=r-a.cy,o=i*n+t*f,s=i*i+t*t-a.r*a.r,u=o*o-s;if(u<0)return null;let c=Math.sqrt(u),h=Math.max(-o-c,0),d=-o+c;return d>h?[h,d]:null}var e0=0;function ee(e,r,n,f){let a=T.profile;if(e0=0,!a)return f<-1e-6?-r/f:-1;let i=[[-1e7,a[0][1],a[0][0],a[0][1]]];for(let o=1;o<a.length;o++)i.push([a[o-1][0],a[o-1][1],a[o][0],a[o][1]]);i.push([a[a.length-1][0],a[a.length-1][1],1e7,a[a.length-1][1]]);let t=n>=0?i:i.slice().reverse();for(let[o,s,u,c]of t){let h=(c-s)/(u-o),d,p;if(Math.abs(n)<1e-9){if(e<o||e>u)continue;d=0,p=2e3}else d=(o-e)/n,p=(u-e)/n,d>p&&([d,p]=[p,d]);if(p<0)continue;if(d=Math.max(0,d),d>2e3)break;let m=f-h*n;if(Math.abs(m)<1e-12)continue;let k=(s+h*(e-o)-r)/m;if(k>=d-1e-9&&k<=p+1e-9&&k>.05)return e0=h*n,k}return-1}function te(e,r,n,f,a,i){let t=Math.cos(a),o=Math.sin(a),s=Math.tan(i),u=Math.cos(i),c=0,h=J?J[Math.floor(M(a+Math.PI,C)/C*E)%E]:T.prims;for(let y of h){let g;if(y.k===0){let b=y.x2-y.x1,x=y.y2-y.y1,R=t*x-o*b;if(R>-1e-12&&R<1e-12)continue;let A=y.x1-r,L=y.y1-n;if(g=(A*x-L*b)/R,g<.05)continue;let G=(A*o-L*t)/R;if(G<0||G>1)continue}else{let b=r-y.cx,x=n-y.cy,R=b*t+x*o,A=b*b+x*x-y.r*y.r,L=R*R-A;if(L<0||(g=-R-Math.sqrt(L),g<.05))continue}let S=f+g*s;if(!(S<y.z0||S>y.z1)&&(V[c]=g,D[c]=y.o,c++,c>92))break}{let y=ee(r,f,t,s);y>0&&(V[c]=y,D[c]=H0,c++)}for(let y=1;y<c;y++){let g=V[y],S=D[y],b=y-1;for(;b>=0&&V[b]>g;)V[b+1]=V[b],D[b+1]=D[b],b--;V[b+1]=g,D[b+1]=S}let d=1,p=-1,m=null,k=!1;for(let y=0;y<c;y++){let g=D[y];if(g.glass){if(e()<.85){d*=.8;continue}k=!0}p=V[y],m=g;break}return{dx:t,dy:o,cE:u,hT:p,hO:m,trans:d,glassHit:k,gm:e0}}var re=()=>l.fog*.06+l.rain*.012,t0=()=>.1/(v.rmax*v.rmax);function T0(e,r,n,f,a,i){let t=te(e,r,n,f,a,i),o=re(),s=t0(),u=[],c=l.dust?O0(r,n,t.dx,t.dy):null,h=l.dustD*.12;if(t.hO){let k=t.hT/t.cE,y=t.hO.rho,g=1;if(t.hO===H0){g=0;let x=Math.abs(Math.sin(i-Math.atan(t.gm||0)));P0(r+t.hT*t.dx,n+t.hT*t.dy)?(g=7,y=(l.wet?.25:.6)*Math.sqrt(x)):y=(l.wet?.02:T.ground==="farm"?.15:.2)*x}t.glassHit&&(y=.08,g=2),t.hO.thin&&(y*=Math.min(1,t.hO.thin/(.003*k+.008)));let S=1;if(c){let x=Math.max(0,Math.min(c[1],t.hT)-c[0]);S=Math.exp(-2*h*x/t.cE)}let b=y*t.trans*Math.exp(-2*o*k)*S/(k*k);b>=s&&k>=.3&&u.push({R:k,sig:b,src:g,o:t.hO})}let d=u.length?u[0].R:1e9,p=(k,y,g,S,b)=>{if(k<=0)return;let x=S-Math.log(1-e())/k;if(x>=b||x>=d||x<.3)return;let R=y*Math.exp(-2*o*x)/(x*x);R>=s&&u.push({R:x,sig:R,src:g,o:null})};if(l.rain>0&&p(l.rain*.012,.0015,3,0,1e9),l.fog>0&&p(l.fog*.03,.002,4,0,1e9),c&&p(l.dustD*.5,.006,5,c[0]/t.cE,c[1]/t.cE),l.interf&&e()<.004&&u.push({R:1+e()*Math.min(v.rmax*.6,40),sig:s*3,src:6,o:null}),!u.length)return null;let m=u[0];if(v.echo==="first")for(let k of u)k.R<m.R&&(m=k);else if(v.echo==="last")for(let k of u)k.R>m.R&&(m=k);else for(let k of u)k.sig>m.sig&&(m=k);return m}var V0=()=>z0(v);function E0(e){return{pos:new Float32Array(e*3),Z:new Float32Array(e),SG:new Float32Array(e),LY:new Uint8Array(e),SRC:new Uint8Array(e),OID:new Int16Array(e),BL:new Uint8Array(e)}}var A0=e=>[e.pos.buffer,e.Z.buffer,e.SG.buffer,e.LY.buffer,e.SRC.buffer,e.OID.buffer,e.BL.buffer];function N0(e,r){let n=V0(),f=e.pitch||0,a=Math.tan(f),i=e.ez||0,t=e.nL,o=e.els,s=v.mountH,u=n.x,c=n.y,h=n.yaw,d=v.err.yaw*F,p=v.err.pitch*F,m=t0(),k=Math.cos(e.ayaw),y=Math.sin(e.ayaw),g=Math.cos(e.qyaw),S=Math.sin(e.qyaw),b=v.type==="rot",x=r.pos;for(let R=e.i0;R<=e.i1;R++){let A=c0((e.seed^Math.imul(R+1,2654435761))>>>0),L=e.az0+(R+.5)*e.step,G=L*F,Z=G+d+h,D0=Math.cos(Z),C0=Math.sin(Z),G0=Math.cos(G),r0=G+h,Q=Math.cos(r0),W0=Math.sin(r0),K=e.v&&b?e.v*M(L+180,360)/360/v.freq:0,q0=e.ax+K*k,j0=e.ay+K*y,F0=q0+u*k-c*y,K0=j0+u*y+c*k,X0=e.qx+(e.shiftQ?K*k:0),U0=e.qy+(e.shiftQ?K*y:0);for(let W=0;W<t;W++){let P=(R-e.i0)*t+W,o0=o[W]+p*G0,n0=!1;if(r.BL[P]=0,B0(u,c,s,D0,C0,Math.tan(o0)))r.BL[P]=1;else{let a0=i+u*a+s,N=T0(A,F0,K0,a0,Z+e.ayaw,o0+f*Q);if(N){let _=N.R+(v.noise>0?d0(A)*v.noise:0);if(_>=.3){let s0=o[W]+f*Q,f0=_*Math.cos(s0),i0=a0+v.err.h+_*Math.sin(s0),$=u+v.err.x+f0*Q,u0=c+f0*W0;x[P*3]=X0+$*g-u0*S,x[P*3+1]=i0,x[P*3+2]=-(U0+$*S+u0*g),r.Z[P]=i0-(i+$*a),r.SG[P]=Math.log10(Math.max(N.sig/m,1)),r.LY[P]=W,r.SRC[P]=N.src,r.OID[P]=N.o&&N.o.idx!==void 0?N.o.idx:-1,n0=!0}}}n0||(x[P*3]=0,x[P*3+1]=-1e5,x[P*3+2]=0,r.OID[P]=-2)}}}function oe(e){let r=[];for(let a of e.objs)r[a.idx]=a;let n=e.prims,f=[];for(let a=0;a<n.length;a+=8){let i=r[n[a+1]];n[a]===0?f.push({k:0,o:i,x1:n[a+2],y1:n[a+3],x2:n[a+4],y2:n[a+5],z0:n[a+6],z1:n[a+7]}):f.push({k:1,o:i,cx:n[a+2],cy:n[a+3],r:n[a+4],z0:n[a+6],z1:n[a+7]})}return{ground:e.ground,dustC:e.dustC,objs:r,prims:f}}var Y=null;self.onmessage=e=>{let r=e.data,n=performance.now();Object.assign(l,r.S),Object.assign(v,r.L),r.world.prims&&(Y=oe(r.world)),Y.dustC=r.world.dustC,Y.profile=r.world.profile,R0(Y),r.bin&&I0(r.bin.ox,r.bin.oy,r.bin.margin,r.bin.rc);let f=(r.job.i1-r.job.i0+1)*r.job.nL,a=E0(f);N0(r.job,a),self.postMessage({job:r.job,out:a,ms:performance.now()-n},A0(a))};})();
 `;
 
 // src/sensors/lidar/scan.js
@@ -2061,8 +2301,8 @@ function prepare(margin) {
   return bin;
 }
 function packPrims() {
-  const P2 = W.prims, f = new Float64Array(P2.length * 8);
-  P2.forEach((p, i) => {
+  const P4 = W.prims, f = new Float64Array(P4.length * 8);
+  P4.forEach((p, i) => {
     const o = i * 8;
     f[o] = p.k;
     f[o + 1] = p.o.idx;
@@ -2204,12 +2444,12 @@ var puck = new THREE5.Group();
 var ssBox = new THREE5.Mesh(new THREE5.BoxGeometry(0.09, 0.06, 0.13), new THREE5.MeshStandardMaterial({ color: 2238251, roughness: 0.3 }));
 sensorGrp.add(puck, ssBox);
 function updateSensorMesh() {
-  const P2 = lidarPose(), mx = P2.x, my = P2.y, H3 = L.mountH;
+  const P4 = lidarPose(), mx = P4.x, my = P4.y, H3 = L.mountH;
   puck.visible = L.type === "rot";
   ssBox.visible = !puck.visible;
   for (const m2 of [puck, ssBox]) {
     m2.position.set(mx, H3, -my);
-    m2.rotation.set(0, P2.yaw + L.err.yaw * D2R, 0);
+    m2.rotation.set(0, P4.yaw + L.err.yaw * D2R, 0);
     m2.rotateZ(-L.err.pitch * D2R);
   }
   const kind = (MOUNTS[L.mount] || {}).kind, base = kind === "roof" ? carTop(mx) : Math.min(H3, 0.3);
@@ -2572,8 +2812,8 @@ var lidar_default = {
     for (const k in ns) L[k] = k === "err" ? Object.assign({}, ns.err) : ns[k];
   },
   eye() {
-    const P2 = lidarPose();
-    return { x: P2.x, y: P2.y, yaw: P2.yaw, h: L.mountH };
+    const P4 = lidarPose();
+    return { x: P4.x, y: P4.y, yaw: P4.yaw, h: L.mountH };
   },
   // camerastandpunt "Vanuit sensor"
   init() {
@@ -2589,8 +2829,8 @@ var lidar_default = {
     pcvWorld.rotation.y = -EGO.yaw;
     pcvWorld.position.set(-S.vx, -(EGO.z || 0), S.vy).applyAxisAngle(YAX, -EGO.yaw);
     {
-      const P2 = lidarPose();
-      pcvSensor.position.set(P2.x, L.mountH, -P2.y);
+      const P4 = lidarPose();
+      pcvSensor.position.set(P4.x, L.mountH, -P4.y);
     }
     updateSensorMesh();
   },
@@ -2640,13 +2880,17 @@ var lidar_default = {
   },
   can: can_default,
   // autonome modus: dichtste punt in het rijpad (0,3–2,2 m boven de grond), voertuigframe t.o.v. de voorbumper
+  sight() {
+    return Math.min(150, effRange(0.35));
+  },
+  // tot waar een voetganger (ρ 0,35) nog terugkaatst: rijden op zicht
   obstacles(inPath) {
     if (!PB) return [];
     const pa = ptsGeo.attributes.position.array, c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
     let best = null;
     const gs = S.groundSeg && W.profile;
     for (let k = 0; k < PB.N; k++) {
-      if (PB.OID[k] === -2 || PB.BL[k]) continue;
+      if (PB.OID[k] === -2 || PB.BL[k] || PB.SRC[k] === 3 || PB.SRC[k] === 4) continue;
       const z = gs ? pa[k * 3 + 1] - groundH(pa[k * 3]) : PB.Z[k];
       if (z < 0.3 || z > 2.2) continue;
       const wx = pa[k * 3] - S.vx, wy = -pa[k * 3 + 2] - S.vy, x = wx * c + wy * s, y = -wx * s + wy * c;
@@ -2829,6 +3073,17 @@ var RCS = {
   "Vangrail (0,55\u20130,8 m)": { rcs: 5, mode: "ext", mirror: true },
   "Vangrailpalen": { rcs: 0.1, mode: "part" },
   "Middenberm (New Jersey, 0,85 m)": { rcs: 3, mode: "ext", mirror: true },
+  // racecircuit
+  "Kerb rood": { rcs: 2e-3, mode: "part" },
+  "Kerb wit": { rcs: 2e-3, mode: "part" },
+  "Vangrail": { rcs: 5, mode: "ext", mirror: true },
+  "Bandenstapels": { rcs: 1, mode: "part" },
+  "Pitmuur": { rcs: 3, mode: "ext", mirror: true },
+  "Startportiek": { rcs: 30, mode: "obj" },
+  "Geparkeerde raceauto": CAR,
+  "Pionnen": { rcs: 0.2, mode: "obj" },
+  "Tribune": { rcs: 10, mode: "ext" },
+  "Pitgebouw": { rcs: 10, mode: "ext" },
   "Hectometerpaaltjes (retro)": { rcs: 0.1, mode: "part" },
   "Portiek met borden": { rcs: 40, mode: "obj" },
   "Borden boven de weg (retro)": { rcs: 60, mode: "obj" },
@@ -2925,24 +3180,24 @@ function mirrorLines(oy) {
   return [near(1), near(-1)].filter(Boolean);
 }
 function detect(rng) {
-  const P2 = radarPose(), nb = Math.max(1, Math.round(R.hfov / BW)), a0 = P2.head - R.hfov / 2 * D2R, tv = Math.tan(R.vfov / 2 * D2R), rc = R.rmax * 1.6;
+  const P4 = radarPose(), nb = Math.max(1, Math.round(R.hfov / BW)), a0 = P4.head - R.hfov / 2 * D2R, tv = Math.tan(R.vfov / 2 * D2R), rc = R.rmax * 1.6;
   const bins = new Array(nb);
   for (let i = 0; i < nb; i++) bins[i] = [];
   for (const p of W.prims) {
     let aS, span, d;
     if (p.k === 0) {
-      d = segDist2(P2.ox, P2.oy, p);
+      d = segDist2(P4.ox, P4.oy, p);
       if (d > rc) continue;
-      const a1 = Math.atan2(p.y1 - P2.oy, p.x1 - P2.ox), a2 = Math.atan2(p.y2 - P2.oy, p.x2 - P2.ox), df = fmod(a2 - a1 + PI, TWO_PI2) - PI;
+      const a1 = Math.atan2(p.y1 - P4.oy, p.x1 - P4.ox), a2 = Math.atan2(p.y2 - P4.oy, p.x2 - P4.ox), df = fmod(a2 - a1 + PI, TWO_PI2) - PI;
       aS = df >= 0 ? a1 : a2;
       span = Math.abs(df);
     } else {
-      const dc = Math.hypot(p.cx - P2.ox, p.cy - P2.oy);
+      const dc = Math.hypot(p.cx - P4.ox, p.cy - P4.oy);
       if (dc <= p.r) continue;
       d = dc - p.r;
       if (d > rc) continue;
       const h = Math.asin(p.r / dc);
-      aS = Math.atan2(p.cy - P2.oy, p.cx - P2.ox) - h;
+      aS = Math.atan2(p.cy - P4.oy, p.cx - P4.ox) - h;
       span = 2 * h;
     }
     const rel = fmod(aS - a0 + PI, TWO_PI2) - PI;
@@ -2951,11 +3206,11 @@ function detect(rng) {
     b0 = Math.max(0, b0);
     b1 = Math.min(nb - 1, b1);
     for (let b = b0; b <= b1; b++) {
-      const a2 = a0 + (b + 0.5) * BWR, t = hit(p, P2.ox, P2.oy, Math.cos(a2), Math.sin(a2));
+      const a2 = a0 + (b + 0.5) * BWR, t = hit(p, P4.ox, P4.oy, Math.cos(a2), Math.sin(a2));
       if (t < 0.3 || t > rc) continue;
-      const hx = P2.ox + t * Math.cos(a2), zc = P2.h + t * Math.tan((EGO.pitch || 0) * Math.cos(a2 - EGO.yaw)), zv = t * tv, lo = Math.max(groundH(hx), zc - zv), hi = zc + zv;
+      const hx = P4.ox + t * Math.cos(a2), zc = P4.h + t * Math.tan((EGO.pitch || 0) * Math.cos(a2 - EGO.yaw)), zv = t * tv, lo = Math.max(groundH(hx), zc - zv), hi = zc + zv;
       if (p.z1 < lo || p.z0 > hi) continue;
-      if (W.profile && !terrainClear(P2.ox, P2.h, hx, (Math.max(p.z0, lo) + Math.min(p.z1, hi)) / 2)) continue;
+      if (W.profile && !terrainClear(P4.ox, P4.h, hx, (Math.max(p.z0, lo) + Math.min(p.z1, hi)) / 2)) continue;
       bins[b].push({ t, p, cov: (Math.min(p.z1, hi) - Math.max(p.z0, lo)) / (hi - lo) });
     }
   }
@@ -2971,9 +3226,9 @@ function detect(rng) {
       const dk = ext ? o.idx * 4096 + h.p.pi : o.idx;
       if (seen.has(dk)) continue;
       seen.add(dk);
-      const key = info.mode === "part" ? o.idx * 4096 + h.p.pi : o.idx;
-      rets.push({ b, t: h.t, o, key, T, info });
-      if (!ext) counts.set(key, (counts.get(key) || 0) + 1);
+      const key2 = info.mode === "part" ? o.idx * 4096 + h.p.pi : o.idx;
+      rets.push({ b, t: h.t, o, key: key2, T, info });
+      if (!ext) counts.set(key2, (counts.get(key2) || 0) + 1);
       if (info.T) T *= info.T;
       else T *= 1 - h.cov * (1 - (info.under || 0));
       if (T < 5e-3) break;
@@ -3033,7 +3288,7 @@ function detect(rng) {
   }
   const dets = [];
   const mk = (t, az, vr, Pw, o, src, info) => {
-    const ux = Math.cos(az), uy = Math.sin(az), x = P2.ox + t * ux, y = P2.oy + t * uy;
+    const ux = Math.cos(az), uy = Math.sin(az), x = P4.ox + t * ux, y = P4.oy + t * uy;
     const vg = vr + ve[0] * ux + ve[1] * uy, c = Math.cos(-EGO.yaw), s = Math.sin(-EGO.yaw), dx = x - S.vx, dy = y - S.vy;
     return { t, az, vr, snr: 10 * Math.log10(Pw / th), P: Pw, o, src, info, x, y, vx: dx * c - dy * s, vy: dx * s + dy * c, azv: az - EGO.yaw, stat: Math.abs(vg) < 0.5 };
   };
@@ -3043,17 +3298,17 @@ function detect(rng) {
     dets.push(mk(t, az, vr, c.P, c.best.o, "obj", c.best.info));
   }
   if (R.multipath) {
-    const lines = mirrorLines(P2.oy), real = dets.slice();
+    const lines = mirrorLines(P4.oy), real = dets.slice();
     for (const d of real) {
       if (d.info.mode === "ext" || d.t < 2) continue;
       for (const l of lines) {
-        if (Math.sign(P2.oy - l.yw) !== Math.sign(d.y - l.yw) || Math.abs(d.y - l.yw) < 0.3) continue;
-        const gx = d.x, gy = 2 * l.yw - d.y, s = (l.yw - P2.oy) / (gy - P2.oy);
+        if (Math.sign(P4.oy - l.yw) !== Math.sign(d.y - l.yw) || Math.abs(d.y - l.yw) < 0.3) continue;
+        const gx = d.x, gy = 2 * l.yw - d.y, s = (l.yw - P4.oy) / (gy - P4.oy);
         if (s <= 0 || s >= 1) continue;
-        const xr = P2.ox + s * (gx - P2.ox);
+        const xr = P4.ox + s * (gx - P4.ox);
         if (xr < l.xa || xr > l.xb) continue;
-        const tg = Math.hypot(gx - P2.ox, gy - P2.oy), azg = Math.atan2(gy - P2.oy, gx - P2.ox);
-        if (Math.abs(fmod(azg - P2.head + PI, TWO_PI2) - PI) > R.hfov / 2 * D2R || tg > rc) continue;
+        const tg = Math.hypot(gx - P4.ox, gy - P4.oy), azg = Math.atan2(gy - P4.oy, gx - P4.ox);
+        if (Math.abs(fmod(azg - P4.head + PI, TWO_PI2) - PI) > R.hfov / 2 * D2R || tg > rc) continue;
         const Pg = d.P * 0.25 * Math.pow(d.t / tg, 4);
         if (Pg < th) continue;
         const vo = objVel(d.o), vr = Math.round(((vo - ve[0]) * Math.cos(azg) + (objVy(d.o) - ve[1]) * Math.sin(azg)) / R.vRes) * R.vRes;
@@ -3062,7 +3317,7 @@ function detect(rng) {
     }
   }
   for (const d of dets) d.filtered = R.statFilter && d.stat;
-  return { dets, pose: P2 };
+  return { dets, pose: P4 };
 }
 
 // src/sensors/radar/view.js
@@ -3402,6 +3657,10 @@ var radar_default = {
   },
   can: makeCan(() => res),
   // autonome modus: detecties in het rijpad (gefilterde niet, spookdoelen wel), met de gemeten radiale snelheid
+  sight() {
+    return Math.min(200, rangeFor(0.5));
+  },
+  // voetganger: RCS ±0,5 m²
   obstacles(inPath) {
     return (res ? res.dets : []).filter((d) => !d.filtered && inPath(d.vx, d.vy)).map((d) => ({ x: d.vx, y: d.vy, vr: d.vr, name: d.src === "ghost" ? "spookdoel (radar)" : d.o && d.o.name || "radardetectie" }));
   },
@@ -3457,53 +3716,53 @@ var controls_default3 = [
 ];
 
 // src/sensors/ultra/experiments.js
-var P = { world: "parking", layout: ["world", "ultra"] };
+var P2 = { world: "parking", layout: ["world", "ultra"] };
 var EXPS3 = [
   {
     t: "Brede bundel: afstand, geen richting",
-    set: { ...P, ped: { x: 1.4, y: 0.3 }, view: "top", ultra: { preset: "pdc" } },
+    set: { ...P2, ped: { x: 1.4, y: 0.3 }, view: "top", ultra: { preset: "pdc" } },
     u: 'Een ultrasone sensor zendt een korte geluidspuls (\xB140 kHz) in een brede kegel en meet de tijd tot de eerste echo terugkomt: <span class="f">afstand = c \xB7 t / 2</span>. Hij weet dus <i>hoe ver</i> het dichtste obstakel is, maar niet <i>waar</i> in de kegel. Daarom tekent het venster Ultrasoon de meting als een boog over de hele kegel. Elke bumper heeft 4 sensoren naast elkaar.',
     q: "Een kind staat voor de wagen. Lees in <b>Meting</b> \u2192 Ultrasoon de afstand van <i>voor links binnen</i> en <i>voor rechts binnen</i>. Waar staat het witte bolletje in het venster Ultrasoon? Verplaats het kind met <b>Persoon plaatsen</b> ongeveer een halve meter naar links. Wat verandert er?",
     a: "Links binnen meet \xB11,2 m, rechts binnen \xB11,3 m: het kind staat dus iets links van het midden. Uit die twee afstanden en de gekende afstand tussen de sensoren berekent de ECU de positie (snijpunt van twee cirkels, trilateratie): het witte bolletje op \xB11,25 m vooruit en 0,24 m links. Staat het kind verder naar links, dan ziet enkel links binnen het nog (\xB11,35 m): met \xE9\xE9n sensor is er geen positie meer, enkel een afstand."
   },
   {
     t: "Glas: geluid kaatst terug, licht gaat erdoor",
-    set: { ...P, vx: 14, ped: { x: 30, y: 5 }, layout: ["world", "lidar", "ultra"], lidar: { preset: "solid", color: "source" }, ultra: { preset: "pdc", set: "front" } },
+    set: { ...P2, vx: 14, ped: { x: 30, y: 5 }, layout: ["world", "lidar", "ultra"], lidar: { preset: "solid", color: "source" }, ultra: { preset: "pdc", set: "front" } },
     u: "Geluid kaatst terug op elk hard oppervlak, ook op glas. Laserlicht gaat grotendeels door glas (zie ook het lidar-experiment met het bushokje). De wagen staat voor een glazen etalage met een persoon erachter.",
     q: "Welke afstand meten de twee middelste voorsensoren (<b>Meting</b> \u2192 Ultrasoon)? Kijk naar de puntenwolk van de lidar in de grille: wat ziet die vooral?",
     a: "Beide middelste sensoren meten 1,96 m: de etalage. De lidar ziet vooral de persoon achter het glas en de gevel ernaast; slechts een klein deel van de laserstralen (\xB115 %) kaatst terug op het glas zelf. Bij parkeren tegen een glazen wand of een glazen deur is ultrasoon dus betrouwbaarder."
   },
   {
     t: "Schuine muur: het geluid kaatst weg",
-    set: { ...P, vx: 7.5, ped: { x: 30, y: 5 }, view: "top", ultra: { preset: "pdc", set: "front" } },
+    set: { ...P2, vx: 7.5, ped: { x: 30, y: 5 }, view: "top", ultra: { preset: "pdc", set: "front" } },
     u: "Een vlak oppervlak kaatst geluid terug zoals een spiegel licht: de echo komt enkel terug naar de sensor als het geluid loodrecht op het vlak invalt. Staat een muur schuin, dan kaatst het geluid weg en hoort de sensor niets. Randen en hoeken geven wel een zwakke echo, maar enkel van dichtbij.",
     q: "Links voor de wagen staat een muur onder 45\xB0. Welke voorsensoren zien de muur, en op welke afstand? Recht voor <i>voor links binnen</i> staat de muur op ongeveer 2 m. Waarom meet die sensor niets?",
     a: 'Enkel <i>voor links buiten</i> (die zelf 40\xB0 naar links kijkt) ziet de muur, op 1,16 m: voor die sensor staat de muur loodrecht. <i>Voor links binnen</i> kijkt recht vooruit; zijn geluid valt onder 45\xB0 op de muur en kaatst weg naar rechts. De hoek van de muur ligt te ver voor een zwakke randecho. Een schuine muur of een schuin geparkeerde auto kan dus "onzichtbaar" zijn voor \xE9\xE9n sensor.'
   },
   {
     t: "Laag obstakel: de wielstop verdwijnt",
-    set: { ...P, vx: 12.8, ped: { x: 30, y: 5 }, drive: true, speed: 1, view: "chase", ultra: { preset: "pdc", set: "front" } },
+    set: { ...P2, vx: 12.8, ped: { x: 30, y: 5 }, drive: true, speed: 1, view: "chase", ultra: { preset: "pdc", set: "front" } },
     u: 'De geluidskegel is ook verticaal breed (hier \xB120\xB0) en vertrekt op bumperhoogte (0,5 m). Op afstand reikt de kegel tot de grond, dichtbij niet meer: de onderrand ligt op <span class="f">0,5 \u2212 d \xB7 tan(20\xB0)</span>. De wagen rijdt stapvoets naar een wielstop van 12 cm hoog, met daarachter de etalage.',
     q: "Volg de afstand van de middelste voorsensoren terwijl de wagen rijdt. Tot welke afstand zien ze de wielstop? Wat meten ze daarna? Bereken op welke afstand de onderrand van de kegel boven 12 cm komt.",
     a: 'De wielstop wordt gemeten van \xB12,4 m tot \xB11,1 m. Daarna verdwijnt hij onder de kegel en springt de meting naar de etalage verder weg (\xB11,6 m): het lijkt alsof er meer ruimte is. Berekening: 0,5 \u2212 d \xB7 0,364 = 0,12 \u2192 d \u2248 1,04 m. Daarom tonen parkeerhulpen een laag obstakel soms "weg" net voor je het raakt, en hebben bestelwagens een extra sensor laag in de bumper.'
   },
   {
     t: "Temperatuur: de geluidssnelheid verandert",
-    set: { ...P, ped: { x: 30, y: 5 }, dog: { x: 30, y: 5 }, view: "top", ultra: { preset: "pdc", set: "rear", temp: -15, tempComp: false, noise: 0 } },
+    set: { ...P2, ped: { x: 30, y: 5 }, dog: { x: 30, y: 5 }, view: "top", ultra: { preset: "pdc", set: "rear", temp: -15, tempComp: false, noise: 0 } },
     u: 'De geluidssnelheid hangt af van de luchttemperatuur: <span class="f">c = 331,3 \xB7 \u221A(1 + T/273,15)</span>, dus 343 m/s bij 20 \xB0C en 322 m/s bij \u221215 \xB0C. Zonder temperatuurcompensatie rekent de ECU altijd met 20 \xB0C. Bij koude lucht duurt de echo langer, en denkt de ECU dat het obstakel verder staat.',
     q: "Het is \u221215 \xB0C en de compensatie staat uit. Welke afstand meet <i>achter rechts binnen</i> tot de muur achter de wagen, en wat is de werkelijke afstand (tabel in <b>Meting</b>)? Zet de <b>temperatuurcompensatie</b> aan en vergelijk.",
     a: 'Gemeten 1,81 m, werkelijk 1,70 m: 11 cm te ver (343/322 = 1,066, dus 6,6 % fout). Met compensatie meet de sensor 1,70 m. Een fout naar "te ver" is gevaarlijk: de waarschuwing komt te laat. Daarom heeft een wagen een buitentemperatuursensor en gebruikt de parkeerhulp die waarde.'
   },
   {
     t: "Te dichtbij en te snel",
-    set: { ...P, ped: { x: 0.28, y: 0.25 }, view: "top", ultra: { preset: "pdc", set: "front" } },
+    set: { ...P2, ped: { x: 0.28, y: 0.25 }, view: "top", ultra: { preset: "pdc", set: "front" } },
     u: 'Na de zendpuls trilt het sensorelement nog even na. Zolang het natrilt, kan het geen echo horen: dat is de dode zone (hier 0,2 m). Bij hogere snelheid verstoren rijwind en rijgeluid de meting, en rijdt de wagen tussen twee metingen <span class="f">v / f</span> verder.',
     q: "Het kind staat vlak voor de bumper. Wat meet <i>voor links binnen</i>? Verplaats het kind naar \xB11,5 m, zet de rijsnelheid (tabblad <b>Omgeving</b>) op 4 m/s (14 km/h) en klik op <b>Rijden</b>. Wat zie je in de tabel, en hoe ver rijdt de wagen tussen twee metingen?",
     a: 'Voor links binnen toont "dode zone": het kind staat binnen 0,2 m en wordt niet gemeten, terwijl het het dichtste obstakel is. Bij 4 m/s zijn veel metingen "verstoord", en de wagen rijdt 4/15 = 27 cm tussen twee metingen. Ultrasoon is gemaakt voor stapvoets rijden (tot \xB110 km/h); daarboven nemen radar en camera het over.'
   },
   {
     t: "Vuil, ijs en regen",
-    set: { ...P, ped: { x: 1.4, y: 0.3 }, view: "top", ultra: { preset: "pdc", set: "front", dirt: 0.8 } },
+    set: { ...P2, ped: { x: 1.4, y: 0.3 }, view: "top", ultra: { preset: "pdc", set: "front", dirt: 0.8 } },
     u: 'Modder, sneeuw of ijs op de sensor dempt de zendpuls en de echo. Het bereik daalt met de wortel van de demping: <span class="f">bereik = bereik<sub>proper</sub> \xB7 \u221A(rest)</span>. Regendruppels en opspattend water kunnen een valse echo dichtbij geven.',
     q: "De sensoren zijn voor 80 % bedekt. Wordt het kind nog gezien? Lees het effectieve bereik voor een muur en voor een kind in <b>Meting</b>. Zet daarna het vuil op 0, de regen (tabblad <b>Omgeving</b>) op stortbui en klik op <b>Rijden</b>: wat valt op in de tabel?",
     a: `Het kind wordt niet meer gezien. Het bereik zakt van 2,5 naar 1,41 m voor een muur en naar \xB11,1 m voor een kind. In de stortbui verschijnen af en toe "valse echo's" op 0,3 tot 1,2 m: de parkeerhulp piept zonder obstakel. Daarom filtert de ECU: een obstakel telt pas als het in meerdere metingen na elkaar terugkomt.`
@@ -3943,7 +4202,7 @@ var ultra_default = {
 };
 
 // src/sensors/gnss/state.js
-var G = {
+var G2 = {
   preset: "rtk",
   mode: "rtk",
   mount: "roofM",
@@ -3957,7 +4216,7 @@ var G = {
   conv: 5,
   trail: true
 };
-var GBASE = JSON.parse(JSON.stringify(G));
+var GBASE = JSON.parse(JSON.stringify(G2));
 
 // src/sensors/gnss/presets.js
 var PRESETS4 = {
@@ -4057,8 +4316,8 @@ var D2R5 = Math.PI / 180;
 var FIX = ["geen fix", "GNSS", "SBAS", "RTK float", "RTK fix"];
 var st = { convT: 0, ex: null, ey: null, mx: 0, my: 0, est: null, lastYaw: 0, sinceFix: 0, distDR: 0, last: null, hist: [], rng: Math.random };
 function antenna() {
-  const P2 = mountPose(G), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
-  return { x: S.vx + P2.x * c - P2.y * s, y: S.vy + P2.x * s + P2.y * c, h: (EGO.z || 0) + G.mountH };
+  const P4 = mountPose(G2), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
+  return { x: S.vx + P4.x * c - P4.y * s, y: S.vy + P4.x * s + P4.y * c, h: (EGO.z || 0) + G2.mountH };
 }
 var toLatLon = (x, y) => ({ lat: REF.lat + y / 111320, lon: REF.lon + x / (111320 * Math.cos(REF.lat * D2R5)) });
 function segDist3(ox, oy, p) {
@@ -4075,7 +4334,7 @@ function skyView(a) {
     if (q.s === "box" && q.z0 + gz > a.h) roofs.push({ o, q: { ...q, z0: q.z0 + gz }, cx: q.cx + o.dx });
   }
   return SATS.map((sat) => {
-    if (sat.el < G.mask) return { sat, state: "mask" };
+    if (sat.el < G2.mask) return { sat, state: "mask" };
     const dx = Math.cos(sat.az * D2R5), dy = Math.sin(sat.az * D2R5), te = Math.tan(sat.el * D2R5);
     let by = null;
     for (const p of near) {
@@ -4117,13 +4376,13 @@ var gm = (e, sig2, tau, dt) => {
 function measure2(dt) {
   const a = antenna(), sky = skyView(a), vis = sky.filter((s) => s.state === "ok").length, blocked = sky.filter((s) => s.state === "blocked").length;
   st.convT = vis >= 6 ? st.convT + dt : 0;
-  const mp = G.multipath && blocked >= 2 && vis >= 4;
+  const mp = G2.multipath && blocked >= 2 && vis >= 4;
   let fix = 0, sig2 = 0;
   if (vis >= 4) {
-    if (G.mode === "rtk") {
-      fix = vis >= 6 && st.convT >= G.conv && !mp ? 4 : 3;
+    if (G2.mode === "rtk") {
+      fix = vis >= 6 && st.convT >= G2.conv && !mp ? 4 : 3;
       sig2 = fix === 4 ? 0.02 : 0.35;
-    } else if (G.mode === "sbas") {
+    } else if (G2.mode === "sbas") {
       fix = 2;
       sig2 = MODES.sbas.sigma;
     } else {
@@ -4132,7 +4391,7 @@ function measure2(dt) {
     }
   }
   const hdop = vis >= 4 ? Math.min(10, Math.max(0.7, 4.5 / Math.sqrt(vis - 2))) : null;
-  const tau = fix === 4 ? 0 : fix === 3 ? 10 : MODES[G.mode].tau;
+  const tau = fix === 4 ? 0 : fix === 3 ? 10 : MODES[G2.mode].tau;
   if (st.ex === null) {
     st.ex = sig2 * gauss(st.rng);
     st.ey = sig2 * gauss(st.rng);
@@ -4165,9 +4424,9 @@ function propagate(dt, m2) {
     e.src = FIX[m2.fix];
     st.sinceFix = 0;
     st.distDR = 0;
-  } else if (G.fusion) {
-    const ds = v * dt * (1 + G.odoErr / 100);
-    e.h += (yawRate + G.gyroBias * D2R5) * dt;
+  } else if (G2.fusion) {
+    const ds = v * dt * (1 + G2.odoErr / 100);
+    e.h += (yawRate + G2.gyroBias * D2R5) * dt;
     e.x += ds * Math.cos(e.h);
     e.y += ds * Math.sin(e.h);
     if (!(st.last && st.last.fix)) {
@@ -4180,19 +4439,19 @@ function propagate(dt, m2) {
     st.sinceFix += dt;
     st.distDR += v * dt;
   }
-  e.err = G.fusion || st.last && st.last.fix ? Math.hypot(e.x - a.x, e.y - a.y) : null;
+  e.err = G2.fusion || st.last && st.last.fix ? Math.hypot(e.x - a.x, e.y - a.y) : null;
   return e;
 }
 function record(m2) {
   const a = m2.a, e = st.est;
-  st.hist.push({ tx: a.x, ty: a.y, gx: m2.x, gy: m2.y, fix: m2.fix, ex: e ? e.x : null, ey: e ? e.y : null, valid: !!(G.fusion || m2.fix) });
+  st.hist.push({ tx: a.x, ty: a.y, gx: m2.x, gy: m2.y, fix: m2.fix, ex: e ? e.x : null, ey: e ? e.y : null, valid: !!(G2.fusion || m2.fix) });
   if (st.hist.length > 800) st.hist.shift();
 }
 function resetTrack(seed = 7) {
   st.rng = mulberry32(seed);
   st.hist.length = 0;
   st.est = null;
-  st.convT = G.conv;
+  st.convT = G2.conv;
   st.ex = st.ey = null;
   st.mx = st.my = 0;
   st.sinceFix = 0;
@@ -4285,7 +4544,7 @@ function updateGnssView() {
   trueL.geometry.attributes.position.needsUpdate = true;
   estL.geometry.setDrawRange(0, ne);
   estL.geometry.attributes.position.needsUpdate = true;
-  estL.visible = G.fusion;
+  estL.visible = G2.fusion;
   let n2 = 0;
   for (const p of H3) if (p.gx !== null) {
     M43.makeScale(dsz * 0.6, 1, dsz * 0.6);
@@ -4307,7 +4566,7 @@ function updateGnssView() {
     ring.position.set(m2.x, 0.02, -m2.y);
   }
   const e = st.est;
-  estM.visible = !!(e && G.fusion);
+  estM.visible = !!(e && G2.fusion);
   if (estM.visible) {
     estM.scale.set(dsz * 1.2, 1, dsz * 1.2);
     estM.position.set(e.x, 0.03, -e.y);
@@ -4316,7 +4575,7 @@ function updateGnssView() {
 }
 function drawSky(sky) {
   const r = (el) => 50 * (1 - el / 90);
-  let h = '<circle r="50" class="sk0"/><circle r="' + r(30) + '" class="sk1"/><circle r="' + r(60) + '" class="sk1"/><circle r="' + r(G.mask) + '" class="skm"/>';
+  let h = '<circle r="50" class="sk0"/><circle r="' + r(30) + '" class="sk1"/><circle r="' + r(60) + '" class="sk1"/><circle r="' + r(G2.mask) + '" class="skm"/>';
   for (const s of sky) {
     const rr = r(s.sat.el), x = -rr * Math.sin(s.sat.az * Math.PI / 180), y = -rr * Math.cos(s.sat.az * Math.PI / 180);
     h += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.5" class="sat ' + s.state + '"><title>' + s.sat.id + (s.by ? " \u2014 geblokkeerd door " + s.by : "") + "</title></circle>";
@@ -4345,13 +4604,13 @@ function metrics4(m2, e) {
   rows.push(["Bron van de positie", e ? e.src : "\u2014", e && e.src === "dead reckoning" ? "w" : ""]);
   if (e && e.err !== null && e.err !== void 0) rows.push(["Fout van de schatting", nl(e.err * 100, 0) + " cm", e.err > 1 ? "r" : e.err > 0.3 ? "w" : ""]);
   if (st.sinceFix > 0) rows.push(["Zonder fix sinds", nl(st.sinceFix, 1) + " s \xB7 " + nl(st.distDR, 0) + " m", "w"]);
-  if (G.mode === "rtk" && m2.fix === 3 && m2.vis >= 6 && !m2.mp) rows.push(["RTK convergeert", nl(Math.max(0, G.conv - st.convT), 1) + " s tot fix"]);
+  if (G2.mode === "rtk" && m2.fix === 3 && m2.vis >= 6 && !m2.mp) rows.push(["RTK convergeert", nl(Math.max(0, G2.conv - st.convT), 1) + " s tot fix"]);
   $("gnsTab").innerHTML = "<table>" + rows.map((r) => '<tr><td class="lbl">' + r[0] + '</td><td><b class="' + (r[2] || "") + '">' + r[1] + "</b></td></tr>").join("") + "</table>";
   $("gnsSat").innerHTML = "<table>" + m2.sky.filter((s) => s.state === "blocked").map((s) => '<tr><td class="lbl">' + s.sat.id + " (elevatie " + s.sat.el + "\xB0)</td><td>" + s.by + "</td></tr>").join("") + "</table>" || "";
   drawSky(m2.sky);
   $("hud-gnss").innerHTML = "gnss \xB7 " + FIX[m2.fix] + " \xB7 " + m2.vis + " sat." + (e && e.err != null ? " \xB7 fout " + nl(e.err * 100, 0) + " cm" : "") + (e && e.src === "dead reckoning" ? ' \xB7 <span class="w">dead reckoning</span>' : "");
-  $("gnsHead").innerHTML = "<b>GNSS</b>  " + FIX[m2.fix] + " \xB7 " + m2.vis + " satellieten \xB7 " + G.freq + " Hz";
-  $("gnsLeg").innerHTML = FIX.map((f, i) => '<span><i style="background:' + col(FIXCOL[i]) + ';border-radius:50%"></i>' + f + "</span>").join("") + (G.fusion ? '<span><i style="background:#ff9a1f"></i>schatting</span>' : "") + '<span><i style="background:#e8f1f5"></i>werkelijk</span>';
+  $("gnsHead").innerHTML = "<b>GNSS</b>  " + FIX[m2.fix] + " \xB7 " + m2.vis + " satellieten \xB7 " + G2.freq + " Hz";
+  $("gnsLeg").innerHTML = FIX.map((f, i) => '<span><i style="background:' + col(FIXCOL[i]) + ';border-radius:50%"></i>' + f + "</span>").join("") + (G2.fusion ? '<span><i style="background:#ff9a1f"></i>schatting</span>' : "") + '<span><i style="background:#e8f1f5"></i>werkelijk</span>';
 }
 
 // src/sensors/gnss/can.js
@@ -4359,7 +4618,7 @@ function makeCan3() {
   return {
     hz: 10,
     label: "GNSS",
-    rate: () => G.freq,
+    rate: () => G2.freq,
     frames: [
       { id: 320, name: "GNSS_POS", desc: "Positie in graden (WGS84), int32 \xD7 1e-7\xB0", sig: [
         { n: "lat", label: "Breedtegraad", b: 0, len: 4, s: 1e-7, signed: true, u: "\xB0" },
@@ -4384,7 +4643,7 @@ function makeCan3() {
       return {
         GNSS_POS: { lat: ll ? ll.lat : null, lon: ll ? ll.lon : null },
         GNSS_STATUS: { fix: m2 ? m2.fix : 0, sats: m2 ? m2.vis : 0, hdop: m2 && m2.hdop ? m2.hdop : null, snelheid: fixed ? v : null, koers: fixed && v > 0.5 ? EGO.yaw * 180 / Math.PI : null },
-        POS_LOKAAL: { x: e && e.err != null ? e.x : null, y: e && e.err != null ? e.y : null, bron: fixed ? 0 : G.fusion ? 1 : 2, zonderFix: st.sinceFix }
+        POS_LOKAAL: { x: e && e.err != null ? e.x : null, y: e && e.err != null ? e.y : null, bron: fixed ? 0 : G2.fusion ? 1 : 2, zonderFix: st.sinceFix }
       };
     }
   };
@@ -4397,19 +4656,19 @@ var m = null;
 var gnss_default = {
   id: "gnss",
   label: "GNSS",
-  state: G,
+  state: G2,
   params: controls_default4,
   presets: PRESETS4,
   experiments: experiments_default4,
   views: [{ id: "gnss", label: "GNSS", stage: gnsStage, renderer: gnsR, camera: gnsCam }],
   onChange(k) {
-    if (k === "preset" && G.preset !== "custom") Object.assign(G, PRESETS4[G.preset]);
-    else if (SENSORKEYS4.includes(k)) G.preset = "custom";
-    if (["mount", "mountH"].includes(k)) fixMountH(G);
+    if (k === "preset" && G2.preset !== "custom") Object.assign(G2, PRESETS4[G2.preset]);
+    else if (SENSORKEYS4.includes(k)) G2.preset = "custom";
+    if (["mount", "mountH"].includes(k)) fixMountH(G2);
     if (["preset", "mode", "mount"].includes(k)) resetTrack();
   },
   disabled(k) {
-    return (k === "odoErr" || k === "gyroBias") && !G.fusion;
+    return (k === "odoErr" || k === "gyroBias") && !G2.fusion;
   },
   reset(o) {
     const ns = JSON.parse(JSON.stringify(GBASE));
@@ -4417,13 +4676,13 @@ var gnss_default = {
     Object.assign(ns, PRESETS4[pr]);
     ns.preset = pr;
     Object.assign(ns, o);
-    Object.assign(G, ns);
+    Object.assign(G2, ns);
     resetTrack();
     acc3 = 1e9;
   },
   eye() {
-    const P2 = mountPose(G);
-    return { x: P2.x, y: P2.y, yaw: P2.yaw, h: G.mountH + 0.3 };
+    const P4 = mountPose(G2);
+    return { x: P4.x, y: P4.y, yaw: P4.yaw, h: G2.mountH + 0.3 };
   },
   init() {
     initMeas4();
@@ -4437,14 +4696,14 @@ var gnss_default = {
   step(dt, now, force) {
     acc3 += dt;
     let meas = null;
-    if (force || acc3 >= 1 / G.freq) {
+    if (force || acc3 >= 1 / G2.freq) {
       meas = measure2(Math.min(acc3, 1));
       acc3 = 0;
     }
     const e = propagate(dt, meas);
     if (meas) {
       m = meas;
-      if (G.trail) record(meas);
+      if (G2.trail) record(meas);
     }
     if (force || now - lastMetrics4 > 250) {
       metrics4(m, e);
@@ -4602,7 +4861,7 @@ function stepImu(dt) {
   st2.lastVy = vyW;
   st2.lastYaw = yaw;
   st2.lastW = w;
-  const P2 = mountPose(I), c = Math.cos(yaw), s = Math.sin(yaw), rx = P2.x * c - P2.y * s, ry = P2.x * s + P2.y * c;
+  const P4 = mountPose(I), c = Math.cos(yaw), s = Math.sin(yaw), rx = P4.x * c - P4.y * s, ry = P4.x * s + P4.y * c;
   const awx = st2.ax + -st2.al * ry - st2.w * st2.w * rx, awy = st2.ay + st2.al * rx - st2.w * st2.w * ry;
   const tax = awx * c + awy * s, tay = -awx * s + awy * c;
   st2.hTrue = yaw;
@@ -4705,13 +4964,13 @@ function drawImu() {
     ctx.fillText("\u2212" + m2, 4, y1);
     const last3 = hs[hs.length - 1];
     if (last3) ctx.fillText(nl(last3[p.k], 2), W2 - 70, y0 + 12);
-    for (const [key, col2, lw] of [[p.t, "#56636b", 2], [p.k, p.col, 1.2]]) {
-      if (!key) continue;
+    for (const [key2, col2, lw] of [[p.t, "#56636b", 2], [p.k, p.col, 1.2]]) {
+      if (!key2) continue;
       ctx.strokeStyle = col2;
       ctx.lineWidth = lw;
       ctx.beginPath();
       hs.forEach((h, j) => {
-        const x = X(h.t), y = Y(Math.max(-m2, Math.min(m2, h[key])));
+        const x = X(h.t), y = Y(Math.max(-m2, Math.min(m2, h[key2])));
         j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       });
       ctx.stroke();
@@ -4801,8 +5060,8 @@ var imu_default = {
     resetImu();
   },
   eye() {
-    const P2 = mountPose(I);
-    return { x: P2.x, y: P2.y, yaw: P2.yaw, h: 1.2 };
+    const P4 = mountPose(I);
+    return { x: P4.x, y: P4.y, yaw: P4.yaw, h: 1.2 };
   },
   init() {
     initMeas5();
@@ -4940,8 +5199,8 @@ var D2R7 = Math.PI / 180;
 var LIGHT = { dag: { label: "Dag", q: 1, obj: 1, range: 400 }, nacht: { label: "Nacht (koplampen)", q: 0.7, obj: 0.45, range: 60 }, tegenlicht: { label: "Tegenlicht (laagstaande zon)", q: 0.35, obj: 0.5, range: 400 } };
 var visibility = () => S.fog > 0 ? Math.min(400, 3 / (S.fog * 0.045)) : 400;
 function camPose() {
-  const P2 = mountPose(K), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw), pt = EGO.pitch || 0;
-  return { x: S.vx + P2.x * c - P2.y * s, y: S.vy + P2.x * s + P2.y * c, h: (EGO.z || 0) + P2.x * Math.tan(pt) + K.mountH, yaw: EGO.yaw + P2.yaw, pitch: pt * Math.cos(P2.yaw) };
+  const P4 = mountPose(K), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw), pt = EGO.pitch || 0;
+  return { x: S.vx + P4.x * c - P4.y * s, y: S.vy + P4.x * s + P4.y * c, h: (EGO.z || 0) + P4.x * Math.tan(pt) + K.mountH, yaw: EGO.yaw + P4.yaw, pitch: pt * Math.cos(P4.yaw) };
 }
 var linesFor = null;
 var LINES = [];
@@ -4962,7 +5221,15 @@ function laneLines() {
   return LINES;
 }
 function lensF() {
-  return (1 - 0.8 * K.dirt) * (1 - 0.4 * S.rain);
+  return (1 - 0.8 * K.dirt) * (1 - 0.5 * S.rain);
+}
+function lineContrast() {
+  const wet = Math.max(S.wet ? 1 : 0, S.rain);
+  return (1 - (K.light === "nacht" ? 0.7 : 0.45) * wet) * (1 - 0.4 * S.fog);
+}
+function sightRange() {
+  const L5 = LIGHT[EXP.inside && K.light === "tegenlicht" ? "dag" : K.light];
+  return Math.min(60 * L5.obj * lensF() * expF(), visibility() * 0.9);
 }
 var EXP = { scene: 1, exp: 1, b: 1, inside: false };
 function roofAbove(x, y, h) {
@@ -5004,8 +5271,15 @@ function segHit(ox, oy, dx, dy, len, p) {
 function detect2(rng) {
   const cp = camPose(), L5 = LIGHT[EXP.inside && K.light === "tegenlicht" ? "dag" : K.light], V4 = visibility(), lf = lensF() * expF(), out = { cp, V: V4, lines: {}, objs: [], ldw: 0, exp: EXP.b, inside: EXP.inside };
   const fwd = Math.abs(((cp.yaw - EGO.yaw) / D2R7 + 540) % 360 - 180) < 60;
+  const tf = trackFrame(cp.x, cp.y);
   if (K.lanes && fwd) {
-    const ls = laneLines(), left = ls.find((l) => l.y > cp.y), right = [...ls].reverse().find((l) => l.y < cp.y);
+    const ls = laneLines();
+    let left = ls.find((l) => l.y > cp.y), right = [...ls].reverse().find((l) => l.y < cp.y);
+    if (tf) {
+      const h = W.laneWidth / 2;
+      left = { y: cp.y + h - tf.d, dashed: false };
+      right = { y: cp.y - h - tf.d, dashed: false };
+    }
     let tr = 400;
     if (W.profile) for (let d = 5; d < 120; d += 2.5) {
       const x = cp.x + d * Math.cos(cp.yaw);
@@ -5014,7 +5288,7 @@ function detect2(rng) {
         break;
       }
     }
-    const contrast = S.wet ? K.light === "nacht" ? 0.3 : 0.55 : 1, reach = Math.min(V4, L5.range, tr);
+    const contrast = lineContrast(), reach = Math.min(V4, L5.range, tr);
     for (const [side, l] of [["links", left], ["rechts", right]]) {
       if (!l) {
         out.lines[side] = null;
@@ -5028,7 +5302,12 @@ function detect2(rng) {
       const l = out.lines[side];
       if (l && l.ok && Math.abs(l.trueOff) < 1) out.ldw = side === "links" ? 1 : 2;
     }
-    out.heading = -EGO.yaw / D2R7 + gauss(rng) * 0.1;
+    const dh = tf ? Math.atan2(Math.sin(EGO.yaw - tf.h), Math.cos(EGO.yaw - tf.h)) : EGO.yaw;
+    out.heading = -dh / D2R7 + gauss(rng) * 0.1;
+    if (tf) {
+      out.curv = tf.k;
+      out.curve = curveSpeed(tf.n, Math.min(120, reach));
+    }
   }
   if (K.objects) {
     const ch = Math.cos(cp.yaw), sh = Math.sin(cp.yaw), half = K.hfov / 2 * D2R7;
@@ -5132,7 +5411,7 @@ function renderCam(res4) {
   R2.render(scene, camCam);
   hide.forEach((o, i) => o.visible = was[i]);
   const tl = EXP.inside && K.light === "tegenlicht" ? "dag" : K.light, base = tl === "nacht" ? 0.32 : tl === "tegenlicht" ? 1.25 : 1, br = Math.max(0.12, Math.min(3, base * EXP.b));
-  R2.domElement.style.filter = "brightness(" + br.toFixed(2) + ")" + (tl === "nacht" ? " contrast(1.2)" : tl === "tegenlicht" ? " contrast(0.6)" : "") + (EXP.b > 1.3 ? " contrast(0.7) saturate(0.6)" : "") + (K.dirt > 0 ? " blur(" + (K.dirt * 4).toFixed(1) + "px)" : "");
+  R2.domElement.style.filter = "brightness(" + br.toFixed(2) + ")" + (tl === "nacht" ? " contrast(1.2)" : tl === "tegenlicht" ? " contrast(0.6)" : "") + (EXP.b > 1.3 ? " contrast(0.7) saturate(0.6)" : "") + (K.dirt > 0 || S.rain > 0 ? " blur(" + (K.dirt * 4 + S.rain * 2.5).toFixed(1) + "px)" : "") + (S.rain > 0 ? " contrast(" + (1 - 0.5 * S.rain).toFixed(2) + ")" : "");
   const g = $("camGlare");
   g.style.opacity = tl === "tegenlicht" ? "0.85" : tl === "nacht" && !EXP.inside ? "0.6" : "0";
   g.className = tl;
@@ -5302,8 +5581,8 @@ var cam_default = {
     resetExposure();
   },
   eye() {
-    const P2 = mountPose(K);
-    return { x: P2.x, y: P2.y, yaw: P2.yaw, h: K.mountH };
+    const P4 = mountPose(K);
+    return { x: P4.x, y: P4.y, yaw: P4.yaw, h: K.mountH };
   },
   init() {
     initMeas6();
@@ -5332,10 +5611,13 @@ var cam_default = {
   },
   can: makeCan5(() => res3),
   // autonome modus: herkende objecten met de GESCHATTE afstand (monocamera)
+  sight() {
+    return sightRange();
+  },
   obstacles(inPath) {
     if (!res3) return [];
-    const P2 = mountPose(K), c = Math.cos(P2.yaw), s = Math.sin(P2.yaw);
-    return res3.objs.filter((o) => o.cls !== "verkeersbord").map((o) => ({ x: P2.x + o.est * c - o.lat * s, y: P2.y + o.est * s + o.lat * c, name: o.o.name + " (camera)" })).filter((o) => inPath(o.x, o.y));
+    const P4 = mountPose(K), c = Math.cos(P4.yaw), s = Math.sin(P4.yaw);
+    return res3.objs.filter((o) => o.cls !== "verkeersbord").map((o) => ({ x: P4.x + o.est * c - o.lat * s, y: P4.y + o.est * s + o.lat * c, name: o.o.name + " (camera)" })).filter((o) => inPath(o.x, o.y));
   },
   stats: () => res3,
   bench() {
@@ -5482,6 +5764,14 @@ var CONFIGS = {
 var HALF = 1.15;
 function inPathFn() {
   const k = Math.tan(EGO.steer || 0) / WB;
+  if (W.track) {
+    const c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw), f0 = trackFrame(S.vx, S.vy);
+    return (x, y) => {
+      if (!(x > 0.05 && x < 150 && Math.abs(y) < 60)) return false;
+      const f = trackFrame(S.vx + x * c - y * s, S.vy + x * s + y * c);
+      return Math.abs(f.d - f0.d) < HALF && Math.abs(f.s - f0.s - x) < 30;
+    };
+  }
   return (x, y) => x > 0.05 && x < 150 && Math.abs(y - k * x * x / 2) < HALF;
 }
 function autonomy(dt) {
@@ -5505,9 +5795,24 @@ function autonomy(dt) {
   A.dPrev = ob ? ob.x : null;
   const tracked = vr !== null || A.age > 0.3;
   if (vr === null) vr = ob ? A.vrEst : null;
-  let acc5 = Math.max(-2.5, Math.min(1.5, 0.6 * (S.speed - v)));
-  A.state = "vrij";
-  A.why = "vrije weg";
+  A.sight = null;
+  A.sightSrc = "";
+  for (const s of SENSORS) if (s.sight && S.ause[s.id]) {
+    const r2 = s.sight();
+    if (A.sight === null || r2 > A.sight) {
+      A.sight = r2;
+      A.sightSrc = s.label;
+    }
+  }
+  A.vmax = A.sight === null ? S.speed : 7 * (-0.5 + Math.sqrt(0.25 + 2 * A.sight / 7));
+  const vsee = Math.min(S.speed, A.vmax);
+  const cr = S.ause.cam ? SENSORS.find((q) => q.id === "cam") : null, cs = cr ? cr.stats() : null;
+  let vcur = Infinity;
+  if (cs && cs.curve) vcur = cs.curve.v;
+  const vset = Math.min(vsee, vcur);
+  let acc5 = Math.max(vcur < vsee ? -3 : -2.5, Math.min(1.5, 0.6 * (vset - v)));
+  A.state = vcur < vsee && vcur < S.speed ? "bocht" : vsee < S.speed - 0.3 ? "op zicht" : "vrij";
+  A.why = A.state === "bocht" ? "bocht R " + cs.curve.R.toFixed(0) + " m \u2192 max " + Math.round(vcur * 3.6) + " km/h" : A.state === "op zicht" ? "zicht " + A.sight.toFixed(0) + " m (" + A.sightSrc + ") \u2192 max " + Math.round(vsee * 3.6) + " km/h" : "vrije weg";
   A.ttc = null;
   if (ob) {
     const d = ob.x, clos = Math.max(0.01, -vr), ttc = vr < -0.3 ? d / clos : null, gap = 3 + 1.8 * v, stopD = v * v / (2 * 7) + 2.5;
@@ -5533,24 +5838,44 @@ function autonomy(dt) {
   if (r && r.lines) {
     const L5 = r.lines.links, R3 = r.lines.rechts;
     let ctr = null;
-    if (L5 && L5.ok && R3 && R3.ok && L5.off - R3.off < 4.5) ctr = (L5.off + R3.off) / 2;
+    if (L5 && L5.ok && R3 && R3.ok && L5.off - R3.off < (W.laneWidth || 3.5) + 1) ctr = (L5.off + R3.off) / 2;
     else if (L5 && L5.ok && (!R3 || !R3.ok || L5.off < -R3.off)) ctr = L5.off - 1.75;
     else if (R3 && R3.ok) ctr = R3.off + 1.75;
-    if (ctr !== null && Math.abs(EGO.target - S.vy) < 1.2) {
+    if (ctr !== null && (W.track || Math.abs(EGO.target - S.vy) < 1.2)) {
       ey = -ctr;
       if (r.heading !== void 0) eh = -r.heading * Math.PI / 180;
       A.lat = "camera (rijstrooklijnen)";
     }
   }
   const g = SENSORS.find((q) => q.id === "gnss"), gs = g && S.ause.gnss ? g.stats() : null;
+  let kff = r && r.curv !== void 0 && ey !== null ? r.curv : 0;
   if (ey === null && gs && gs.est && gs.est.err != null) {
-    ey = gs.est.y - EGO.target;
-    eh = gs.est.h;
+    const tf = trackFrame(gs.est.x, gs.est.y);
+    if (tf) {
+      ey = tf.d - EGO.target;
+      eh = Math.atan2(Math.sin(gs.est.h - tf.h), Math.cos(gs.est.h - tf.h));
+      kff = tf.k;
+    } else {
+      ey = gs.est.y - EGO.target;
+      eh = gs.est.h;
+    }
     A.lat = "GNSS (" + gs.est.src + ")";
+  }
+  A.takeover = false;
+  if (ey === null && EGO.mode === "auto" && r && r.lines && (r.lines.links || r.lines.rechts)) {
+    A.takeover = true;
+    if (A.state !== "NOODREM") {
+      acc5 = Math.min(acc5, v > 0.1 ? -2 : 0);
+      A.state = "OVERNEMEN";
+      A.why = "camera ziet de rijstrooklijnen niet: bestuurder moet overnemen";
+    }
+    A.cmd = { acc: acc5, steer: 0 };
+    A.lat = "geen: camera vindt de lijnen niet";
+    return A.cmd;
   }
   if (ey !== null && v > 0.5) {
     const Ld = Math.max(7, 1.1 * v), alpha = Math.atan2(-ey, Ld) - eh;
-    steer = Math.atan(2 * WB * Math.sin(alpha) / Ld);
+    steer = Math.atan(2 * WB * Math.sin(alpha) / Ld) + Math.atan(WB * kff);
   }
   A.cmd = { acc: acc5, steer };
   return A.cmd;
@@ -5568,7 +5893,7 @@ function resetAutonomy() {
 var CTRL = { env: [] };
 CTRL.env = [
   { g: "Wereld", items: [
-    { k: "world", t: "sel", label: "Omgeving", opts: [["street", "Straat"], ["highway", "Snelweg"], ["farm", "Erf en akker"], ["parking", "Parkeerterrein"], ["city", "Stad"], ["tunnel", "Tunnel"], ["hill", "Heuvel (8 %)"]] },
+    { k: "world", t: "sel", label: "Omgeving", opts: [["street", "Straat"], ["highway", "Snelweg"], ["farm", "Erf en akker"], ["parking", "Parkeerterrein"], ["city", "Stad"], ["tunnel", "Tunnel"], ["hill", "Heuvel (8 %)"], ["track", "Racecircuit"]] },
     { k: "speed", label: "Rijsnelheid (cruise / autonoom)", min: 1, max: 40, step: 1, fmt: (v) => v + " m/s (" + Math.round(v * 3.6) + " km/h)" }
   ] },
   { g: "Autonoom rijden", note: "Rijmodus <b>Autonoom</b> (knoppen onderaan): de wagen rijdt en remt op basis van de sensoren die hier meetellen. De noodrem werkt ook in de manuele modus.", items: [
@@ -5611,10 +5936,10 @@ function fmtV(it, v) {
   if (it.fmt) return it.fmt(v);
   return (v > 0 && (it.sk || it.k).startsWith("err.") ? "+" : "") + nl(v, it.d ?? 2) + (it.u || "");
 }
-function makeSection(G2, parent) {
+function makeSection(G3, parent) {
   const sec = document.createElement("section");
-  sec.innerHTML = "<h2>" + G2.g + "</h2>" + (G2.note ? '<p class="hint">' + G2.note + "</p>" : "");
-  for (const it of G2.items) {
+  sec.innerHTML = "<h2>" + G3.g + "</h2>" + (G3.note ? '<p class="hint">' + G3.note + "</p>" : "");
+  for (const it of G3.items) {
     let el;
     if (it.t === "chk") {
       el = document.createElement("label");
@@ -5670,12 +5995,12 @@ function buildControls() {
     const wrap2 = document.createElement("div");
     wrap2.dataset.sensor = s.id;
     ps.appendChild(wrap2);
-    for (const G2 of s.params) makeSection({ ...G2, items: G2.items.map((it) => ({ ...it, k: s.id + "." + it.k, sk: it.k })) }, wrap2);
+    for (const G3 of s.params) makeSection({ ...G3, items: G3.items.map((it) => ({ ...it, k: s.id + "." + it.k, sk: it.k })) }, wrap2);
   }
   showSensorTab(SENSORS[0].id);
   const pe = $("pane-env");
   pe.innerHTML = "";
-  for (const G2 of CTRL.env) makeSection(G2, pe);
+  for (const G3 of CTRL.env) makeSection(G3, pe);
 }
 function syncControls() {
   for (const k in ctrlEls) {
@@ -5753,7 +6078,10 @@ function applyConfigPresets() {
   F.dirty = true;
 }
 function setMode(m2) {
+  if (m2 === "cruise" && W.track && !F.worldDirty) m2 = "manual";
+  const was = EGO.mode;
   EGO.mode = m2;
+  if (W.endDrive && was === "cruise" !== (m2 === "cruise")) F.worldDirty = true;
   document.querySelectorAll("#dmode button").forEach((b) => b.classList.toggle("on", b.dataset.m === m2));
   $("pad").hidden = m2 !== "manual";
   $("laneL").hidden = $("laneR").hidden = m2 === "manual";
@@ -5862,6 +6190,134 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   markExp(null);
 });
 
+// src/core/traffic.js
+var EW = 0.92;
+var CRASH = { name: "", t: 0 };
+function egoBox(m2 = 0) {
+  const c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw), h = CARL / 2;
+  return { cx: S.vx - h * c, cy: S.vy - h * s, hl: h + m2, hw: EW + m2, c, s };
+}
+function partShape(o, p) {
+  const dx = o.dx || 0, dy = o.dy || 0;
+  if (p.s === "box") return { cx: p.cx + dx, cy: p.cy + dy, hl: p.lx / 2, hw: p.ly / 2, c: Math.cos(p.yaw || 0), s: Math.sin(p.yaw || 0) };
+  if (p.s === "cyl") return { r: p.r, cx: p.cx + dx, cy: p.cy + dy };
+  const ex = p.x2 - p.x1, ey = p.y2 - p.y1, L5 = Math.hypot(ex, ey) || 1e-6;
+  return { cx: (p.x1 + p.x2) / 2 + dx, cy: (p.y1 + p.y2) / 2 + dy, hl: L5 / 2, hw: (p.t || 0.2) / 2, c: ex / L5, s: ey / L5 };
+}
+function obbHit(a, b) {
+  for (const [ax, ay] of [[a.c, a.s], [-a.s, a.c], [b.c, b.s], [-b.s, b.c]]) {
+    const ra = a.hl * Math.abs(a.c * ax + a.s * ay) + a.hw * Math.abs(-a.s * ax + a.c * ay), rb = b.hl * Math.abs(b.c * ax + b.s * ay) + b.hw * Math.abs(-b.s * ax + b.c * ay);
+    if (Math.abs((b.cx - a.cx) * ax + (b.cy - a.cy) * ay) > ra + rb) return false;
+  }
+  return true;
+}
+function circHit(a, q) {
+  const px = q.cx - a.cx, py = q.cy - a.cy, u = px * a.c + py * a.s, v = -px * a.s + py * a.c;
+  const du = Math.max(0, Math.abs(u) - a.hl), dv = Math.max(0, Math.abs(v) - a.hw);
+  return du * du + dv * dv < q.r * q.r;
+}
+function hits2(o, e) {
+  if (o.ground) return false;
+  for (const p of o.parts) {
+    const g = groundH(p.s === "wall" ? (p.x1 + p.x2) / 2 + (o.dx || 0) : p.cx + (o.dx || 0)) - groundH(S.vx);
+    if (p.z1 + g < 0.3 || p.z0 + g > 1.3) continue;
+    const q = partShape(o, p);
+    if (q.r !== void 0 ? circHit(e, q) : obbHit(e, q)) return o.name;
+  }
+  return false;
+}
+function egoHits(e = egoBox()) {
+  for (const o of W.objs) {
+    const n2 = hits2(o, e);
+    if (n2) return n2;
+  }
+  return false;
+}
+function bounds(o) {
+  if (o.bb) return o.bb;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of o.parts) {
+    let pts;
+    if (p.s === "box") {
+      const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0);
+      pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c]);
+    } else if (p.s === "cyl") pts = [[p.cx - p.r, p.cy - p.r], [p.cx + p.r, p.cy + p.r]];
+    else pts = [[p.x1, p.y1], [p.x2, p.y2]];
+    for (const [x, y] of pts) {
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+  }
+  return o.bb = { x0, x1, y0, y1 };
+}
+function stepTraffic(dt) {
+  const e = egoBox(), eyy = [e.cy - 1.2, e.cy + 1.2], ex0 = S.vx - CARL * Math.abs(e.c) - 0.2, ex1 = S.vx + 0.2, ve = EGO.v * e.c;
+  for (const o of W.objs) {
+    if (o.v0) {
+      const b = bounds(o), dy = o.dy || 0;
+      const lane = b.y1 + dy > eyy[0] && b.y0 + dy < eyy[1];
+      let vt = o.v0;
+      if (o.dyT === void 0) o.dyT = dy;
+      const changing = Math.abs(o.dyT - dy) > 0.01;
+      if (lane && o.v0 > 0) {
+        const gap = ex0 - (b.x1 + o.dx);
+        if (gap > -1.5) {
+          const clos = o.v - Math.max(0, ve), need = clos > 0 ? clos * clos / (2 * Math.max(0.5, gap - 3)) : 0, cur = (b.y0 + b.y1) / 2 + dy;
+          if (!changing && need > 3.5 && W.lanes) {
+            const free = W.lanes.filter((L5) => Math.abs(L5 - e.cy) >= 3 && Math.abs(L5 - cur) < 4.2).sort((p, q) => q - p);
+            if (free.length) o.dyT = dy + free[0] - cur;
+          }
+          const want = Math.max(0, ve) + 0.5 * (gap - (3 + 1.5 * Math.max(0, ve)));
+          if (!(Math.abs(o.dyT - dy) > 0.01) || gap < 2) vt = Math.max(0, Math.min(o.v0, want));
+        }
+      } else if (lane && o.v0 < 0) {
+        const gap = b.x0 + o.dx - ex1;
+        if (gap > -1.5) vt = -Math.max(0, Math.min(-o.v0, 0.6 * (gap - 5)));
+      }
+      const dv = vt - o.v;
+      o.v += Math.max(-9 * dt, Math.min(3 * dt, dv));
+      if (Math.abs(o.v) < 1e-3 && Math.abs(vt) < 1e-3) o.v = 0;
+      const ddy = o.dyT - dy;
+      if (Math.abs(ddy) > 0.01 && dt > 0) {
+        const st3 = Math.sign(ddy) * Math.min(Math.abs(ddy), 2 * dt);
+        o.dy = dy + st3;
+        o.vyNow = st3 / dt;
+      } else o.vyNow = 0;
+    }
+    if (o.walk) {
+      const m2 = egoBox(0.6), before = hits2(o, m2), wt0 = o.wt;
+      o.wt += dt;
+      walkPos(o);
+      if (!before && hits2(o, m2)) {
+        o.wt = wt0;
+        walkPos(o);
+        o.vyNow = 0;
+      }
+    }
+  }
+}
+function egoCollide(prev, dt) {
+  CRASH.t = Math.max(0, CRASH.t - dt);
+  const n2 = egoHits();
+  if (!n2) return;
+  const now = { vx: S.vx, vy: S.vy, yaw: EGO.yaw };
+  S.vx = prev.vx;
+  S.vy = prev.vy;
+  EGO.yaw = prev.yaw;
+  if (egoHits()) {
+    S.vx = now.vx;
+    S.vy = now.vy;
+    EGO.yaw = now.yaw;
+    return;
+  }
+  CRASH.name = n2;
+  CRASH.t = 3;
+  EGO.v = 0;
+  EGO.acc = 0;
+}
+
 // src/core/autoexps.js
 var autoexps_default = [
   {
@@ -5898,6 +6354,20 @@ var autoexps_default = [
     u: 'Achter de top van de heuvel staat een auto stil op de rijstrook. Geen enkele sensor kijkt door de heuvel heen: lidar, radar en camera zien de auto pas als de wagen bijna boven is. De remafstand bij 7 m/s\xB2 is <span class="f">v\xB2 / 14</span>.',
     q: "De wagen rijdt 80 km/h (22 m/s). Op welke afstand ziet hij de stilstaande auto (dashboard)? Bereken de remafstand. Zet de rijsnelheid daarna op 30 m/s (108 km/h), klik op \u27F2 en kies opnieuw <b>Autonoom</b>: staat de wagen nog op tijd stil?",
     a: "Bij 80 km/h ziet de lidar de auto op \xB141 m; de remafstand is 22\xB2/14 = 35 m (plus reactie): de wagen stopt net op tijd, enkele meter ervoor. Bij 108 km/h is de remafstand 30\xB2/14 = 64 m, meer dan de afstand waarop de auto zichtbaar wordt: zelfs een perfecte noodrem komt te laat. Daarom geldt er een lagere snelheid op een weg met een heuveltop zonder zicht."
+  },
+  {
+    t: "Tesla in regen en mist",
+    set: { world: "highway", speed: 30, drive: true, rain: 1, fog: 1, mode: "auto", acfg: "tesla", view: "chase", layout: ["world", "cam"], cam: { preset: "front" } },
+    u: "Een camera heeft contrast nodig. Regen maakt de weg nat (de lijnen spiegelen weg) en legt druppels op de voorruit; mist maakt alles grijzer. Een autonome wagen moet ook weten wanneer hij het <b>niet</b> meer kan: dan vraagt hij de bestuurder om over te nemen. Hij rijdt bovendien nooit sneller dan hij kan stoppen binnen de afstand die zijn sensoren nog zien (rijden op zicht).",
+    q: "De Tesla-stijl wagen (enkel camera) rijdt 108 km/h in een stortbui met dichte mist. Wat meldt het dashboard en wat doet de wagen? Kies daarna de configuratie <b>Waymo</b>, klik op \u27F2 en kies opnieuw <b>Autonoom</b>. Welke sensor bepaalt nu hoe snel hij mag, en wat houdt de wagen op de rijstrook?",
+    a: 'Tesla: de camera vindt de rijstrooklijnen niet meer. Het dashboard toont OVERNEMEN en de wagen remt zacht af (2 m/s\xB2): zonder lijnen weet hij niet waar de rijstrook is. Waymo: de rijstrook komt van RTK-GNSS, en de radar ziet nog \xB136 m ver (lidar en camera veel minder in de mist), dus de wagen rijdt "op zicht" \xB170 km/h. Verderop meldt de radar de verloren band en de wagen stopt; de Tesla zou erover rijden.'
+  },
+  {
+    t: "Racecircuit: hoe snel door de bocht?",
+    set: { world: "track", mode: "auto", acfg: "waymo", view: "chase", lidar: { preset: "vlp16" } },
+    u: 'In een bocht met straal R heeft de wagen een dwarsversnelling <span class="f">a = v\xB2 / R</span> nodig. De autonome modus laat maximaal 4 m/s\xB2 toe (comfortabel; een racewagen haalt meer dan 15 m/s\xB2). De camera ziet de bocht aankomen en de wagen remt op tijd af. Het circuit heeft bochten van R 50 m, een chicane van R 40 m, een S-bocht van R 25 m, een bocht van R 20 m en een haarspeld (180\xB0) van R 25 m.',
+    q: 'Bereken de maximale snelheid in de bochten van R 50 m, R 25 m en R 20 m bij 4 m/s\xB2. Controleer met het dashboard (regel "bocht"). Neem daarna zelf het stuur (<b>Manueel</b>, pijltjestoetsen of WASD): hoe snel kan je de haarspeld nemen? Wat gebeurt er als je de vangrail raakt?',
+    a: "v = \u221A(a\xB7R): R 50 m \u2192 \u221A200 = 14,1 m/s = 51 km/h; R 25 m \u2192 10 m/s = 36 km/h; R 20 m \u2192 8,9 m/s = 32 km/h. Het dashboard toont dezelfde waarden en de wagen remt al v\xF3\xF3r de bocht af. In manueel bepaal je het zelf; het fietsmodel kent geen slippen, maar wie de vangrail of de pitmuur raakt, staat stil (BOTSING) en moet achteruit wegrijden."
   }
 ];
 
@@ -5914,6 +6384,8 @@ function applyState(over) {
   }
   if (over.acfg && CONFIGS[over.acfg].use) ns.ause = { ...CONFIGS[over.acfg].use };
   for (const k in ns) S[k] = k === "ped" || k === "dog" || k === "ause" ? JSON.parse(JSON.stringify(ns[k])) : ns[k];
+  F.worldDirty = true;
+  CRASH.t = 0;
   if (EGO.mode !== "cruise") setMode("cruise");
   resetDrive();
   for (const s of SENSORS) s.reset(over[s.id] || {});
@@ -6227,13 +6699,15 @@ function dash() {
   el.hidden = false;
   const v = egoSpeed(), pc = (f) => Math.round(100 * Math.min(1, Math.max(0, f || 0))) + " %";
   let h = '<div class="spd">' + Math.round(v * 3.6) + " km/h" + (v < -0.05 ? " (achteruit)" : "") + "</div>gas " + pc(EGO.gas) + " \xB7 rem " + pc(EGO.brake) + "<br>stuur " + (EGO.steer * 180 / Math.PI).toFixed(0) + "\xB0 \xB7 " + (EGO.acc || 0).toFixed(1) + " m/s\xB2";
+  if (CRASH.t > 0) h += '<br><span class="ns">BOTSING</span> met ' + CRASH.name;
   if (A.state !== "uit") {
-    h += "<br>" + (A.state === "NOODREM" ? '<span class="ns">NOODREM</span>' : "<b>" + A.state + "</b>") + (A.obst ? "<br>" + A.why + (A.ttc ? " \xB7 TTC " + A.ttc.toFixed(1) + " s" : "") : "");
+    const red = A.state === "NOODREM" || A.state === "OVERNEMEN";
+    h += "<br>" + (red ? '<span class="ns">' + A.state + "</span>" : "<b>" + A.state + "</b>") + (A.obst || A.state === "op zicht" || A.state === "bocht" || A.state === "OVERNEMEN" ? "<br>" + A.why + (A.ttc ? " \xB7 TTC " + A.ttc.toFixed(1) + " s" : "") : "");
     if (EGO.mode === "auto") h += "<br>rijstrook: " + A.lat;
   }
   el.innerHTML = h;
 }
-function frame(now) {
+function frame2(now) {
   const dt = Math.min(0.1, (now - last2) / 1e3);
   last2 = now;
   camSync();
@@ -6245,31 +6719,41 @@ function frame(now) {
     INP.stop = false;
     A.override = false;
   }
+  const prev = { vx: S.vx, vy: S.vy, yaw: EGO.yaw };
   stepDrive(dt, cmd);
+  if (EGO.mode !== "cruise") egoCollide(prev, dt);
   if (F.driving) {
+    if (W.dynamic && EGO.mode !== "cruise") stepTraffic(dt);
     if (W.dynamic) {
       for (const o of W.objs) if (o.walk) {
-        o.wt += dt;
-        walkPos(o);
+        if (EGO.mode === "cruise") {
+          o.wt += dt;
+          walkPos(o);
+        }
         TDX.set(o.uid + "#w", o.wt);
         if (o.group) o.group.position.z = -o.dy;
       }
     }
     if (W.dynamic) {
-      for (const o of W.objs) if (o.v) {
+      for (const o of W.objs) if (o.v0) {
         o.dx += o.v * dt;
         const x = (o.hx ?? 0) + o.dx;
         if (x - S.vx > 380) o.dx -= 600;
         else if (x - S.vx < -220) o.dx += 600;
         TDX.set(o.uid, o.dx);
-        if (o.group) o.group.position.x = o.dx;
+        if (o.dy) TDX.set(o.uid + "#y", o.dy);
+        if (o.group) {
+          o.group.position.x = o.dx;
+          o.group.position.z = -(o.dy || 0);
+        }
       }
     }
-    if (!F.worldDirty && S.vx > W.end) {
+    const end = EGO.mode !== "cruise" && W.endDrive || W.end;
+    if (!F.worldDirty && S.vx > end) {
       S.vx = W.start;
       TDX.clear();
       F.worldDirty = true;
-      const sh = W.end - W.start;
+      const sh = end - W.start;
       camera.position.x -= sh;
       controls.target.x -= sh;
       camSyncX();
@@ -6280,6 +6764,7 @@ function frame(now) {
     buildWorldMeshes();
     F.worldDirty = false;
     F.dirty = true;
+    if (W.track && EGO.mode === "cruise") setMode("manual");
   }
   if (F.pendingCam) {
     setView(F.pendingCam);
@@ -6310,7 +6795,7 @@ function frame(now) {
   updateDust(dt);
   if (VIS.has("world")) renderer.render(scene, camera);
   for (const s of SENSORS) s.render(VIS);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame2);
 }
 function start() {
   new ResizeObserver(resize).observe($("viewsBox"));
@@ -6331,7 +6816,7 @@ function start() {
   for (const s of SENSORS) if (s.init) s.init();
   initCan();
   setLayout(innerWidth < 860 ? ["world"] : ["world", "lidar"]);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame2);
   window.__sim = { EGO, S, F, SENSORS, sensors: SMAP, applyState, EXPS: EXPS7, stat: SENSORS[0].stats, setLayout, W: () => W, bench: SENSORS[0].bench, can: canDebug, INP, A, setMode };
 }
 

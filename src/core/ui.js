@@ -13,7 +13,7 @@ import {CONFIGS,resetAutonomy} from './autonomy.js';
 const CTRL={env:[]};   // tabblad Sensor komt uit sensor.params (sleutels met prefix "<id>.")
 CTRL.env=[
   {g:'Wereld',items:[
-   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein'],['city','Stad'],['tunnel','Tunnel'],['hill','Heuvel (8 %)']]},
+   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein'],['city','Stad'],['tunnel','Tunnel'],['hill','Heuvel (8 %)'],['track','Racecircuit']]},
    {k:'speed',label:'Rijsnelheid (cruise / autonoom)',min:1,max:40,step:1,fmt:v=>v+' m/s ('+Math.round(v*3.6)+' km/h)'}]},
   {g:'Autonoom rijden',note:'Rijmodus <b>Autonoom</b> (knoppen onderaan): de wagen rijdt en remt op basis van de sensoren die hier meetellen. De noodrem werkt ook in de manuele modus.',items:[
    {k:'acfg',t:'sel',label:'Sensorconfiguratie',opts:Object.entries(CONFIGS).map(([k,c])=>[k,c.label])},
@@ -95,7 +95,9 @@ export function setDriving(on){F.driving=on;$('driveBtn').classList.toggle('on',
 // sensorpresets van de gekozen configuratie (Waymo/Tesla) toepassen
 export function applyConfigPresets(){const c=CONFIGS[S.acfg];if(!c||!c.presets)return;for(const [id,pr] of Object.entries(c.presets)){const s=SMAP[id];if(!s)continue;s.state.preset=pr;s.onChange('preset');}syncControls();F.dirty=true;}
 // rijmodus: cruise (vaste snelheid), manueel (gas/rem/sturen), autonoom (op de sensoren)
-export function setMode(m){EGO.mode=m;document.querySelectorAll('#dmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+export function setMode(m){if(m==='cruise'&&W.track&&!F.worldDirty)m='manual';   // circuit: cruise rijdt rechtdoor langs x
+  const was=EGO.mode;EGO.mode=m;if(W.endDrive&&(was==='cruise')!==(m==='cruise'))F.worldDirty=true;   // straat: slagboom open/dicht
+  document.querySelectorAll('#dmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   $('pad').hidden=m!=='manual';$('laneL').hidden=$('laneR').hidden=m==='manual';$('driveBtn').hidden=m!=='cruise';
   if(m==='cruise'){EGO.steer=0;EGO.w=0;EGO.yaw=0;EGO.target=Math.round(S.vy/3.5)*3.5;setDriving(false);}
   else{EGO.vyRate=0;EGO.target=(W.lanes||[0]).reduce((b,y)=>Math.abs(y-S.vy)<Math.abs(b-S.vy)?y:b,(W.lanes||[0])[0]);setDriving(true);if(m==='auto')resetAutonomy();}

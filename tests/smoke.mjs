@@ -108,10 +108,24 @@ ok(!c.objs.some(o => o.n.startsWith('Vrachtwagen')), 'camera: vrachtwagen op 73 
 const drive = (set, ms) => page.evaluate(async ([s, ms]) => { const sim = window.__sim; sim.applyState(s); let ns = false;
   const t0 = performance.now(); while (performance.now() - t0 < ms) { await new Promise(r => setTimeout(r, 100)); if (sim.A.state === 'NOODREM') ns = true; }
   return {vx: sim.S.vx, v: sim.EGO.v, ns, x: sim.S.vx}; }, [set, ms]);
-let dr = await drive({world: 'city', ped: {x: 45, y: 0.3}, mode: 'auto', acfg: 'waymo', lidar: {preset: 'vlp16'}}, 9000);
-ok(dr.vx < 44 && dr.vx > 25, `autonoom: wagen stopt voor de voetganger (voorbumper op ${dr.vx.toFixed(1)} m, voetganger op 45 m)`);
-dr = await drive({world: 'hill', speed: 22, drive: true, mode: 'auto', acfg: 'waymo', groundSeg: false, lidar: {preset: 'os64'}}, 3500);
-ok(dr.ns && dr.x < 90, `helling zonder grondschatting: noodrem bij het begin van de helling (x = ${dr.x.toFixed(0)} m)`);
+let dr = await drive({world: 'city', ped: {x: 45, y: 0.3}, mode: 'auto', acfg: 'waymo', lidar: {preset: 'vlp16'}}, 14000);
+ok(dr.vx < 44 && dr.vx > 20, `autonoom: wagen stopt voor de voetganger (voorbumper op ${dr.vx.toFixed(1)} m, voetganger op 45 m)`);
+dr = await drive({world: 'hill', speed: 22, drive: true, mode: 'auto', acfg: 'waymo', groundSeg: false, lidar: {preset: 'os64'}}, 5500);
+ok(dr.ns && dr.x < 100, `helling zonder grondschatting: noodrem bij het begin van de helling (x = ${dr.x.toFixed(0)} m)`);
+
+// botsing: manueel tegen een voetganger; Tesla in regen en mist: overnemen; circuit: rijstrook houden in de bochten
+const run = (set, script, ms, expr) => page.evaluate(async ([s, sc, ms, ex]) => { const sim = window.__sim; sim.applyState(s); await new Promise(r => setTimeout(r, 300));
+  const t0 = performance.now(); let i = 0, seen = new Set(); while (performance.now() - t0 < ms) { const t = performance.now() - t0;
+    while (i < sc.length && sc[i][0] <= t) { const a = sc[i][1]; if (a.mode) sim.setMode(a.mode); if (a.inp) Object.assign(sim.INP, a.inp); if (a.S) Object.assign(sim.S, a.S); i++; }
+    seen.add(sim.A.state); if (document.getElementById('dash').innerText.includes('BOTSING')) seen.add('BOTSING'); await new Promise(r => setTimeout(r, 100)); }
+  return {seen: [...seen], vx: sim.S.vx, vy: sim.S.vy, v: sim.EGO.v, x: eval(ex || '0')}; }, [set, script, ms, expr]);
+let rr = await run({world: 'street', ped: {x: 20, y: 0.3}, lidar: {preset: 'vlp16'}}, [[0, {mode: 'manual', S: {aeb: false}}], [100, {inp: {up: true}}]], 6000);
+await page.evaluate(() => { window.__sim.INP.up = false; });
+ok(rr.seen.includes('BOTSING') && rr.vx < 20, `botsing: manueel tegen de voetganger, wagen staat stil (voorbumper ${rr.vx.toFixed(1)} m, voetganger op 20 m)`);
+rr = await run({world: 'highway', speed: 30, drive: true, rain: 1, fog: 1, mode: 'auto', acfg: 'tesla', lidar: {preset: 'vlp16'}}, [], 2500);
+ok(rr.seen.includes('OVERNEMEN'), `Tesla in stortbui + dichte mist: OVERNEMEN (${rr.seen.join(', ')})`);
+rr = await run({world: 'track', mode: 'auto', acfg: 'waymo', lidar: {preset: 'vlp16'}}, [], 30000, "(()=>{const s=window.__sim;return s.W().track?1:0})()");
+ok(rr.x === 1 && Math.hypot(rr.vx - 350, rr.vy - 100) < 120 && rr.seen.includes('bocht'), `circuit: autonoom door de eerste bocht (x ${rr.vx.toFixed(0)}, y ${rr.vy.toFixed(0)})`);
 
 // worker en main thread moeten exact dezelfde puntenwolk geven (zelfde seed per kolom)
 const nW = await page.evaluate(() => window.__sim.SENSORS[0].workerCount());

@@ -10,7 +10,10 @@ import parking from '../worlds/parking.js';
 import city from '../worlds/city.js';
 import tunnel from '../worlds/tunnel.js';
 import hill from '../worlds/hill.js';
-export const WORLDS={street,highway,farm,parking,city,tunnel,hill};
+import track from '../worlds/track.js';
+export const WORLDS={street,highway,farm,parking,city,tunnel,hill,track};
+// positie t.o.v. de middellijn van een circuit ({d,h,k,s,n}) of null in werelden met wegen langs x
+export const trackFrame=(x,y)=>{const w=WORLDS[W.ground];return W.track&&w.frame?w.frame(x,y):null;};
 export let W=null;
 /* hoogte van de grond (hoogteprofiel langs x, W.profile = [[x, h], …]); zonder profiel overal 0 */
 export function profileH(P,x){if(!P)return 0;if(x<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(x<=P[i][0]){const [a,ha]=P[i-1],[b,hb]=P[i];return ha+(hb-ha)*(x-a)/(b-a);}return P[P.length-1][1];}
@@ -37,7 +40,7 @@ export function buildWorld(){
     o.models.push({k:'truck',cx,cy,col:o.col});o.hx=cx;o.hy=cy;};
   const person=(o,x,y,h=1.78)=>{cyl(o,x,y,0.22,0,h,'person');o.hx=x;o.hy=y;};
   W=WORLDS[S.world].build({O,box,cyl,wall,car,truck,person});   // vult ook objs
-  objs.forEach((o,i)=>{o.idx=i;o.uid=o.name+'#'+i;o.dx=TDX.get(o.uid)||0;o.dy=0;o.vyNow=0;if(o.walk){o.wt=TDX.get(o.uid+'#w')||0;walkPos(o);}});W.objs=objs;W.dynamic=objs.some(o=>o.v!==0||o.walk);
+  objs.forEach((o,i)=>{o.v0=o.v||0;o.idx=i;o.uid=o.name+'#'+i;o.dx=TDX.get(o.uid)||0;o.dy=TDX.get(o.uid+'#y')||0;o.vyNow=0;if(o.walk){o.wt=TDX.get(o.uid+'#w')||0;walkPos(o);}});W.objs=objs;W.dynamic=objs.some(o=>o.v!==0||o.walk);
   buildPrims();
 }
 // heen en weer lopen in y: walk = {d (afstand, + = naar links), v (m/s), pause (s), t0 (startfase, s)}; o.dy en o.vyNow

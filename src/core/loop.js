@@ -13,6 +13,7 @@ import {SENSORS,SMAP} from './sensors.js';
 import {canTick,initCan,canDebug} from './can.js';
 import {stepDrive,egoSpeed,INP} from './drive.js';
 import {autonomy,A} from './autonomy.js';
+import {stepTraffic,egoCollide,CRASH} from './traffic.js';
 
 let last=performance.now(),dashT=0;
 // dashboard rechtsboven in de 3D-wereld: snelheid, pedalen, stuur, beslissing van de autonome modus
@@ -20,7 +21,8 @@ function dash(){const now=performance.now();if(now-dashT<120)return;dashT=now;co
   if(EGO.mode==='cruise'){el.hidden=true;return;}el.hidden=false;
   const v=egoSpeed(),pc=f=>Math.round(100*Math.min(1,Math.max(0,f||0)))+' %';
   let h='<div class="spd">'+Math.round(v*3.6)+' km/h'+(v<-0.05?' (achteruit)':'')+'</div>gas '+pc(EGO.gas)+' · rem '+pc(EGO.brake)+'<br>stuur '+(EGO.steer*180/Math.PI).toFixed(0)+'° · '+(EGO.acc||0).toFixed(1)+' m/s²';
-  if(A.state!=='uit'){h+='<br>'+(A.state==='NOODREM'?'<span class="ns">NOODREM</span>':'<b>'+A.state+'</b>')+(A.obst?'<br>'+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'');
+  if(CRASH.t>0)h+='<br><span class="ns">BOTSING</span> met '+CRASH.name;
+  if(A.state!=='uit'){const red=A.state==='NOODREM'||A.state==='OVERNEMEN';h+='<br>'+(red?'<span class="ns">'+A.state+'</span>':'<b>'+A.state+'</b>')+(A.obst||A.state==='op zicht'||A.state==='bocht'||A.state==='OVERNEMEN'?'<br>'+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'');
     if(EGO.mode==='auto')h+='<br>rijstrook: '+A.lat;}
   el.innerHTML=h;}
 function frame(now){
@@ -29,13 +31,14 @@ function frame(now){
   // eigen wagen (core/drive.js): cruise, manueel of autonoom. Noodrem: autonoom altijd, manueel als AEB aanstaat.
   let cmd=EGO.mode==='auto'?A.cmd:null;
   if(EGO.mode==='manual'&&S.aeb&&A.state==='NOODREM'&&EGO.v>0.5){INP.stop=true;A.override=true;}else if(A.override){INP.stop=false;A.override=false;}
-  stepDrive(dt,cmd);
+  const prev={vx:S.vx,vy:S.vy,yaw:EGO.yaw};stepDrive(dt,cmd);if(EGO.mode!=='cruise')egoCollide(prev,dt);
   // rijdend verkeer
   if(F.driving){
-    if(W.dynamic)for(const o of W.objs)if(o.walk){o.wt+=dt;walkPos(o);TDX.set(o.uid+'#w',o.wt);if(o.group)o.group.position.z=-o.dy;}
-    if(W.dynamic)for(const o of W.objs)if(o.v){o.dx+=o.v*dt;const x=(o.hx??0)+o.dx;if(x-S.vx>380)o.dx-=600;else if(x-S.vx<-220)o.dx+=600;TDX.set(o.uid,o.dx);if(o.group)o.group.position.x=o.dx;}
-    if(!F.worldDirty&&S.vx>W.end){S.vx=W.start;TDX.clear();F.worldDirty=true;const sh=W.end-W.start;camera.position.x-=sh;controls.target.x-=sh;camSyncX();}}
-  if(F.worldDirty){buildWorld();buildWorldMeshes();F.worldDirty=false;F.dirty=true;}
+    if(W.dynamic&&EGO.mode!=='cruise')stepTraffic(dt);   // verkeer houdt rekening met de eigen wagen
+    if(W.dynamic)for(const o of W.objs)if(o.walk){if(EGO.mode==='cruise'){o.wt+=dt;walkPos(o);}TDX.set(o.uid+'#w',o.wt);if(o.group)o.group.position.z=-o.dy;}
+    if(W.dynamic)for(const o of W.objs)if(o.v0){o.dx+=o.v*dt;const x=(o.hx??0)+o.dx;if(x-S.vx>380)o.dx-=600;else if(x-S.vx<-220)o.dx+=600;TDX.set(o.uid,o.dx);if(o.dy)TDX.set(o.uid+'#y',o.dy);if(o.group){o.group.position.x=o.dx;o.group.position.z=-(o.dy||0);}}
+    const end=(EGO.mode!=='cruise'&&W.endDrive)||W.end;if(!F.worldDirty&&S.vx>end){S.vx=W.start;TDX.clear();F.worldDirty=true;const sh=end-W.start;camera.position.x-=sh;controls.target.x-=sh;camSyncX();}}
+  if(F.worldDirty){buildWorld();buildWorldMeshes();F.worldDirty=false;F.dirty=true;if(W.track&&EGO.mode==='cruise')setMode('manual');}
   if(F.pendingCam){setView(F.pendingCam);for(const s of SENSORS)if(s.resetView)s.resetView();F.pendingCam=null;camSync();}
   // helling: hoogte en kanteling (pitch) uit de grond onder de voor- en achteras; EGO.z = grond onder de voorbumper
   {const c=Math.cos(EGO.yaw),hf=groundH(S.vx-0.91*c),hr=groundH(S.vx-3.75*c);EGO.pitch=Math.atan((hf-hr)/2.84)*1;EGO.z=hr+3.75*Math.tan(EGO.pitch);}

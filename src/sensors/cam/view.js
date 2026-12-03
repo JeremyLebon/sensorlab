@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {$,toast,nl} from '../../core/util.js';
 import {scene,veh} from '../../core/scene.js';
 import {K} from './state.js';
+import {S} from '../../core/state.js';
 import {camPose,EXP} from './model.js';
 import {groundH} from '../../core/world.js';
 
@@ -33,7 +34,7 @@ export function renderCam(res){
   R.render(scene,camCam);hide.forEach((o,i)=>o.visible=was[i]);
   // helderheid = licht van de omgeving / belichting van de camera (tunnel: zwart gat en verblinding)
   const tl=EXP.inside&&K.light==='tegenlicht'?'dag':K.light,base=tl==='nacht'?0.32:tl==='tegenlicht'?1.25:1,br=Math.max(0.12,Math.min(3,base*EXP.b));
-  R.domElement.style.filter='brightness('+br.toFixed(2)+')'+(tl==='nacht'?' contrast(1.2)':tl==='tegenlicht'?' contrast(0.6)':'')+(EXP.b>1.3?' contrast(0.7) saturate(0.6)':'')+(K.dirt>0?' blur('+(K.dirt*4).toFixed(1)+'px)':'');
+  R.domElement.style.filter='brightness('+br.toFixed(2)+')'+(tl==='nacht'?' contrast(1.2)':tl==='tegenlicht'?' contrast(0.6)':'')+(EXP.b>1.3?' contrast(0.7) saturate(0.6)':'')+(K.dirt>0||S.rain>0?' blur('+(K.dirt*4+S.rain*2.5).toFixed(1)+'px)':'')+(S.rain>0?' contrast('+(1-0.5*S.rain).toFixed(2)+')':'');   // regen: druppels op de ruit, natte weg
   const g=$('camGlare');g.style.opacity=tl==='tegenlicht'?'0.85':tl==='nacht'&&!EXP.inside?'0.6':'0';g.className=tl;
   drawOverlay(res);
 }

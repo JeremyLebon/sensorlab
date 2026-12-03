@@ -22,6 +22,9 @@ export const RCS={
   'Afsluitpalen (Ø 10 cm)':{rcs:0.05,mode:'part'},'Tractor':{rcs:30,mode:'obj'},'Schuur':{rcs:10,mode:'ext'},'Silo':{rcs:40,mode:'obj'},
   'Graanwagen (vanaf 1,1 m)':{rcs:30,mode:'obj'},
   'Vangrail (0,55–0,8 m)':{rcs:5,mode:'ext',mirror:true},'Vangrailpalen':{rcs:0.1,mode:'part'},'Middenberm (New Jersey, 0,85 m)':{rcs:3,mode:'ext',mirror:true},
+  // racecircuit
+  'Kerb rood':{rcs:0.002,mode:'part'},'Kerb wit':{rcs:0.002,mode:'part'},'Vangrail':{rcs:5,mode:'ext',mirror:true},'Bandenstapels':{rcs:1,mode:'part'},
+  'Pitmuur':{rcs:3,mode:'ext',mirror:true},'Startportiek':{rcs:30,mode:'obj'},'Geparkeerde raceauto':CAR,'Pionnen':{rcs:0.2,mode:'obj'},'Tribune':{rcs:10,mode:'ext'},'Pitgebouw':{rcs:10,mode:'ext'},
   'Hectometerpaaltjes (retro)':{rcs:0.1,mode:'part'},'Portiek met borden':{rcs:40,mode:'obj'},'Borden boven de weg (retro)':{rcs:60,mode:'obj'},
   'Brug (onderkant 5,4 m)':{rcs:300,mode:'obj'},'Geluidsmuur':{rcs:10,mode:'ext',mirror:true},'Tunnel (120 m)':{rcs:10,mode:'ext',mirror:true},
   // stad

@@ -10,7 +10,7 @@ import {L,LBASE} from './state.js';
 import params from './controls.js';
 import EXPS from './experiments.js';
 import {PRESETS,SENSORKEYS} from './presets.js';
-import {lidarPose} from './model.js';
+import {lidarPose,effRange} from './model.js';
 import {fullScan,sweepStep,moveDynamicPoints,computeStats,updateRate,STAT,PB,scanIdle,whenIdle,setWorkers,workerCount,debugColMs} from './scan.js';
 import {updateBeams,ptsGeo} from './pointcloud.js';
 import {updateSensorMesh} from './mount3d.js';
@@ -72,10 +72,12 @@ export default {
   render(vis){if(vis.has('lidar'))pcvR.render(pcvScene,pcvCam);$('legend').style.display=vis.has('lidar')?'none':'';},
   can,
   // autonome modus: dichtste punt in het rijpad (0,3–2,2 m boven de grond), voertuigframe t.o.v. de voorbumper
+  sight(){return Math.min(150,effRange(0.35));},   // tot waar een voetganger (ρ 0,35) nog terugkaatst: rijden op zicht
   obstacles(inPath){if(!PB)return [];const pa=ptsGeo.attributes.position.array,c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);let best=null;
     // grondschatting aan: hoogte boven de grond onder het punt (helling = geen obstakel); uit: t.o.v. het vlak van de wagen
     const gs=S.groundSeg&&W.profile;
-    for(let k=0;k<PB.N;k++){if(PB.OID[k]===-2||PB.BL[k])continue;const z=gs?pa[k*3+1]-groundH(pa[k*3]):PB.Z[k];if(z<0.3||z>2.2)continue;
+    // regen- en mistdruppels (bron 3, 4) geven zwakke echo's: weggefilterd met een intensiteitsdrempel; stof (5) is te dicht
+    for(let k=0;k<PB.N;k++){if(PB.OID[k]===-2||PB.BL[k]||PB.SRC[k]===3||PB.SRC[k]===4)continue;const z=gs?pa[k*3+1]-groundH(pa[k*3]):PB.Z[k];if(z<0.3||z>2.2)continue;
       const wx=pa[k*3]-S.vx,wy=-pa[k*3+2]-S.vy,x=wx*c+wy*s,y=-wx*s+wy*c;if(!inPath(x,y))continue;if(!best||x<best.x)best={x,y,k};}
     return best?[{x:best.x,y:best.y,name:'punt van de lidar'}]:[];},
   stats:()=>STAT,

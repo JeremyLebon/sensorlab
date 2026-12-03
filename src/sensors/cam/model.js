@@ -10,7 +10,8 @@
    - Afstand: een monocamera ziet geen diepte. Ze schat de afstand uit de hoogte in het beeld en een aangenomen
      hoogte per klasse (persoon 1,75 m, voertuig 1,5 m): afstand_geschat = afstand · H_aangenomen / H_werkelijk. */
 import {S,EGO} from '../../core/state.js';
-import {W,WORLDS,groundH,terrainClear} from '../../core/world.js';
+import {W,WORLDS,groundH,terrainClear,trackFrame} from '../../core/world.js';
+import {curveSpeed} from '../../worlds/track.js';
 import {gauss} from '../../core/util.js';
 import {mountPose} from '../../core/vehicle.js';
 import {K} from './state.js';
@@ -29,7 +30,11 @@ function laneLines(){if(linesFor===W)return LINES;linesFor=W;const d=[],so=[],w=
   const cnt=new Map();for(const q of d)if(q[2]>q[3]){const y=+q[1].toFixed(2);cnt.set(y,(cnt.get(y)||0)+1);}
   const m=new Map();for(const [y,c] of cnt)if(c>=3)m.set(y,true);for(const q of so)m.set(+q[0].toFixed(2),false);
   LINES=[...m].map(([y,dashed])=>({y,dashed})).sort((a,b)=>a.y-b.y);return LINES;}
-export function lensF(){return (1-0.8*K.dirt)*(1-0.4*S.rain);}
+export function lensF(){return (1-0.8*K.dirt)*(1-0.5*S.rain);}     // vuil en regendruppels op de voorruit (ruitenwissers helpen maar half)
+// contrast van de markering: een natte weg spiegelt (ook bij regen zonder de knop Nat), mist maakt alles grijzer
+export function lineContrast(){const wet=Math.max(S.wet?1:0,S.rain);return (1-(K.light==='nacht'?0.7:0.45)*wet)*(1-0.4*S.fog);}
+// tot waar herkent de camera een voetganger (m)? gebruikt door de autonome modus (rijden op zicht)
+export function sightRange(){const L=LIGHT[EXP.inside&&K.light==='tegenlicht'?'dag':K.light];return Math.min(60*L.obj*lensF()*expF(),visibility()*0.9);}
 /* Automatische belichting: licht van de omgeving (onder een dak of in een tunnel ±30 %) tegenover de belichting
    van de camera, die zich traag aanpast (±1,5 s). b = licht / belichting: < 1 te donker (zwart gat aan de
    tunnelingang), > 1 overbelicht (verblinding aan de uitgang). */
@@ -49,17 +54,21 @@ export function detect(rng){
   const cp=camPose(),L=LIGHT[EXP.inside&&K.light==='tegenlicht'?'dag':K.light],V=visibility(),lf=lensF()*expF(),out={cp,V,lines:{},objs:[],ldw:0,exp:EXP.b,inside:EXP.inside};
   // --- rijstrookmarkering (enkel vooruitkijkende camera's) ---
   const fwd=Math.abs(((cp.yaw-EGO.yaw)/D2R+540)%360-180)<60;
-  if(K.lanes&&fwd){const ls=laneLines(),left=ls.find(l=>l.y>cp.y),right=[...ls].reverse().find(l=>l.y<cp.y);
+  // circuit: de kantlijnen liggen evenwijdig met de middellijn (trackFrame), niet met x
+  const tf=trackFrame(cp.x,cp.y);
+  if(K.lanes&&fwd){const ls=laneLines();let left=ls.find(l=>l.y>cp.y),right=[...ls].reverse().find(l=>l.y<cp.y);
+    if(tf){const h=W.laneWidth/2;left={y:cp.y+h-tf.d,dashed:false};right={y:cp.y-h-tf.d,dashed:false};}
     // heuvel: de weg verdwijnt achter de top
     let tr=400;if(W.profile)for(let d=5;d<120;d+=2.5){const x=cp.x+d*Math.cos(cp.yaw);if(!terrainClear(cp.x,cp.h,x,groundH(x))){tr=d;break;}}
-    const contrast=S.wet?(K.light==='nacht'?0.3:0.55):1,reach=Math.min(V,L.range,tr);
+    const contrast=lineContrast(),reach=Math.min(V,L.range,tr);
     for(const [side,l] of [['links',left],['rechts',right]]){if(!l){out.lines[side]=null;continue;}
       let q=contrast*L.q*lf*(l.dashed?0.85:1)*Math.min(1,reach/40);
       const ok=q>=0.35,off=l.y-cp.y;
       out.lines[side]={q,ok,level:q>0.75?3:q>0.5?2:ok?1:0,off:ok?off+gauss(rng)*0.03/Math.max(q,0.2):null,trueOff:off,dashed:l.dashed,reach:ok?Math.min(60,reach)*q:0};}
     // waarschuwing (LDW): een gedetecteerde lijn ligt binnen 1 m van de camera = het wiel raakt de lijn
     for(const side of ['links','rechts']){const l=out.lines[side];if(l&&l.ok&&Math.abs(l.trueOff)<1.0)out.ldw=side==='links'?1:2;}
-    out.heading=-(EGO.yaw)/D2R+gauss(rng)*0.1;}
+    const dh=tf?Math.atan2(Math.sin(EGO.yaw-tf.h),Math.cos(EGO.yaw-tf.h)):EGO.yaw;out.heading=-dh/D2R+gauss(rng)*0.1;
+    if(tf){out.curv=tf.k;out.curve=curveSpeed(tf.n,Math.min(120,reach));}}
   // --- objecten ---
   if(K.objects){const ch=Math.cos(cp.yaw),sh=Math.sin(cp.yaw),half=K.hfov/2*D2R;
     for(const o of W.objs){const cl=classify(o.name);if(!cl)continue;

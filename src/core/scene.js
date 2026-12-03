@@ -40,6 +40,14 @@ export function buildRoads(){
     const r=new THREE.Mesh(g,smat);r.position.set((x0+x1)/2,0,-(y0+y1)/2);r.renderOrder=ro;roadGroup.add(r);};
   if(prof)strip(W.x0,W.x1,-200,200,groundMat,-0.012,-3);
   for(const q of [...W.roads,...(W.rects||[])]){const [x0,x1,y0,y1]=q.length===4?q:[W.x0,W.x1,q[0],q[1]];strip(x0,x1,y0,y1,roadMat,-0.008,-2);}
+  // circuit: wegdek en kantlijnen als lint langs de middellijn (W.ribbonPts: [x, y, richting, kromming])
+  if(W.ribbons&&W.ribbonPts){const P=W.ribbonPts,N=P.length;
+    for(const rb of W.ribbons){const pos=new Float32Array((N+1)*2*3),idx=[];
+      for(let i=0;i<=N;i++){const p=P[i%N],nx=-Math.sin(p[2]),ny=Math.cos(p[2]);
+        for(let j=0;j<2;j++){const o=rb.off+(j?-1:1)*rb.w/2,k=(i*2+j)*3;pos[k]=p[0]+nx*o;pos[k+1]=rb.m==='mark'?-0.004:-0.008;pos[k+2]=-(p[1]+ny*o);}
+        if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+      const r=new THREE.Mesh(g,rb.m==='mark'?markMat:roadMat);r.material.side=THREE.DoubleSide;r.renderOrder=rb.m==='mark'?-1:-2;roadGroup.add(r);}}
   // markeringen tekenen (dezelfde definitie als het lidarmodel, als strepen) — zie worlds/*.js marks()
   const pl=new THREE.PlaneGeometry(1,1);pl.rotateX(-Math.PI/2);
   const dashes=[],solids=[];

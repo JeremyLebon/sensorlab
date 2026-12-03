@@ -12,6 +12,7 @@
 import {S,EGO} from './state.js';
 import {SENSORS} from './sensors.js';
 import {WB} from './drive.js';
+import {W,trackFrame} from './world.js';
 
 export const A={age:0,state:'uit',obst:null,ttc:null,vr:null,lat:'—',dPrev:null,vrEst:0,cmd:{acc:0,steer:0},why:''};
 export const CONFIGS={
@@ -21,7 +22,11 @@ export const CONFIGS={
   custom:{label:'— eigen keuze —'}
 };
 const HALF=1.15;   // halve breedte van het rijpad (wagen 1,84 m + marge)
-export function inPathFn(){const k=Math.tan(EGO.steer||0)/WB;return (x,y)=>x>0.05&&x<150&&Math.abs(y-k*x*x/2)<HALF;}
+export function inPathFn(){const k=Math.tan(EGO.steer||0)/WB;
+  // circuit: het rijpad volgt de baan (op dezelfde afstand van de middellijn als de wagen), anders een boog volgens het stuur
+  if(W.track){const c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw),f0=trackFrame(S.vx,S.vy);
+    return (x,y)=>{if(!(x>0.05&&x<150&&Math.abs(y)<60))return false;const f=trackFrame(S.vx+x*c-y*s,S.vy+x*s+y*c);return Math.abs(f.d-f0.d)<HALF&&Math.abs(f.s-f0.s-x)<30;};}
+  return (x,y)=>x>0.05&&x<150&&Math.abs(y-k*x*x/2)<HALF;}
 
 export function autonomy(dt){
   const inPath=inPathFn(),list=[];
@@ -32,7 +37,15 @@ export function autonomy(dt){
   if(ob&&A.dPrev!==null&&Math.abs(ob.x-A.dPrev)<3&&dt>0){const raw=(ob.x-A.dPrev)/dt;A.vrEst+=(Math.max(-40,Math.min(40,raw))-A.vrEst)*Math.min(1,dt/0.3);A.age+=dt;}
   else{A.vrEst=0;A.age=0;}
   A.dPrev=ob?ob.x:null;const tracked=vr!==null||A.age>0.3;if(vr===null)vr=ob?A.vrEst:null;
-  let acc=Math.max(-2.5,Math.min(1.5,0.6*(S.speed-v)));A.state='vrij';A.why='vrije weg';A.ttc=null;
+  // rijden op zicht: niet sneller dan de wagen kan stoppen (0,5 s reactie + 7 m/s²) binnen de afstand waarop de beste
+  // meetellende sensor een voetganger nog ziet (mist, regen, nacht). Bv. 21 m → 50 km/h, 40 m → 64 km/h.
+  A.sight=null;A.sightSrc='';for(const s of SENSORS)if(s.sight&&S.ause[s.id]){const r=s.sight();if(A.sight===null||r>A.sight){A.sight=r;A.sightSrc=s.label;}}
+  A.vmax=A.sight===null?S.speed:7*(-0.5+Math.sqrt(0.25+2*A.sight/7));const vsee=Math.min(S.speed,A.vmax);
+  // bocht in zicht (camera op het circuit): niet sneller dan een dwarsversnelling van 4 m/s²
+  const cr=S.ause.cam?SENSORS.find(q=>q.id==='cam'):null,cs=cr?cr.stats():null;let vcur=Infinity;
+  if(cs&&cs.curve)vcur=cs.curve.v;
+  const vset=Math.min(vsee,vcur);
+  let acc=Math.max(vcur<vsee?-3:-2.5,Math.min(1.5,0.6*(vset-v)));A.state=vcur<vsee&&vcur<S.speed?'bocht':vsee<S.speed-0.3?'op zicht':'vrij';A.why=A.state==='bocht'?'bocht R '+cs.curve.R.toFixed(0)+' m → max '+Math.round(vcur*3.6)+' km/h':A.state==='op zicht'?'zicht '+A.sight.toFixed(0)+' m ('+A.sightSrc+') → max '+Math.round(vsee*3.6)+' km/h':'vrije weg';A.ttc=null;
   if(ob){const d=ob.x,clos=Math.max(0.01,-vr),ttc=vr<-0.3?d/clos:null,gap=3+1.8*v,stopD=v*v/(2*7)+2.5;A.ttc=ttc;
     if(S.aeb&&((tracked&&ttc!==null&&ttc<1.6)||(tracked&&d<stopD&&vr<-0.3)||d<1.2)){acc=-9;A.state='NOODREM';A.why=ob.name+' op '+d.toFixed(1)+' m';}
     else if(d<gap+25){const a2=0.25*(d-gap)+0.9*vr;if(a2<acc){acc=Math.max(-5,a2);A.state=acc<-0.5?'remmen':'volgen';A.why=ob.name+' op '+d.toFixed(1)+' m';}}}
@@ -43,12 +56,19 @@ export function autonomy(dt){
   const c=SENSORS.find(q=>q.id==='cam'),r=c&&S.ause.cam?c.stats():null;
   if(r&&r.lines){const L=r.lines.links,R=r.lines.rechts;let ctr=null;
     // twee lijnen op een normale rijstrookbreedte: het midden; anders de dichtste lijn ± een halve rijstrook
-    if(L&&L.ok&&R&&R.ok&&L.off-R.off<4.5)ctr=(L.off+R.off)/2;else if(L&&L.ok&&(!R||!R.ok||L.off<-R.off))ctr=L.off-1.75;else if(R&&R.ok)ctr=R.off+1.75;
+    if(L&&L.ok&&R&&R.ok&&L.off-R.off<(W.laneWidth||3.5)+1)ctr=(L.off+R.off)/2;else if(L&&L.ok&&(!R||!R.ok||L.off<-R.off))ctr=L.off-1.75;else if(R&&R.ok)ctr=R.off+1.75;
     // camera kent enkel de huidige rijstrook: bij een gevraagde rijstrookwissel (◀/▶) neemt GNSS over
-    if(ctr!==null&&Math.abs(EGO.target-S.vy)<1.2){ey=-ctr;if(r.heading!==undefined)eh=-r.heading*Math.PI/180;A.lat='camera (rijstrooklijnen)';}}
+    if(ctr!==null&&(W.track||Math.abs(EGO.target-S.vy)<1.2)){ey=-ctr;if(r.heading!==undefined)eh=-r.heading*Math.PI/180;A.lat='camera (rijstrooklijnen)';}}
   const g=SENSORS.find(q=>q.id==='gnss'),gs=g&&S.ause.gnss?g.stats():null;
-  if(ey===null&&gs&&gs.est&&gs.est.err!=null){ey=gs.est.y-EGO.target;eh=gs.est.h;A.lat='GNSS ('+gs.est.src+')';}
-  if(ey!==null&&v>0.5){const Ld=Math.max(7,1.1*v),alpha=Math.atan2(-ey,Ld)-eh;steer=Math.atan(2*WB*Math.sin(alpha)/Ld);}
+  let kff=r&&r.curv!==undefined&&ey!==null?r.curv:0;   // kromming van de bocht (circuit): voorwaartse sturing
+  if(ey===null&&gs&&gs.est&&gs.est.err!=null){const tf=trackFrame(gs.est.x,gs.est.y);
+    if(tf){ey=tf.d-EGO.target;eh=Math.atan2(Math.sin(gs.est.h-tf.h),Math.cos(gs.est.h-tf.h));kff=tf.k;}else{ey=gs.est.y-EGO.target;eh=gs.est.h;}A.lat='GNSS ('+gs.est.src+')';}
+  // de wereld heeft rijstrooklijnen, maar de camera vindt ze niet (regen, mist, nacht) en er is geen GNSS: overnemen!
+  A.takeover=false;
+  if(ey===null&&EGO.mode==='auto'&&r&&r.lines&&(r.lines.links||r.lines.rechts)){A.takeover=true;
+    if(A.state!=='NOODREM'){acc=Math.min(acc,v>0.1?-2:0);A.state='OVERNEMEN';A.why='camera ziet de rijstrooklijnen niet: bestuurder moet overnemen';}
+    A.cmd={acc,steer:0};A.lat='geen: camera vindt de lijnen niet';return A.cmd;}
+  if(ey!==null&&v>0.5){const Ld=Math.max(7,1.1*v),alpha=Math.atan2(-ey,Ld)-eh;steer=Math.atan(2*WB*Math.sin(alpha)/Ld)+Math.atan(WB*kff);}
   A.cmd={acc,steer};return A.cmd;
 }
 export function resetAutonomy(){A.state='uit';A.obst=null;A.dPrev=null;A.vrEst=0;A.age=0;A.cmd={acc:0,steer:0};}
