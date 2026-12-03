@@ -3,7 +3,7 @@
    Gewone CAN (CAN 2.0A): 11-bit ID's, 8 databytes, Intel-volgorde (laagste byte eerst). Geen J1939.
    Elke sensor met een `can`-blok (sensors/<id>/can.js) levert:
      hz      zendfrequentie (of rate() voor een variabele frequentie)
-     frames  [{id, name, desc, sig:[{n, label, b (startbyte), len (1|2 bytes), s (schaal), signed?, u (eenheid)}]}]
+     frames  [{id, name, desc, sig:[{n, label, b (startbyte), len (1|2|4 bytes), s (schaal), signed?, u (eenheid)}]}]
      values  () → {FRAME_NAME: {signaal: fysische waarde | null}}
    Core codeert: raw = waarde / schaal, afgerond, als unsigned of signed (two's complement) integer.
    null = geen meting: unsigned 0xFF / 0xFFFF, signed 0x80 / 0x8000. Ongebruikte bytes 0x00.
@@ -24,8 +24,8 @@ import {setDriving,syncControls} from './ui.js';
 import {updateFog} from './weather.js';
 import {themeColors} from './scene.js';
 
-const hex=(v,n)=>v.toString(16).toUpperCase().padStart(n,'0');
-const UMAX=[0,0xFE,0xFFFE],UNA=[0,0xFF,0xFFFF],SMAX=[0,0x7F,0x7FFF],SNA=[0,0x80,0x8000];
+const hex=(v,n)=>(v>>>0).toString(16).toUpperCase().padStart(n,'0');
+const UMAX=[0,0xFE,0xFFFE,0,0xFFFFFFFE],UNA=[0,0xFF,0xFFFF,0,0xFFFFFFFF],SMAX=[0,0x7F,0x7FFF,0,0x7FFFFFFF],SNA=[0,0x80,0x8000,0,0x80000000];
 const hex3=v=>'0x'+hex(v,3);
 
 /* ---------- coderen en decoderen ---------- */
@@ -35,16 +35,16 @@ export function encode(fr,vals){
     const v=vals?vals[g.n]:null;let r;
     if(v===null||v===undefined||!Number.isFinite(v))r=g.signed?SNA[g.len]:UNA[g.len];
     else{r=Math.round(v/g.s);
-      if(g.signed){r=Math.max(-SMAX[g.len],Math.min(SMAX[g.len],r));if(r<0)r+=1<<(8*g.len);}
+      if(g.signed){r=Math.max(-SMAX[g.len],Math.min(SMAX[g.len],r));if(r<0)r+=2**(8*g.len);}
       else r=Math.max(0,Math.min(UMAX[g.len],r));}
     raw[g.n]=r;
-    for(let i=0;i<g.len;i++)d[g.b+i]=(r>>(8*i))&0xFF;
+    for(let i=0;i<g.len;i++)d[g.b+i]=Math.floor(r/2**(8*i))%256;
   }
   return {data:d,raw};
 }
 export function decode(g,data){
-  let r=0;for(let i=0;i<g.len;i++)r|=data[g.b+i]<<(8*i);
-  if(g.signed){if(r===SNA[g.len])return null;if(r&SNA[g.len])r-=1<<(8*g.len);}
+  let r=0;for(let i=0;i<g.len;i++)r+=data[g.b+i]*2**(8*i);
+  if(g.signed){if(r===SNA[g.len])return null;if(r>=SNA[g.len])r-=2**(8*g.len);}
   else if(r===UNA[g.len])return null;
   return r*g.s;
 }

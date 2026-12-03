@@ -72,6 +72,16 @@ ok(Math.abs(u.ARi.d - 1.81) < 0.02, `ultrasoon: −15 °C zonder compensatie mee
 u = await ultra({...U0, ped: {x: 0.28, y: 0.25}, ultra: {preset: 'pdc', set: 'front'}});
 ok(u.VLi.blind && u.VLi.d === null, 'ultrasoon: kind in de dode zone wordt niet gemeten');
 
+// GNSS: kernuitspraken (zie src/sensors/gnss/experiments.js)
+const gnss = (set, ms) => page.evaluate(async ([s, ms]) => { const sim = window.__sim; sim.applyState(s); await new Promise(r => setTimeout(r, ms));
+  const g = sim.sensors.gnss.stats(); return {fix: g.m.fix, vis: g.m.vis, src: g.est.src, err: g.est.err, gerr: g.m.fix ? Math.hypot(g.m.x - g.m.a.x, g.m.y - g.m.a.y) : null}; }, [set, ms]);
+let g = await gnss({world: 'farm', lidar: {live: false}, gnss: {preset: 'rtk'}}, 800);
+ok(g.fix === 4 && g.gerr < 0.15, `GNSS: RTK fix in open veld (fout ${(g.gerr * 100).toFixed(0)} cm)`);
+g = await gnss({world: 'highway', vx: 700, lidar: {preset: 'lds', live: false}, gnss: {preset: 'rtk'}}, 800);
+ok(g.fix === 0 && g.vis === 0, 'GNSS: in de tunnel geen satellieten, geen fix');
+g = await gnss({world: 'street', vx: 40, lidar: {live: false}, gnss: {preset: 'rtk'}}, 800);
+ok(g.fix === 3 && g.vis >= 6, `GNSS: naast de vrachtwagen RTK float door multipath (${g.vis} satellieten)`);
+
 // worker en main thread moeten exact dezelfde puntenwolk geven (zelfde seed per kolom)
 const nW = await page.evaluate(() => window.__sim.SENSORS[0].workerCount());
 console.log(`  info workers: ${nW}`);

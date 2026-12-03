@@ -1,5 +1,5 @@
 /* worlds/highway.js — snelweg: 3 rijstroken per richting (rijstrookmiddens y = -3,5 / 0 / +3,5),
-   pechstrook rechts, middenberm met New Jersey, rijdend verkeer */
+   pechstrook rechts, middenberm met New Jersey, rijdend verkeer, portiek (240 m), brug (520 m), tunnel (640–760 m) */
 import {S} from '../core/state.js';
 import {fmod} from '../core/util.js';
 export default {
@@ -23,6 +23,7 @@ export default {
     o=O('Portiek met borden',0.5,'#8d959c',{key:true});box(o,240,-10,0.5,0.5,0,7.2);box(o,240,19,0.5,0.5,0,7.2);box(o,240,4.5,0.6,29.5,6.5,7.1);
     o=O('Borden boven de weg (retro)',3,'#1f6fb8',{key:true});for(const y of [-3.5,0,3.5])box(o,239.6,y,0.12,3.3,5.3,6.9);
     o=O('Brug (onderkant 5,4 m)',0.35,'#b0b4b3',{key:true});box(o,520,4.5,12,56,5.4,6.4);for(const y of [-11.5,5.95,20])box(o,520,y,1.2,1.2,0,5.4);
+    o=O('Tunnel (120 m)',0.35,'#9c9f9b',{key:true});box(o,700,4.5,120,29.6,6.0,6.8);wall(o,640,-9.6,760,-9.6,0,6.0,0.4);wall(o,640,18.6,760,18.6,0,6.0,0.4);
     o=O('Geluidsmuur',0.3,'#8b9a86');wall(o,-300,-14,1100,-14,0,4,0.3);
     return W;
   },

@@ -3,5 +3,6 @@
 import lidar from '../sensors/lidar/index.js';
 import radar from '../sensors/radar/index.js';
 import ultra from '../sensors/ultra/index.js';
-export const SENSORS=[lidar,radar,ultra];
+import gnss from '../sensors/gnss/index.js';
+export const SENSORS=[lidar,radar,ultra,gnss];
 export const SMAP=Object.fromEntries(SENSORS.map(s=>[s.id,s]));

@@ -117,3 +117,8 @@ button.act.sec{background:transparent;color:var(--fg)}
 .canlay2{font:11px var(--f-mono);color:var(--muted)}
 .canlay{font-size:13px;color:var(--muted)}
 .canlay summary{cursor:pointer}
+/* GNSS-skyplot */
+svg.sky{position:absolute;left:10px;top:52px;width:130px;height:130px;pointer-events:auto}
+svg.sky .sk0{fill:rgba(13,20,24,.85);stroke:#2a3740}svg.sky .sk1{fill:none;stroke:#1d3a44}svg.sky .skm{fill:none;stroke:#6b5a2a;stroke-dasharray:2 2}
+svg.sky .sat.ok{fill:#3cc77a}svg.sky .sat.blocked{fill:#ff3b3b}svg.sky .sat.mask{fill:#56636b}
+svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}

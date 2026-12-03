@@ -127,6 +127,11 @@ button.act.sec{background:transparent;color:var(--fg)}
 .canlay2{font:11px var(--f-mono);color:var(--muted)}
 .canlay{font-size:13px;color:var(--muted)}
 .canlay summary{cursor:pointer}
+/* GNSS-skyplot */
+svg.sky{position:absolute;left:10px;top:52px;width:130px;height:130px;pointer-events:auto}
+svg.sky .sk0{fill:rgba(13,20,24,.85);stroke:#2a3740}svg.sky .sk1{fill:none;stroke:#1d3a44}svg.sky .skm{fill:none;stroke:#6b5a2a;stroke-dasharray:2 2}
+svg.sky .sat.ok{fill:#3cc77a}svg.sky .sat.blocked{fill:#ff3b3b}svg.sky .sat.mask{fill:#56636b}
+svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 
 </style>
 <script type="importmap">
@@ -365,6 +370,10 @@ var highway_default = {
     o = O("Brug (onderkant 5,4 m)", 0.35, "#b0b4b3", { key: true });
     box2(o, 520, 4.5, 12, 56, 5.4, 6.4);
     for (const y of [-11.5, 5.95, 20]) box2(o, 520, y, 1.2, 1.2, 0, 5.4);
+    o = O("Tunnel (120 m)", 0.35, "#9c9f9b", { key: true });
+    box2(o, 700, 4.5, 120, 29.6, 6, 6.8);
+    wall(o, 640, -9.6, 760, -9.6, 0, 6, 0.4);
+    wall(o, 640, 18.6, 760, 18.6, 0, 6, 0.4);
     o = O("Geluidsmuur", 0.3, "#8b9a86");
     wall(o, -300, -14, 1100, -14, 0, 4, 0.3);
     return W2;
@@ -497,24 +506,24 @@ var TDX = /* @__PURE__ */ new Map();
 var onPrims = [];
 function buildWorld() {
   const objs = [];
-  const O = (name, rho, col, opt = {}) => {
-    const o = Object.assign({ name, rho, col, parts: [], models: [], glass: false, key: false, v: 0 }, opt);
+  const O = (name, rho, col2, opt = {}) => {
+    const o = Object.assign({ name, rho, col: col2, parts: [], models: [], glass: false, key: false, v: 0 }, opt);
     objs.push(o);
     return o;
   };
   const box2 = (o, cx, cy, lx, ly, z0, z1, yaw = 0, vis = true) => o.parts.push({ s: "box", cx, cy, lx, ly, z0, z1, yaw, vis });
   const cyl = (o, cx, cy, r, z0, z1, vis = true) => o.parts.push({ s: "cyl", cx, cy, r, z0, z1, vis });
   const wall = (o, x1, y1, x2, y2, z0, z1, t = 0.2, vis = true) => o.parts.push({ s: "wall", x1, y1, x2, y2, z0, z1, t, vis });
-  const car = (o, cx, cy, yaw, col) => {
-    const c = Math.cos(yaw), s = Math.sin(yaw), L2 = (lx, ly) => [cx + lx * c - ly * s, cy + lx * s + ly * c];
+  const car = (o, cx, cy, yaw, col2) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw), L3 = (lx, ly) => [cx + lx * c - ly * s, cy + lx * s + ly * c];
     box2(o, cx, cy, 4.66, 1.84, 0.25, 0.97, yaw, false);
-    const p = L2(-0.28, 0);
+    const p = L3(-0.28, 0);
     box2(o, p[0], p[1], 2.55, 1.52, 0.97, 1.43, yaw, false);
     for (const [a, b] of [[1.42, 0.82], [1.42, -0.82], [-1.42, 0.82], [-1.42, -0.82]]) {
-      const q = L2(a, b);
+      const q = L3(a, b);
       box2(o, q[0], q[1], 0.66, 0.22, 0, 0.66, yaw, false);
     }
-    o.models.push({ k: "car", cx, cy, yaw, col: col || o.col });
+    o.models.push({ k: "car", cx, cy, yaw, col: col2 || o.col });
     o.hx = cx;
     o.hy = cy;
   };
@@ -596,21 +605,21 @@ var MOUNTS = {
   center: { x: -2.33, y: 0, yaw: 0, kind: "inside", label: "Midden van de wagen (vloer)" }
 };
 var mountOpts = (ids) => ids.map((k) => [k, MOUNTS[k].label]);
-function mountPose(st) {
-  const m = MOUNTS[st.mount] || MOUNTS.front;
-  return { x: m.x, y: m.y, yaw: (m.yaw + (st.mountYaw || 0)) * Math.PI / 180 };
+function mountPose(st2) {
+  const m2 = MOUNTS[st2.mount] || MOUNTS.front;
+  return { x: m2.x, y: m2.y, yaw: (m2.yaw + (st2.mountYaw || 0)) * Math.PI / 180 };
 }
 function mountRange(id) {
-  const m = MOUNTS[id] || MOUNTS.front;
-  if (m.kind === "bumper") return [0.1, 1.2];
-  if (m.kind === "mirror") return [0.95, 1.1];
-  if (m.kind === "inside") return id === "screen" ? [1.15, 1.35] : [0.3, 0.6];
-  return [carTop(m.x) + 0.08, 3.5];
+  const m2 = MOUNTS[id] || MOUNTS.front;
+  if (m2.kind === "bumper") return [0.1, 1.2];
+  if (m2.kind === "mirror") return [0.95, 1.1];
+  if (m2.kind === "inside") return id === "screen" ? [1.15, 1.35] : [0.3, 0.6];
+  return [carTop(m2.x) + 0.08, 3.5];
 }
-function fixMountH(st) {
-  const [lo, hi] = mountRange(st.mount), h = Math.min(hi, Math.max(lo, st.mountH));
-  if (Math.abs(h - st.mountH) < 1e-9) return false;
-  st.mountH = +h.toFixed(2);
+function fixMountH(st2) {
+  const [lo, hi] = mountRange(st2.mount), h = Math.min(hi, Math.max(lo, st2.mountH));
+  if (Math.abs(h - st2.mountH) < 1e-9) return false;
+  st2.mountH = +h.toFixed(2);
   return true;
 }
 
@@ -659,41 +668,41 @@ var M = {
   head: new THREE.MeshStandardMaterial({ color: 16777215, emissive: 16774102, emissiveIntensity: 0.6 }),
   tail: new THREE.MeshStandardMaterial({ color: 11540504, emissive: 9043968, emissiveIntensity: 0.6 })
 };
-for (const m of Object.values(M)) {
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = 2;
-  m.polygonOffsetUnits = 6;
+for (const m2 of Object.values(M)) {
+  m2.polygonOffset = true;
+  m2.polygonOffsetFactor = 2;
+  m2.polygonOffsetUnits = 6;
 }
-function paint(col) {
-  return new THREE.MeshStandardMaterial({ color: col, metalness: 0.45, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6, transparent: true });
+function paint(col2) {
+  return new THREE.MeshStandardMaterial({ color: col2, metalness: 0.45, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6, transparent: true });
 }
-function buildCar(col, bodyMat) {
-  const G = carGeos(), g = new THREE.Group(), pm = bodyMat || paint(col);
-  g.add(new THREE.Mesh(G.body, pm), new THREE.Mesh(G.glass, M.glass), new THREE.Mesh(G.roof, pm));
+function buildCar(col2, bodyMat) {
+  const G2 = carGeos(), g = new THREE.Group(), pm = bodyMat || paint(col2);
+  g.add(new THREE.Mesh(G2.body, pm), new THREE.Mesh(G2.glass, M.glass), new THREE.Mesh(G2.roof, pm));
   for (const [x, z] of [[1.42, 0.83], [1.42, -0.83], [-1.42, 0.83], [-1.42, -0.83]]) {
-    const t = new THREE.Mesh(G.tire, M.tire);
+    const t = new THREE.Mesh(G2.tire, M.tire);
     t.position.set(x, 0.33, z);
-    const r = new THREE.Mesh(G.rim, M.rim);
+    const r = new THREE.Mesh(G2.rim, M.rim);
     r.position.set(x, 0.33, z);
     g.add(t, r);
   }
   for (const z of [0.58, -0.58]) {
-    const h = new THREE.Mesh(G.lamp, M.head);
+    const h = new THREE.Mesh(G2.lamp, M.head);
     h.position.set(2.3, 0.72, z);
-    const t = new THREE.Mesh(G.lamp, M.tail);
+    const t = new THREE.Mesh(G2.lamp, M.tail);
     t.position.set(-2.36, 0.8, z);
     g.add(h, t);
   }
   for (const z of [0.98, -0.98]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.14), pm);
-    m.position.set(0.85, 1.02, z);
-    g.add(m);
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.14), pm);
+    m2.position.set(0.85, 1.02, z);
+    g.add(m2);
   }
   g.userData.paint = pm;
   return g;
 }
-function buildTruck(col) {
-  const g = new THREE.Group(), pm = paint(col), cab = paint("#2f6db5");
+function buildTruck(col2) {
+  const g = new THREE.Group(), pm = paint(col2), cab = paint("#2f6db5");
   const tr = new THREE.Mesh(new THREE.BoxGeometry(13.6, 2.85, 2.55), pm);
   tr.position.set(0, 1.15 + 1.425, 0);
   const chassis = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.3, 1), M.tire);
@@ -774,11 +783,11 @@ function themeColors() {
 var worldGroup = new THREE2.Group();
 scene.add(worldGroup);
 var worldMats = /* @__PURE__ */ new Set();
-function mat(col, glass) {
-  const m = new THREE2.MeshStandardMaterial({ color: col, roughness: glass ? 0.1 : 0.75, metalness: 0, transparent: true, opacity: glass ? 0.22 : 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
-  m.userData.glass = glass;
-  worldMats.add(m);
-  return m;
+function mat(col2, glass) {
+  const m2 = new THREE2.MeshStandardMaterial({ color: col2, roughness: glass ? 0.1 : 0.75, metalness: 0, transparent: true, opacity: glass ? 0.22 : 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
+  m2.userData.glass = glass;
+  worldMats.add(m2);
+  return m2;
 }
 function buildRoads() {
   scene.remove(roadGroup);
@@ -824,7 +833,7 @@ function buildWorldMeshes() {
     const og = new THREE2.Group();
     ob.group = og;
     worldGroup.add(og);
-    const m = mat(ob.col, ob.glass);
+    const m2 = mat(ob.col, ob.glass);
     for (const md of ob.models) {
       let g;
       if (md.k === "car") {
@@ -855,7 +864,7 @@ function buildWorldMeshes() {
       if (arr.length < 8) continue;
       const q = arr[0];
       const geo = q.s === "box" ? new THREE2.BoxGeometry(q.lx, q.z1 - q.z0, q.ly) : new THREE2.CylinderGeometry(q.r, q.r, q.z1 - q.z0, q.r > 1 ? 32 : 10);
-      const im = new THREE2.InstancedMesh(geo, m, arr.length), m4 = new THREE2.Matrix4(), qt = new THREE2.Quaternion().setFromAxisAngle(new THREE2.Vector3(0, 1, 0), q.yaw || 0), one = new THREE2.Vector3(1, 1, 1);
+      const im = new THREE2.InstancedMesh(geo, m2, arr.length), m4 = new THREE2.Matrix4(), qt = new THREE2.Quaternion().setFromAxisAngle(new THREE2.Vector3(0, 1, 0), q.yaw || 0), one = new THREE2.Vector3(1, 1, 1);
       arr.forEach((p, i) => {
         m4.compose(V(p.cx, p.cy, (p.z0 + p.z1) / 2), qt, one);
         im.setMatrixAt(i, m4);
@@ -868,9 +877,9 @@ function buildWorldMeshes() {
       let mesh;
       if (p.vis === "person") {
         const g = new THREE2.Group();
-        const body = new THREE2.Mesh(new THREE2.CylinderGeometry(0.17, 0.2, p.z1 - 0.25, 14), m);
+        const body = new THREE2.Mesh(new THREE2.CylinderGeometry(0.17, 0.2, p.z1 - 0.25, 14), m2);
         body.position.y = (p.z1 - 0.25) / 2;
-        const head = new THREE2.Mesh(new THREE2.SphereGeometry(0.12, 14, 10), m);
+        const head = new THREE2.Mesh(new THREE2.SphereGeometry(0.12, 14, 10), m2);
         head.position.y = p.z1 - 0.12;
         g.add(body, head);
         g.position.copy(V(p.cx, p.cy, 0));
@@ -896,13 +905,13 @@ function buildWorldMeshes() {
         mesh.position.copy(V(p.cx, p.cy, p.r * 0.32));
       } else if (p.vis === "dog") {
         const g = new THREE2.Group();
-        const body = new THREE2.Mesh(new THREE2.BoxGeometry(0.6, 0.22, 0.24), m);
+        const body = new THREE2.Mesh(new THREE2.BoxGeometry(0.6, 0.22, 0.24), m2);
         body.position.y = 0.38;
-        const head = new THREE2.Mesh(new THREE2.BoxGeometry(0.2, 0.2, 0.18), m);
+        const head = new THREE2.Mesh(new THREE2.BoxGeometry(0.2, 0.2, 0.18), m2);
         head.position.set(0.36, 0.5, 0);
         g.add(body, head);
         for (const [a, b] of [[0.22, 0.08], [0.22, -0.08], [-0.22, 0.08], [-0.22, -0.08]]) {
-          const l = new THREE2.Mesh(new THREE2.BoxGeometry(0.06, 0.28, 0.06), m);
+          const l = new THREE2.Mesh(new THREE2.BoxGeometry(0.06, 0.28, 0.06), m2);
           l.position.set(a, 0.14, b);
           g.add(l);
         }
@@ -910,15 +919,15 @@ function buildWorldMeshes() {
         g.rotation.y = p.yaw;
         mesh = g;
       } else if (p.s === "box") {
-        mesh = new THREE2.Mesh(new THREE2.BoxGeometry(p.lx, p.z1 - p.z0, p.ly), m);
+        mesh = new THREE2.Mesh(new THREE2.BoxGeometry(p.lx, p.z1 - p.z0, p.ly), m2);
         mesh.position.copy(V(p.cx, p.cy, (p.z0 + p.z1) / 2));
         mesh.rotation.y = p.yaw;
       } else if (p.s === "cyl") {
-        mesh = new THREE2.Mesh(new THREE2.CylinderGeometry(p.r, p.r, p.z1 - p.z0, p.r > 1 ? 32 : 14), m);
+        mesh = new THREE2.Mesh(new THREE2.CylinderGeometry(p.r, p.r, p.z1 - p.z0, p.r > 1 ? 32 : 14), m2);
         mesh.position.copy(V(p.cx, p.cy, (p.z0 + p.z1) / 2));
       } else {
         const dx = p.x2 - p.x1, dy = p.y2 - p.y1, len = Math.hypot(dx, dy);
-        mesh = new THREE2.Mesh(new THREE2.BoxGeometry(len, p.z1 - p.z0, Math.max(p.t, 0.015)), m);
+        mesh = new THREE2.Mesh(new THREE2.BoxGeometry(len, p.z1 - p.z0, Math.max(p.t, 0.015)), m2);
         mesh.position.copy(V((p.x1 + p.x2) / 2, (p.y1 + p.y2) / 2, (p.z0 + p.z1) / 2));
         mesh.rotation.y = Math.atan2(dy, dx);
       }
@@ -933,10 +942,10 @@ function buildWorldMeshes() {
 }
 function applyObjMode() {
   worldGroup.visible = S.objects !== "hidden";
-  for (const m of worldMats) {
-    m.opacity = m.userData.glass ? 0.22 : S.objects === "ghost" ? 0.18 : 1;
-    m.depthWrite = S.objects !== "ghost" && !m.userData.glass;
-    m.needsUpdate = true;
+  for (const m2 of worldMats) {
+    m2.opacity = m2.userData.glass ? 0.22 : S.objects === "ghost" ? 0.18 : 1;
+    m2.depthWrite = S.objects !== "ghost" && !m2.userData.glass;
+    m2.needsUpdate = true;
   }
   for (const k of ["glass", "tire", "rim", "head", "tail"]) {
     M[k].transparent = S.objects === "ghost";
@@ -1359,8 +1368,8 @@ function effRange(rho) {
   let lo = 0.3, hi = 2e3;
   if (rho * Math.exp(-2 * a * lo) / (lo * lo) < th) return 0;
   for (let i = 0; i < 60; i++) {
-    const m = (lo + hi) / 2;
-    rho * Math.exp(-2 * a * m) / (m * m) >= th ? lo = m : hi = m;
+    const m2 = (lo + hi) / 2;
+    rho * Math.exp(-2 * a * m2) / (m2 * m2) >= th ? lo = m2 : hi = m2;
   }
   return lo;
 }
@@ -1439,9 +1448,9 @@ function computeColumns(j, out) {
       out.BL[k] = 0;
       if (selfBlock(mx, my, H, dxR, dyR, Math.tan(elR))) out.BL[k] = 1;
       else {
-        const m = measure(rng, ox, oy, H, azR + j.ayaw, elR);
-        if (m) {
-          const R2 = m.R + (L.noise > 0 ? gauss(rng) * L.noise : 0);
+        const m2 = measure(rng, ox, oy, H, azR + j.ayaw, elR);
+        if (m2) {
+          const R2 = m2.R + (L.noise > 0 ? gauss(rng) * L.noise : 0);
           if (R2 >= 0.3) {
             const elN = els[jj], hz = R2 * Math.cos(elN), z = H + L.err.h + R2 * Math.sin(elN);
             const hx = mx + L.err.x + hz * cV, hy = my + hz * sV;
@@ -1449,10 +1458,10 @@ function computeColumns(j, out) {
             pa[k * 3 + 1] = z;
             pa[k * 3 + 2] = -(qy + hx * sq + hy * cq);
             out.Z[k] = z;
-            out.SG[k] = Math.log10(Math.max(m.sig / th, 1));
+            out.SG[k] = Math.log10(Math.max(m2.sig / th, 1));
             out.LY[k] = jj;
-            out.SRC[k] = m.src;
-            out.OID[k] = m.o && m.o.idx !== void 0 ? m.o.idx : -1;
+            out.SRC[k] = m2.src;
+            out.OID[k] = m2.o && m2.o.idx !== void 0 ? m2.o.idx : -1;
             ok = true;
           }
         }
@@ -1477,17 +1486,17 @@ ptsObj.renderOrder = 2;
 scene.add(ptsObj);
 var pointUsers = [ptsObj];
 var pointMats = [[ptsMat, 1]];
-function resizePoints(N) {
+function resizePoints(N2) {
   ptsGeo.dispose();
   ptsGeo = new THREE4.BufferGeometry();
-  const pos = new Float32Array(N * 3);
-  for (let k = 0; k < N; k++) pos[k * 3 + 1] = -1e5;
+  const pos = new Float32Array(N2 * 3);
+  for (let k = 0; k < N2; k++) pos[k * 3 + 1] = -1e5;
   ptsGeo.setAttribute("position", new THREE4.BufferAttribute(pos, 3));
-  ptsGeo.setAttribute("color", new THREE4.BufferAttribute(new Float32Array(N * 3), 3));
+  ptsGeo.setAttribute("color", new THREE4.BufferAttribute(new Float32Array(N2 * 3), 3));
   for (const p of pointUsers) p.geometry = ptsGeo;
 }
 function setPointSize(sz) {
-  for (const [m, f] of pointMats) m.size = sz * f;
+  for (const [m2, f] of pointMats) m2.size = sz * f;
 }
 var SRCCOL = ["#7d8792", "#1fb5a3", "#7fb8ff", "#9b6bff", "#bdbdbd", "#c08a3e", "#ff3b3b", "#f5f0a0"];
 var SRCNAME = ["grond", "object", "glas", "regen", "mist", "stof", "storing", "markering"];
@@ -1550,9 +1559,9 @@ function updateBeams(dt) {
     let len, hit2 = false;
     if (selfBlock(mx, my, H, dx, dy, Math.tan(elR))) len = 0.35;
     else {
-      const m = measure(rng, ox, oy, H, azR + yw, elR);
-      if (m) {
-        len = m.R;
+      const m2 = measure(rng, ox, oy, H, azR + yw, elR);
+      if (m2) {
+        len = m2.R;
         hit2 = true;
       } else len = Math.min(L.rmax, 60);
     }
@@ -1577,7 +1586,7 @@ function updateBeams(dt) {
 }
 
 // lw:virtual:lidar-worker
-var virtual_lidar_worker_default = '(()=>{var u={world:"street",rain:0,fog:0,dust:!1,dustD:.6,wet:!1,interf:!1,speed:8,objects:"full",ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0};var Ae=JSON.parse(JSON.stringify(u));var C=Math.PI/180;function Q(e){return function(){e|=0,e=e+1831565813|0;let r=Math.imul(e^e>>>15,1|e);return r=r+Math.imul(r^r>>>7,61|r)^r,((r^r>>>14)>>>0)/4294967296}}var R=(e,r)=>(e%r+r)%r;function _(e){return Math.sqrt(-2*Math.log(1-e()))*Math.cos(2*Math.PI*e())}var $={label:"Straat",build({O:e,box:r,cyl:n,wall:i,car:s,person:a}){let t,o={ground:"street",lanes:[0,3.5],x0:-60,x1:110,roads:[[-5.75,7.75]],start:0,end:46,dust:{dx:10,dy:-.5,r:4.5},hud:[["Voetganger","voetganger"],["Hond (0,5 m)","hond"]]};t=e("Voetganger",.35,"#e2557a",{key:!0}),a(t,u.ped.x,u.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=u.dog.x,t.hy=u.dog.y,t=e("Witte auto",.7,"#f1f4f6",{key:!0}),s(t,16,-3.6,0),t=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0}),s(t,25,4.6,Math.PI),t=e("Vrachtwagen-laadbak (vanaf 1,0 m)",.45,"#3d7cc9",{key:!0}),r(t,38,-3.4,6.5,2.4,1,3.6),t=e("Vrachtwagen-cabine en wielen",.45,"#2f5e98"),r(t,42.4,-3.4,2.2,2.4,.4,3.2);for(let c of[37.5,40.8])for(let f of[-2.4,-4.4])r(t,c,f,1,.3,0,1,0,"wheel");t=e("Slagboom (0,9\\u20131,0 m)",.6,"#e04848",{key:!0}),r(t,52,-.6,.1,7.6,.9,1),t=e("Slagboompaal",.5,"#cfd5da"),r(t,52,-4.8,.3,.3,0,1.1),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),i(t,-60,-5.9,110,-5.9,0,.15,.25),i(t,-60,7.9,110,7.9,0,.15,.25),t=e("Palen (\\xD8 12 cm)",.5,"#7fb03c",{key:!0});for(let c=-36;c<=100;c+=8)n(t,c+2,-7.2,.06,0,3.5);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,20,-7.6,.05,.8,1.7,2.4),t=e("Paal verkeersbord",.5,"#9aa3ab"),n(t,20,-7.6,.04,0,1.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),i(t,22,9.4,29,9.4,0,2.5,.04),t=e("Bushokje (dak en zijkant)",.4,"#7b8794"),r(t,25.5,10.4,7.2,2.2,2.5,2.65),i(t,22,9.4,22,11.4,0,2.5,.08),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),a(t,25.5,10.6),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-10,-10,8,1.4,0,1.3),t=e("Gebouw",.4,"#a7b0b8"),r(t,46,19,18,8,0,9),r(t,-26,16,14,8,0,7),r(t,8,17,12,7,0,6),t=e("Muur",.5,"#a7b0b8"),i(t,-60,-15,110,-15,0,2.5,.3),o},isMark(e,r){return Math.abs(r-1)<.07&&R(e,6)<3||Math.abs(r+5.45)<.07||Math.abs(r-7.45)<.07||e>30&&e<34&&r>-5.6&&r<7.6&&R(r+5.6,1)<.5},marks(e,r,n){for(let i=n.x0;i<n.x1;i+=6)e.push([i+1.5,1,3,.14]);r.push([-5.45,.14],[7.45,.14]);for(let i=-5.6;i<7.6;i+=1)e.push([32,i+.25,4,.5])}};var O={label:"Snelweg",build({O:e,box:r,cyl:n,wall:i,car:s,truck:a,person:t}){let o,c={ground:"highway",lanes:[-3.5,0,3.5],x0:-300,x1:1100,roads:[[-8.2,5.6],[6.3,17.6]],start:0,end:860,dust:{dx:12,dy:0,r:5},hud:[["Auto voor ons","auto voor ons"],["Verloren band (0,25 m)","verloren band"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:29}),s(o,40,0,0),o=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0,v:33}),s(o,14,3.5,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:30.5}),s(o,-26,0,0),o=e("Vrachtwagen met oplegger",.45,"#d9dde0",{key:!0,v:24}),a(o,70,-3.5),o=e("Motorrijder",.3,"#2d2f33",{key:!0,v:36}),r(o,-45,3.5,2.1,.75,0,1.5,0,!1),o.models.push({k:"moto",cx:-45,cy:3.5}),o.hx=-45,o.hy=3.5;for(let[f,h,b,m]of[[120,11.95,"#8c97a3",-31],[260,8.45,"#2b5aa8",-34],[360,15.45,"#e6e9ec",-28]])o=e("Tegenliggers",.6,b,{key:!0,v:m}),o.tid=f,s(o,f,h,Math.PI,b);o=e("Verloren band (0,25 m)",.08,"#1d1f22",{key:!0}),n(o,130,.2,.36,0,.25,"tire"),o.hx=130,o.hy=.2,o=e("Pechauto op pechstrook",.6,"#c7a12b",{key:!0}),s(o,330,-6.6,.05),o=e("Persoon op pechstrook",.35,"#ff7a1a",{key:!0}),t(o,u.ped.x,u.ped.y),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0}),i(o,-300,-8.8,1100,-8.8,.55,.8,.08),i(o,-300,18.2,1100,18.2,.55,.8,.08),o=e("Vangrailpalen",.4,"#8d959c");for(let f=-120;f<=1100;f+=4)r(o,f,-8.9,.1,.1,0,.8);o=e("Middenberm (New Jersey, 0,85 m)",.35,"#c5c3bc",{key:!0}),r(o,400,5.95,1400,.6,0,.85),o=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let f=-200;f<=1100;f+=100)r(o,f,-9.3,.12,.12,0,1);o=e("Portiek met borden",.5,"#8d959c",{key:!0}),r(o,240,-10,.5,.5,0,7.2),r(o,240,19,.5,.5,0,7.2),r(o,240,4.5,.6,29.5,6.5,7.1),o=e("Borden boven de weg (retro)",3,"#1f6fb8",{key:!0});for(let f of[-3.5,0,3.5])r(o,239.6,f,.12,3.3,5.3,6.9);o=e("Brug (onderkant 5,4 m)",.35,"#b0b4b3",{key:!0}),r(o,520,4.5,12,56,5.4,6.4);for(let f of[-11.5,5.95,20])r(o,520,f,1.2,1.2,0,5.4);return o=e("Geluidsmuur",.3,"#8b9a86"),i(o,-300,-14,1100,-14,0,4,.3),c},isMark(e,r){for(let n of[-1.75,1.75,10.2,13.7])if(Math.abs(r-n)<.08&&R(e,12)<3)return!0;for(let n of[-5.25,5.25,6.75,17.15])if(Math.abs(r-n)<.1)return!0;return!1},marks(e,r,n){for(let i of[-1.75,1.75,10.2,13.7])for(let s=n.x0;s<n.x1;s+=12)e.push([s+1.5,i,3,.16]);r.push([-5.25,.2],[5.25,.2],[6.75,.2],[17.15,.2])}};var ee={label:"Erf en akker",build({O:e,box:r,cyl:n,wall:i,person:s}){let a,t={ground:"farm",lanes:[0],x0:-40,x1:90,roads:[[-3,3]],start:0,end:40,dust:{dx:10,dy:0,r:5},hud:[["Persoon (in het veld)","persoon"],["Hond (0,5 m)","hond"]]};a=e("Persoon (in het veld)",.35,"#e2557a",{key:!0}),s(a,u.ped.x,u.ped.y),a=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(a,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),a.hx=u.dog.x,a.hy=u.dog.y,a=e("Ma\\xEFsrijen (0,8 m)",.2,"#6b9a3a",{key:!0});for(let o=0;o<12;o++)r(a,25,5+o*.75,40,.25,0,.8);a=e("Persoon tussen gewas",.35,"#e2557a",{key:!0}),s(a,22,8.4),a=e("Ronde balen",.3,"#d9b45a",{key:!0});for(let[o,c]of[[14,-6],[16,-6],[15,-7.7]])n(a,o,c,.75,0,1.5);a=e("Draadafsluiting (1,0 m)",.5,"#b9c0c6",{key:!0,thin:.003}),i(a,-30,-12,80,-12,.98,1.01,.01),i(a,-30,-12,80,-12,.48,.51,.01),a=e("Afsluitpalen (\\xD8 10 cm)",.3,"#8a6a45",{key:!0});for(let o=-30;o<=80;o+=5)n(a,o,-12,.05,0,1.2);a=e("Tractor",.4,"#2f8a3d",{key:!0}),r(a,32,-4.5,3.2,1.9,.6,1.6),r(a,31.5,-4.5,1.6,1.4,1.6,2.9);for(let[o,c,f]of[[30.7,-3.6,.8],[30.7,-5.4,.8],[33.3,-3.7,.5],[33.3,-5.3,.5]])n(a,o,c,f*.35,0,f*2,"twheel");a=e("Schuur",.4,"#a94f3c"),r(a,0,16,20,10,0,7),a=e("Silo",.6,"#c9ced2"),n(a,-16,12,3,0,12),a=e("Graanwagen (vanaf 1,1 m)",.4,"#d07a2a",{key:!0}),r(a,48,-4,5,2.3,1.1,3);for(let o of[47,49])for(let c of[-3,-5])r(a,o,c,1,.35,0,1.1,0,"wheel");return t},isMark(){return!1},marks(){}};var te={label:"Parkeerterrein",build({O:e,box:r,cyl:n,wall:i,car:s,person:a}){let t,o={ground:"parking",lanes:[0],x0:-30,x1:60,roads:[[-6.5,6.5]],start:0,end:14.8,dust:{dx:6,dy:0,r:3},hud:[["Kind (1,1 m)","kind"],["Hond (0,5 m)","hond"]]};return t=e("Kind (1,1 m)",.35,"#e2557a",{key:!0}),n(t,u.ped.x,u.ped.y,.16,0,1.1,"person"),t.hx=u.ped.x,t.hy=u.ped.y,t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=u.dog.x,t.hy=u.dog.y,t=e("Paaltje (\\xD8 10 cm, 0,9 m)",.5,"#e8b21c",{key:!0}),n(t,3.2,-.9,.05,0,.9),t=e("Schuine muur (45\\xB0)",.4,"#b8aea2",{key:!0}),i(t,7.4,2.4,10.2,-.4,0,1.4,.2),t=e("Glazen etalage",.08,"#8fc4ff",{glass:!0,key:!0}),i(t,16,-2.2,16,2.2,0,2.6,.04),t=e("Winkel (gevel)",.4,"#9aa3ab"),i(t,16,-6,16,-2.2,0,3.5,.3),i(t,16,2.2,16,6,0,3.5,.3),r(t,19,0,6,12,2.6,3.5),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),a(t,17.2,.4),t=e("Wielstop (12 cm)",.25,"#d9d9d9",{key:!0}),r(t,15.3,.2,.2,1.6,0,.12),t=e("Lage muur (40 cm)",.4,"#a7a092",{key:!0}),r(t,11.5,-1.8,.3,2,0,.4),t=e("Geparkeerde auto links",.6,"#c9ccd1",{key:!0}),s(t,6.5,3.6,0),t=e("Geparkeerde auto rechts",.6,"#2b5aa8",{key:!0}),s(t,1,-3.6,0),t=e("Bestelwagen rechts",.5,"#e6e9ec",{key:!0}),r(t,9.6,-3.8,5.4,2,.3,2.5),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-1.5,4.2,6,.9,0,1.2),t=e("Muur achter de wagen",.5,"#a7b0b8",{key:!0}),i(t,-6.4,-3,-6.4,3,0,2,.3),t=e("Paal achter (\\xD8 20 cm)",.5,"#7d8792",{key:!0}),n(t,-5.6,1,.1,0,1.8),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),i(t,-30,-6.6,60,-6.6,0,.15,.25),i(t,-30,6.6,60,6.6,0,.15,.25),o},isMark(e,r){let n=Math.abs(r);return n>2.6&&n<6&&R(e+1.25,2.6)<.12},marks(e,r,n){for(let i=n.x0;i<n.x1;i+=2.6)for(let s of[4.3,-4.3])e.push([i-1.25+.06,s,.12,3.4])}};var Pe={street:$,highway:O,farm:ee,parking:te},H=null;var re=[];function oe(e){H=e}function ne(e,r){let n=Pe[H.ground];return n&&n.isMark?n.isMark(e,r):!1}var M={preset:"vlp16",type:"rot",hfov:360,hres:.2,layers:16,vfov:30,vcenter:0,rmax:100,freq:10,mount:"roofM",mountH:1.85,mountYaw:0,err:{yaw:0,pitch:0,h:0,x:0},echo:"first",noise:.02,deskew:!0,color:"height",psize:1,beams:!0,live:!1},Qe=JSON.parse(JSON.stringify(M));var se=[{x0:-4.66,x1:0,y0:-.92,y1:.92,z0:.25,z1:.97},{x0:-3.88,x1:-1.33,y0:-.76,y1:.76,z0:.97,z1:1.43}];var ae={front:{x:.06,y:0,yaw:0,kind:"bumper",label:"Voorbumper / grille, midden"},cornerL:{x:-.3,y:.95,yaw:45,kind:"bumper",label:"Hoek linksvoor (45\\xB0)"},cornerR:{x:-.3,y:-.95,yaw:-45,kind:"bumper",label:"Hoek rechtsvoor (\\u221245\\xB0)"},rear:{x:-4.72,y:0,yaw:180,kind:"bumper",label:"Achterbumper, midden"},rearL:{x:-4.36,y:.95,yaw:135,kind:"bumper",label:"Hoek linksachter (135\\xB0)"},rearR:{x:-4.36,y:-.95,yaw:-135,kind:"bumper",label:"Hoek rechtsachter (\\u2212135\\xB0)"},mirrorL:{x:-1.2,y:1.02,yaw:90,kind:"mirror",label:"Buitenspiegel links (90\\xB0)"},mirrorR:{x:-1.2,y:-1.02,yaw:-90,kind:"mirror",label:"Buitenspiegel rechts (\\u221290\\xB0)"},screen:{x:-1.42,y:0,yaw:0,kind:"inside",label:"Achter de voorruit"},roofF:{x:-1.7,y:0,yaw:0,kind:"roof",label:"Dak, boven voorruit"},roofM:{x:-2.55,y:0,yaw:0,kind:"roof",label:"Dak, midden"},roofR:{x:-3.5,y:0,yaw:0,kind:"roof",label:"Dak, achteraan"},center:{x:-2.33,y:0,yaw:0,kind:"inside",label:"Midden van de wagen (vloer)"}};function ie(e){let r=ae[e.mount]||ae.front;return{x:r.x,y:r.y,yaw:(r.yaw+(e.mountYaw||0))*Math.PI/180}}var fe={name:"grond",rho:.2};function ue(e,r,n,i,s,a){for(let t of se){let o=0,c=1e9;if(Math.abs(i)<1e-12){if(e<t.x0||e>t.x1)continue}else{let x=(t.x0-e)/i,d=(t.x1-e)/i;x>d&&([x,d]=[d,x]),o=Math.max(o,x),c=Math.min(c,d)}if(Math.abs(s)<1e-12){if(r<t.y0||r>t.y1)continue}else{let x=(t.y0-r)/s,d=(t.y1-r)/s;x>d&&([x,d]=[d,x]),o=Math.max(o,x),c=Math.min(c,d)}if(a<-1e-9&&(c=Math.min(c,-n/a)),c<=o)continue;let f=n+o*a,h=n+c*a,b=Math.min(f,h);if(Math.max(f,h)>=t.z0&&b<=t.z1)return!0}return!1}var z=new Float64Array(96),D=new Array(96),L=720,I=2*Math.PI,V=null;re.push(()=>{V=null});function Re(e,r,n){let i=n.x2-n.x1,s=n.y2-n.y1,a=i*i+s*s,t=a>0?((e-n.x1)*i+(r-n.y1)*s)/a:0;return t=Math.max(0,Math.min(1,t)),Math.hypot(n.x1+t*i-e,n.y1+t*s-r)}function ce(e,r,n,i){let s=new Array(L);for(let a=0;a<L;a++)s[a]=[];for(let a of H.prims){let t,o,c;if(a.k===0){if(c=Re(e,r,a),c>i)continue;let m=Math.atan2(a.y1-r,a.x1-e),x=Math.atan2(a.y2-r,a.x2-e),d=R(x-m+Math.PI,I)-Math.PI;t=d>=0?m:x,o=Math.abs(d)}else{let m=a.cx-e,x=a.cy-r,d=Math.hypot(m,x);if(c=Math.max(0,d-a.r),c>i)continue;let y=d>a.r+1e-6?Math.asin(a.r/d):Math.PI;t=Math.atan2(x,m)-y,o=2*y}let f=c>.001?Math.atan((n+.25)/c):Math.PI;if(t-=f,o+=2*f,o>=I){for(let m=0;m<L;m++)s[m].push(a);continue}let h=Math.floor(R(t+Math.PI,I)/I*L),b=Math.ceil(o/I*L)+1;for(let m=0;m<b;m++)s[(h+m)%L].push(a)}V=s}function Se(e,r,n,i){let s=H.dustC,a=e-s.cx,t=r-s.cy,o=a*n+t*i,c=a*a+t*t-s.r*s.r,f=o*o-c;if(f<0)return null;let h=Math.sqrt(f),b=Math.max(-o-h,0),m=-o+h;return m>b?[b,m]:null}function ze(e,r,n,i,s,a){let t=Math.cos(s),o=Math.sin(s),c=Math.tan(a),f=Math.cos(a),h=0,b=V?V[Math.floor(R(s+Math.PI,I)/I*L)%L]:H.prims;for(let l of b){let p;if(l.k===0){let k=l.x2-l.x1,g=l.y2-l.y1,v=t*g-o*k;if(v>-1e-12&&v<1e-12)continue;let S=l.x1-r,B=l.y1-n;if(p=(S*g-B*k)/v,p<.05)continue;let E=(S*o-B*t)/v;if(E<0||E>1)continue}else{let k=r-l.cx,g=n-l.cy,v=k*t+g*o,S=k*k+g*g-l.r*l.r,B=v*v-S;if(B<0||(p=-v-Math.sqrt(B),p<.05))continue}let w=i+p*c;if(!(w<l.z0||w>l.z1)&&(z[h]=p,D[h]=l.o,h++,h>92))break}c<-1e-6&&(z[h]=-i/c,D[h]=fe,h++);for(let l=1;l<h;l++){let p=z[l],w=D[l],k=l-1;for(;k>=0&&z[k]>p;)z[k+1]=z[k],D[k+1]=D[k],k--;z[k+1]=p,D[k+1]=w}let m=1,x=-1,d=null,y=!1;for(let l=0;l<h;l++){let p=D[l];if(p.glass){if(e()<.85){m*=.8;continue}y=!0}x=z[l],d=p;break}return{dx:t,dy:o,cE:f,hT:x,hO:d,trans:m,glassHit:y}}var Le=()=>u.fog*.06+u.rain*.012,G=()=>.1/(M.rmax*M.rmax);function le(e,r,n,i,s,a){let t=ze(e,r,n,i,s,a),o=Le(),c=G(),f=[],h=u.dust?Se(r,n,t.dx,t.dy):null,b=u.dustD*.12;if(t.hO){let y=t.hT/t.cE,l=t.hO.rho,p=1;if(t.hO===fe){p=0;let g=Math.abs(Math.sin(a));ne(r+t.hT*t.dx,n+t.hT*t.dy)?(p=7,l=(u.wet?.25:.6)*Math.sqrt(g)):l=(u.wet?.02:H.ground==="farm"?.15:.2)*g}t.glassHit&&(l=.08,p=2),t.hO.thin&&(l*=Math.min(1,t.hO.thin/(.003*y+.008)));let w=1;if(h){let g=Math.max(0,Math.min(h[1],t.hT)-h[0]);w=Math.exp(-2*b*g/t.cE)}let k=l*t.trans*Math.exp(-2*o*y)*w/(y*y);k>=c&&y>=.3&&f.push({R:y,sig:k,src:p,o:t.hO})}let m=f.length?f[0].R:1e9,x=(y,l,p,w,k)=>{if(y<=0)return;let g=w-Math.log(1-e())/y;if(g>=k||g>=m||g<.3)return;let v=l*Math.exp(-2*o*g)/(g*g);v>=c&&f.push({R:g,sig:v,src:p,o:null})};if(u.rain>0&&x(u.rain*.012,.0015,3,0,1e9),u.fog>0&&x(u.fog*.03,.002,4,0,1e9),h&&x(u.dustD*.5,.006,5,h[0]/t.cE,h[1]/t.cE),u.interf&&e()<.004&&f.push({R:1+e()*Math.min(M.rmax*.6,40),sig:c*3,src:6,o:null}),!f.length)return null;let d=f[0];if(M.echo==="first")for(let y of f)y.R<d.R&&(d=y);else if(M.echo==="last")for(let y of f)y.R>d.R&&(d=y);else for(let y of f)y.sig>d.sig&&(d=y);return d}var de=()=>ie(M);function he(e){return{pos:new Float32Array(e*3),Z:new Float32Array(e),SG:new Float32Array(e),LY:new Uint8Array(e),SRC:new Uint8Array(e),OID:new Int16Array(e),BL:new Uint8Array(e)}}var me=e=>[e.pos.buffer,e.Z.buffer,e.SG.buffer,e.LY.buffer,e.SRC.buffer,e.OID.buffer,e.BL.buffer];function ye(e,r){let n=de(),i=e.nL,s=e.els,a=M.mountH,t=n.x,o=n.y,c=n.yaw,f=M.err.yaw*C,h=M.err.pitch*C,b=G(),m=Math.cos(e.ayaw),x=Math.sin(e.ayaw),d=Math.cos(e.qyaw),y=Math.sin(e.qyaw),l=M.type==="rot",p=r.pos;for(let w=e.i0;w<=e.i1;w++){let k=Q((e.seed^Math.imul(w+1,2654435761))>>>0),g=e.az0+(w+.5)*e.step,v=g*C,S=v+f+c,B=Math.cos(S),E=Math.sin(S),pe=Math.cos(v),W=v+c,xe=Math.cos(W),ke=Math.sin(W),F=e.v&&l?e.v*R(g+180,360)/360/M.freq:0,ge=e.ax+F,Me=ge+t*m-o*x,be=e.ay+t*x+o*m,we=e.qx+(e.shiftQ?F:0),ve=e.qy;for(let T=0;T<i;T++){let P=(w-e.i0)*i+T,j=s[T]+h*pe,J=!1;if(r.BL[P]=0,ue(t,o,a,B,E,Math.tan(j)))r.BL[P]=1;else{let A=le(k,Me,be,a,S+e.ayaw,j);if(A){let q=A.R+(M.noise>0?_(k)*M.noise:0);if(q>=.3){let U=s[T],Y=q*Math.cos(U),Z=a+M.err.h+q*Math.sin(U),K=t+M.err.x+Y*xe,X=o+Y*ke;p[P*3]=we+K*d-X*y,p[P*3+1]=Z,p[P*3+2]=-(ve+K*y+X*d),r.Z[P]=Z,r.SG[P]=Math.log10(Math.max(A.sig/b,1)),r.LY[P]=T,r.SRC[P]=A.src,r.OID[P]=A.o&&A.o.idx!==void 0?A.o.idx:-1,J=!0}}}J||(p[P*3]=0,p[P*3+1]=-1e5,p[P*3+2]=0,r.OID[P]=-2)}}}function Be(e){let r=[];for(let s of e.objs)r[s.idx]=s;let n=e.prims,i=[];for(let s=0;s<n.length;s+=8){let a=r[n[s+1]];n[s]===0?i.push({k:0,o:a,x1:n[s+2],y1:n[s+3],x2:n[s+4],y2:n[s+5],z0:n[s+6],z1:n[s+7]}):i.push({k:1,o:a,cx:n[s+2],cy:n[s+3],r:n[s+4],z0:n[s+6],z1:n[s+7]})}return{ground:e.ground,dustC:e.dustC,objs:r,prims:i}}var N=null;self.onmessage=e=>{let r=e.data,n=performance.now();Object.assign(u,r.S),Object.assign(M,r.L),r.world.prims&&(N=Be(r.world)),N.dustC=r.world.dustC,oe(N),r.bin&&ce(r.bin.ox,r.bin.oy,r.bin.margin,r.bin.rc);let i=(r.job.i1-r.job.i0+1)*r.job.nL,s=he(i);ye(r.job,s),self.postMessage({job:r.job,out:s,ms:performance.now()-n},me(s))};})();\n';
+var virtual_lidar_worker_default = '(()=>{var u={world:"street",rain:0,fog:0,dust:!1,dustD:.6,wet:!1,interf:!1,speed:8,objects:"full",ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0};var Ae=JSON.parse(JSON.stringify(u));var C=Math.PI/180;function Q(e){return function(){e|=0,e=e+1831565813|0;let r=Math.imul(e^e>>>15,1|e);return r=r+Math.imul(r^r>>>7,61|r)^r,((r^r>>>14)>>>0)/4294967296}}var R=(e,r)=>(e%r+r)%r;function _(e){return Math.sqrt(-2*Math.log(1-e()))*Math.cos(2*Math.PI*e())}var $={label:"Straat",build({O:e,box:r,cyl:n,wall:i,car:s,person:a}){let t,o={ground:"street",lanes:[0,3.5],x0:-60,x1:110,roads:[[-5.75,7.75]],start:0,end:46,dust:{dx:10,dy:-.5,r:4.5},hud:[["Voetganger","voetganger"],["Hond (0,5 m)","hond"]]};t=e("Voetganger",.35,"#e2557a",{key:!0}),a(t,u.ped.x,u.ped.y),t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=u.dog.x,t.hy=u.dog.y,t=e("Witte auto",.7,"#f1f4f6",{key:!0}),s(t,16,-3.6,0),t=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0}),s(t,25,4.6,Math.PI),t=e("Vrachtwagen-laadbak (vanaf 1,0 m)",.45,"#3d7cc9",{key:!0}),r(t,38,-3.4,6.5,2.4,1,3.6),t=e("Vrachtwagen-cabine en wielen",.45,"#2f5e98"),r(t,42.4,-3.4,2.2,2.4,.4,3.2);for(let c of[37.5,40.8])for(let f of[-2.4,-4.4])r(t,c,f,1,.3,0,1,0,"wheel");t=e("Slagboom (0,9\\u20131,0 m)",.6,"#e04848",{key:!0}),r(t,52,-.6,.1,7.6,.9,1),t=e("Slagboompaal",.5,"#cfd5da"),r(t,52,-4.8,.3,.3,0,1.1),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),i(t,-60,-5.9,110,-5.9,0,.15,.25),i(t,-60,7.9,110,7.9,0,.15,.25),t=e("Palen (\\xD8 12 cm)",.5,"#7fb03c",{key:!0});for(let c=-36;c<=100;c+=8)n(t,c+2,-7.2,.06,0,3.5);return t=e("Verkeersbord (retroreflecterend)",3,"#2a8fd6",{key:!0}),r(t,20,-7.6,.05,.8,1.7,2.4),t=e("Paal verkeersbord",.5,"#9aa3ab"),n(t,20,-7.6,.04,0,1.7),t=e("Glaswand bushokje",.08,"#8fc4ff",{glass:!0,key:!0}),i(t,22,9.4,29,9.4,0,2.5,.04),t=e("Bushokje (dak en zijkant)",.4,"#7b8794"),r(t,25.5,10.4,7.2,2.2,2.5,2.65),i(t,22,9.4,22,11.4,0,2.5,.08),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),a(t,25.5,10.6),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-10,-10,8,1.4,0,1.3),t=e("Gebouw",.4,"#a7b0b8"),r(t,46,19,18,8,0,9),r(t,-26,16,14,8,0,7),r(t,8,17,12,7,0,6),t=e("Muur",.5,"#a7b0b8"),i(t,-60,-15,110,-15,0,2.5,.3),o},isMark(e,r){return Math.abs(r-1)<.07&&R(e,6)<3||Math.abs(r+5.45)<.07||Math.abs(r-7.45)<.07||e>30&&e<34&&r>-5.6&&r<7.6&&R(r+5.6,1)<.5},marks(e,r,n){for(let i=n.x0;i<n.x1;i+=6)e.push([i+1.5,1,3,.14]);r.push([-5.45,.14],[7.45,.14]);for(let i=-5.6;i<7.6;i+=1)e.push([32,i+.25,4,.5])}};var O={label:"Snelweg",build({O:e,box:r,cyl:n,wall:i,car:s,truck:a,person:t}){let o,c={ground:"highway",lanes:[-3.5,0,3.5],x0:-300,x1:1100,roads:[[-8.2,5.6],[6.3,17.6]],start:0,end:860,dust:{dx:12,dy:0,r:5},hud:[["Auto voor ons","auto voor ons"],["Verloren band (0,25 m)","verloren band"]]};o=e("Auto voor ons",.7,"#f1f4f6",{key:!0,v:29}),s(o,40,0,0),o=e("Zwarte auto (5 %)",.05,"#16191c",{key:!0,v:33}),s(o,14,3.5,0),o=e("Auto achter ons",.5,"#b3262b",{key:!0,v:30.5}),s(o,-26,0,0),o=e("Vrachtwagen met oplegger",.45,"#d9dde0",{key:!0,v:24}),a(o,70,-3.5),o=e("Motorrijder",.3,"#2d2f33",{key:!0,v:36}),r(o,-45,3.5,2.1,.75,0,1.5,0,!1),o.models.push({k:"moto",cx:-45,cy:3.5}),o.hx=-45,o.hy=3.5;for(let[f,h,b,m]of[[120,11.95,"#8c97a3",-31],[260,8.45,"#2b5aa8",-34],[360,15.45,"#e6e9ec",-28]])o=e("Tegenliggers",.6,b,{key:!0,v:m}),o.tid=f,s(o,f,h,Math.PI,b);o=e("Verloren band (0,25 m)",.08,"#1d1f22",{key:!0}),n(o,130,.2,.36,0,.25,"tire"),o.hx=130,o.hy=.2,o=e("Pechauto op pechstrook",.6,"#c7a12b",{key:!0}),s(o,330,-6.6,.05),o=e("Persoon op pechstrook",.35,"#ff7a1a",{key:!0}),t(o,u.ped.x,u.ped.y),o=e("Vangrail (0,55\\u20130,8 m)",.6,"#c3c9ce",{key:!0}),i(o,-300,-8.8,1100,-8.8,.55,.8,.08),i(o,-300,18.2,1100,18.2,.55,.8,.08),o=e("Vangrailpalen",.4,"#8d959c");for(let f=-120;f<=1100;f+=4)r(o,f,-8.9,.1,.1,0,.8);o=e("Middenberm (New Jersey, 0,85 m)",.35,"#c5c3bc",{key:!0}),r(o,400,5.95,1400,.6,0,.85),o=e("Hectometerpaaltjes (retro)",2,"#f2f4f5",{key:!0});for(let f=-200;f<=1100;f+=100)r(o,f,-9.3,.12,.12,0,1);o=e("Portiek met borden",.5,"#8d959c",{key:!0}),r(o,240,-10,.5,.5,0,7.2),r(o,240,19,.5,.5,0,7.2),r(o,240,4.5,.6,29.5,6.5,7.1),o=e("Borden boven de weg (retro)",3,"#1f6fb8",{key:!0});for(let f of[-3.5,0,3.5])r(o,239.6,f,.12,3.3,5.3,6.9);o=e("Brug (onderkant 5,4 m)",.35,"#b0b4b3",{key:!0}),r(o,520,4.5,12,56,5.4,6.4);for(let f of[-11.5,5.95,20])r(o,520,f,1.2,1.2,0,5.4);return o=e("Tunnel (120 m)",.35,"#9c9f9b",{key:!0}),r(o,700,4.5,120,29.6,6,6.8),i(o,640,-9.6,760,-9.6,0,6,.4),i(o,640,18.6,760,18.6,0,6,.4),o=e("Geluidsmuur",.3,"#8b9a86"),i(o,-300,-14,1100,-14,0,4,.3),c},isMark(e,r){for(let n of[-1.75,1.75,10.2,13.7])if(Math.abs(r-n)<.08&&R(e,12)<3)return!0;for(let n of[-5.25,5.25,6.75,17.15])if(Math.abs(r-n)<.1)return!0;return!1},marks(e,r,n){for(let i of[-1.75,1.75,10.2,13.7])for(let s=n.x0;s<n.x1;s+=12)e.push([s+1.5,i,3,.16]);r.push([-5.25,.2],[5.25,.2],[6.75,.2],[17.15,.2])}};var ee={label:"Erf en akker",build({O:e,box:r,cyl:n,wall:i,person:s}){let a,t={ground:"farm",lanes:[0],x0:-40,x1:90,roads:[[-3,3]],start:0,end:40,dust:{dx:10,dy:0,r:5},hud:[["Persoon (in het veld)","persoon"],["Hond (0,5 m)","hond"]]};a=e("Persoon (in het veld)",.35,"#e2557a",{key:!0}),s(a,u.ped.x,u.ped.y),a=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(a,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),a.hx=u.dog.x,a.hy=u.dog.y,a=e("Ma\\xEFsrijen (0,8 m)",.2,"#6b9a3a",{key:!0});for(let o=0;o<12;o++)r(a,25,5+o*.75,40,.25,0,.8);a=e("Persoon tussen gewas",.35,"#e2557a",{key:!0}),s(a,22,8.4),a=e("Ronde balen",.3,"#d9b45a",{key:!0});for(let[o,c]of[[14,-6],[16,-6],[15,-7.7]])n(a,o,c,.75,0,1.5);a=e("Draadafsluiting (1,0 m)",.5,"#b9c0c6",{key:!0,thin:.003}),i(a,-30,-12,80,-12,.98,1.01,.01),i(a,-30,-12,80,-12,.48,.51,.01),a=e("Afsluitpalen (\\xD8 10 cm)",.3,"#8a6a45",{key:!0});for(let o=-30;o<=80;o+=5)n(a,o,-12,.05,0,1.2);a=e("Tractor",.4,"#2f8a3d",{key:!0}),r(a,32,-4.5,3.2,1.9,.6,1.6),r(a,31.5,-4.5,1.6,1.4,1.6,2.9);for(let[o,c,f]of[[30.7,-3.6,.8],[30.7,-5.4,.8],[33.3,-3.7,.5],[33.3,-5.3,.5]])n(a,o,c,f*.35,0,f*2,"twheel");a=e("Schuur",.4,"#a94f3c"),r(a,0,16,20,10,0,7),a=e("Silo",.6,"#c9ced2"),n(a,-16,12,3,0,12),a=e("Graanwagen (vanaf 1,1 m)",.4,"#d07a2a",{key:!0}),r(a,48,-4,5,2.3,1.1,3);for(let o of[47,49])for(let c of[-3,-5])r(a,o,c,1,.35,0,1.1,0,"wheel");return t},isMark(){return!1},marks(){}};var te={label:"Parkeerterrein",build({O:e,box:r,cyl:n,wall:i,car:s,person:a}){let t,o={ground:"parking",lanes:[0],x0:-30,x1:60,roads:[[-6.5,6.5]],start:0,end:14.8,dust:{dx:6,dy:0,r:3},hud:[["Kind (1,1 m)","kind"],["Hond (0,5 m)","hond"]]};return t=e("Kind (1,1 m)",.35,"#e2557a",{key:!0}),n(t,u.ped.x,u.ped.y,.16,0,1.1,"person"),t.hx=u.ped.x,t.hy=u.ped.y,t=e("Hond (0,5 m)",.3,"#c98a4b",{key:!0}),r(t,u.dog.x,u.dog.y,.75,.28,0,.5,.4,"dog"),t.hx=u.dog.x,t.hy=u.dog.y,t=e("Paaltje (\\xD8 10 cm, 0,9 m)",.5,"#e8b21c",{key:!0}),n(t,3.2,-.9,.05,0,.9),t=e("Schuine muur (45\\xB0)",.4,"#b8aea2",{key:!0}),i(t,7.4,2.4,10.2,-.4,0,1.4,.2),t=e("Glazen etalage",.08,"#8fc4ff",{glass:!0,key:!0}),i(t,16,-2.2,16,2.2,0,2.6,.04),t=e("Winkel (gevel)",.4,"#9aa3ab"),i(t,16,-6,16,-2.2,0,3.5,.3),i(t,16,2.2,16,6,0,3.5,.3),r(t,19,0,6,12,2.6,3.5),t=e("Persoon achter glas",.35,"#e2557a",{key:!0}),a(t,17.2,.4),t=e("Wielstop (12 cm)",.25,"#d9d9d9",{key:!0}),r(t,15.3,.2,.2,1.6,0,.12),t=e("Lage muur (40 cm)",.4,"#a7a092",{key:!0}),r(t,11.5,-1.8,.3,2,0,.4),t=e("Geparkeerde auto links",.6,"#c9ccd1",{key:!0}),s(t,6.5,3.6,0),t=e("Geparkeerde auto rechts",.6,"#2b5aa8",{key:!0}),s(t,1,-3.6,0),t=e("Bestelwagen rechts",.5,"#e6e9ec",{key:!0}),r(t,9.6,-3.8,5.4,2,.3,2.5),t=e("Haag",.15,"#4f9a52",{key:!0}),r(t,-1.5,4.2,6,.9,0,1.2),t=e("Muur achter de wagen",.5,"#a7b0b8",{key:!0}),i(t,-6.4,-3,-6.4,3,0,2,.3),t=e("Paal achter (\\xD8 20 cm)",.5,"#7d8792",{key:!0}),n(t,-5.6,1,.1,0,1.8),t=e("Stoeprand (15 cm)",.25,"#9aa3ab",{key:!0}),i(t,-30,-6.6,60,-6.6,0,.15,.25),i(t,-30,6.6,60,6.6,0,.15,.25),o},isMark(e,r){let n=Math.abs(r);return n>2.6&&n<6&&R(e+1.25,2.6)<.12},marks(e,r,n){for(let i=n.x0;i<n.x1;i+=2.6)for(let s of[4.3,-4.3])e.push([i-1.25+.06,s,.12,3.4])}};var Pe={street:$,highway:O,farm:ee,parking:te},H=null;var re=[];function oe(e){H=e}function ne(e,r){let n=Pe[H.ground];return n&&n.isMark?n.isMark(e,r):!1}var M={preset:"vlp16",type:"rot",hfov:360,hres:.2,layers:16,vfov:30,vcenter:0,rmax:100,freq:10,mount:"roofM",mountH:1.85,mountYaw:0,err:{yaw:0,pitch:0,h:0,x:0},echo:"first",noise:.02,deskew:!0,color:"height",psize:1,beams:!0,live:!1},Qe=JSON.parse(JSON.stringify(M));var se=[{x0:-4.66,x1:0,y0:-.92,y1:.92,z0:.25,z1:.97},{x0:-3.88,x1:-1.33,y0:-.76,y1:.76,z0:.97,z1:1.43}];var ae={front:{x:.06,y:0,yaw:0,kind:"bumper",label:"Voorbumper / grille, midden"},cornerL:{x:-.3,y:.95,yaw:45,kind:"bumper",label:"Hoek linksvoor (45\\xB0)"},cornerR:{x:-.3,y:-.95,yaw:-45,kind:"bumper",label:"Hoek rechtsvoor (\\u221245\\xB0)"},rear:{x:-4.72,y:0,yaw:180,kind:"bumper",label:"Achterbumper, midden"},rearL:{x:-4.36,y:.95,yaw:135,kind:"bumper",label:"Hoek linksachter (135\\xB0)"},rearR:{x:-4.36,y:-.95,yaw:-135,kind:"bumper",label:"Hoek rechtsachter (\\u2212135\\xB0)"},mirrorL:{x:-1.2,y:1.02,yaw:90,kind:"mirror",label:"Buitenspiegel links (90\\xB0)"},mirrorR:{x:-1.2,y:-1.02,yaw:-90,kind:"mirror",label:"Buitenspiegel rechts (\\u221290\\xB0)"},screen:{x:-1.42,y:0,yaw:0,kind:"inside",label:"Achter de voorruit"},roofF:{x:-1.7,y:0,yaw:0,kind:"roof",label:"Dak, boven voorruit"},roofM:{x:-2.55,y:0,yaw:0,kind:"roof",label:"Dak, midden"},roofR:{x:-3.5,y:0,yaw:0,kind:"roof",label:"Dak, achteraan"},center:{x:-2.33,y:0,yaw:0,kind:"inside",label:"Midden van de wagen (vloer)"}};function ie(e){let r=ae[e.mount]||ae.front;return{x:r.x,y:r.y,yaw:(r.yaw+(e.mountYaw||0))*Math.PI/180}}var fe={name:"grond",rho:.2};function ue(e,r,n,i,s,a){for(let t of se){let o=0,c=1e9;if(Math.abs(i)<1e-12){if(e<t.x0||e>t.x1)continue}else{let x=(t.x0-e)/i,d=(t.x1-e)/i;x>d&&([x,d]=[d,x]),o=Math.max(o,x),c=Math.min(c,d)}if(Math.abs(s)<1e-12){if(r<t.y0||r>t.y1)continue}else{let x=(t.y0-r)/s,d=(t.y1-r)/s;x>d&&([x,d]=[d,x]),o=Math.max(o,x),c=Math.min(c,d)}if(a<-1e-9&&(c=Math.min(c,-n/a)),c<=o)continue;let f=n+o*a,h=n+c*a,b=Math.min(f,h);if(Math.max(f,h)>=t.z0&&b<=t.z1)return!0}return!1}var z=new Float64Array(96),D=new Array(96),L=720,T=2*Math.PI,V=null;re.push(()=>{V=null});function Re(e,r,n){let i=n.x2-n.x1,s=n.y2-n.y1,a=i*i+s*s,t=a>0?((e-n.x1)*i+(r-n.y1)*s)/a:0;return t=Math.max(0,Math.min(1,t)),Math.hypot(n.x1+t*i-e,n.y1+t*s-r)}function ce(e,r,n,i){let s=new Array(L);for(let a=0;a<L;a++)s[a]=[];for(let a of H.prims){let t,o,c;if(a.k===0){if(c=Re(e,r,a),c>i)continue;let m=Math.atan2(a.y1-r,a.x1-e),x=Math.atan2(a.y2-r,a.x2-e),d=R(x-m+Math.PI,T)-Math.PI;t=d>=0?m:x,o=Math.abs(d)}else{let m=a.cx-e,x=a.cy-r,d=Math.hypot(m,x);if(c=Math.max(0,d-a.r),c>i)continue;let y=d>a.r+1e-6?Math.asin(a.r/d):Math.PI;t=Math.atan2(x,m)-y,o=2*y}let f=c>.001?Math.atan((n+.25)/c):Math.PI;if(t-=f,o+=2*f,o>=T){for(let m=0;m<L;m++)s[m].push(a);continue}let h=Math.floor(R(t+Math.PI,T)/T*L),b=Math.ceil(o/T*L)+1;for(let m=0;m<b;m++)s[(h+m)%L].push(a)}V=s}function Se(e,r,n,i){let s=H.dustC,a=e-s.cx,t=r-s.cy,o=a*n+t*i,c=a*a+t*t-s.r*s.r,f=o*o-c;if(f<0)return null;let h=Math.sqrt(f),b=Math.max(-o-h,0),m=-o+h;return m>b?[b,m]:null}function ze(e,r,n,i,s,a){let t=Math.cos(s),o=Math.sin(s),c=Math.tan(a),f=Math.cos(a),h=0,b=V?V[Math.floor(R(s+Math.PI,T)/T*L)%L]:H.prims;for(let l of b){let p;if(l.k===0){let k=l.x2-l.x1,g=l.y2-l.y1,v=t*g-o*k;if(v>-1e-12&&v<1e-12)continue;let S=l.x1-r,B=l.y1-n;if(p=(S*g-B*k)/v,p<.05)continue;let E=(S*o-B*t)/v;if(E<0||E>1)continue}else{let k=r-l.cx,g=n-l.cy,v=k*t+g*o,S=k*k+g*g-l.r*l.r,B=v*v-S;if(B<0||(p=-v-Math.sqrt(B),p<.05))continue}let w=i+p*c;if(!(w<l.z0||w>l.z1)&&(z[h]=p,D[h]=l.o,h++,h>92))break}c<-1e-6&&(z[h]=-i/c,D[h]=fe,h++);for(let l=1;l<h;l++){let p=z[l],w=D[l],k=l-1;for(;k>=0&&z[k]>p;)z[k+1]=z[k],D[k+1]=D[k],k--;z[k+1]=p,D[k+1]=w}let m=1,x=-1,d=null,y=!1;for(let l=0;l<h;l++){let p=D[l];if(p.glass){if(e()<.85){m*=.8;continue}y=!0}x=z[l],d=p;break}return{dx:t,dy:o,cE:f,hT:x,hO:d,trans:m,glassHit:y}}var Le=()=>u.fog*.06+u.rain*.012,G=()=>.1/(M.rmax*M.rmax);function le(e,r,n,i,s,a){let t=ze(e,r,n,i,s,a),o=Le(),c=G(),f=[],h=u.dust?Se(r,n,t.dx,t.dy):null,b=u.dustD*.12;if(t.hO){let y=t.hT/t.cE,l=t.hO.rho,p=1;if(t.hO===fe){p=0;let g=Math.abs(Math.sin(a));ne(r+t.hT*t.dx,n+t.hT*t.dy)?(p=7,l=(u.wet?.25:.6)*Math.sqrt(g)):l=(u.wet?.02:H.ground==="farm"?.15:.2)*g}t.glassHit&&(l=.08,p=2),t.hO.thin&&(l*=Math.min(1,t.hO.thin/(.003*y+.008)));let w=1;if(h){let g=Math.max(0,Math.min(h[1],t.hT)-h[0]);w=Math.exp(-2*b*g/t.cE)}let k=l*t.trans*Math.exp(-2*o*y)*w/(y*y);k>=c&&y>=.3&&f.push({R:y,sig:k,src:p,o:t.hO})}let m=f.length?f[0].R:1e9,x=(y,l,p,w,k)=>{if(y<=0)return;let g=w-Math.log(1-e())/y;if(g>=k||g>=m||g<.3)return;let v=l*Math.exp(-2*o*g)/(g*g);v>=c&&f.push({R:g,sig:v,src:p,o:null})};if(u.rain>0&&x(u.rain*.012,.0015,3,0,1e9),u.fog>0&&x(u.fog*.03,.002,4,0,1e9),h&&x(u.dustD*.5,.006,5,h[0]/t.cE,h[1]/t.cE),u.interf&&e()<.004&&f.push({R:1+e()*Math.min(M.rmax*.6,40),sig:c*3,src:6,o:null}),!f.length)return null;let d=f[0];if(M.echo==="first")for(let y of f)y.R<d.R&&(d=y);else if(M.echo==="last")for(let y of f)y.R>d.R&&(d=y);else for(let y of f)y.sig>d.sig&&(d=y);return d}var de=()=>ie(M);function he(e){return{pos:new Float32Array(e*3),Z:new Float32Array(e),SG:new Float32Array(e),LY:new Uint8Array(e),SRC:new Uint8Array(e),OID:new Int16Array(e),BL:new Uint8Array(e)}}var me=e=>[e.pos.buffer,e.Z.buffer,e.SG.buffer,e.LY.buffer,e.SRC.buffer,e.OID.buffer,e.BL.buffer];function ye(e,r){let n=de(),i=e.nL,s=e.els,a=M.mountH,t=n.x,o=n.y,c=n.yaw,f=M.err.yaw*C,h=M.err.pitch*C,b=G(),m=Math.cos(e.ayaw),x=Math.sin(e.ayaw),d=Math.cos(e.qyaw),y=Math.sin(e.qyaw),l=M.type==="rot",p=r.pos;for(let w=e.i0;w<=e.i1;w++){let k=Q((e.seed^Math.imul(w+1,2654435761))>>>0),g=e.az0+(w+.5)*e.step,v=g*C,S=v+f+c,B=Math.cos(S),E=Math.sin(S),pe=Math.cos(v),W=v+c,xe=Math.cos(W),ke=Math.sin(W),F=e.v&&l?e.v*R(g+180,360)/360/M.freq:0,ge=e.ax+F,Me=ge+t*m-o*x,be=e.ay+t*x+o*m,we=e.qx+(e.shiftQ?F:0),ve=e.qy;for(let I=0;I<i;I++){let P=(w-e.i0)*i+I,j=s[I]+h*pe,J=!1;if(r.BL[P]=0,ue(t,o,a,B,E,Math.tan(j)))r.BL[P]=1;else{let A=le(k,Me,be,a,S+e.ayaw,j);if(A){let q=A.R+(M.noise>0?_(k)*M.noise:0);if(q>=.3){let U=s[I],Y=q*Math.cos(U),Z=a+M.err.h+q*Math.sin(U),K=t+M.err.x+Y*xe,X=o+Y*ke;p[P*3]=we+K*d-X*y,p[P*3+1]=Z,p[P*3+2]=-(ve+K*y+X*d),r.Z[P]=Z,r.SG[P]=Math.log10(Math.max(A.sig/b,1)),r.LY[P]=I,r.SRC[P]=A.src,r.OID[P]=A.o&&A.o.idx!==void 0?A.o.idx:-1,J=!0}}}J||(p[P*3]=0,p[P*3+1]=-1e5,p[P*3+2]=0,r.OID[P]=-2)}}}function Be(e){let r=[];for(let s of e.objs)r[s.idx]=s;let n=e.prims,i=[];for(let s=0;s<n.length;s+=8){let a=r[n[s+1]];n[s]===0?i.push({k:0,o:a,x1:n[s+2],y1:n[s+3],x2:n[s+4],y2:n[s+5],z0:n[s+6],z1:n[s+7]}):i.push({k:1,o:a,cx:n[s+2],cy:n[s+3],r:n[s+4],z0:n[s+6],z1:n[s+7]})}return{ground:e.ground,dustC:e.dustC,objs:r,prims:i}}var N=null;self.onmessage=e=>{let r=e.data,n=performance.now();Object.assign(u,r.S),Object.assign(M,r.L),r.world.prims&&(N=Be(r.world)),N.dustC=r.world.dustC,oe(N),r.bin&&ce(r.bin.ox,r.bin.oy,r.bin.margin,r.bin.rc);let i=(r.job.i1-r.job.i0+1)*r.job.nL,s=he(i);ye(r.job,s),self.postMessage({job:r.job,out:s,ms:performance.now()-n},me(s))};})();\n';
 
 // src/sensors/lidar/scan.js
 var PB = null;
@@ -1650,14 +1659,14 @@ function rcull() {
   return Math.min(effRange(3) * 1.05 + 5, 2e3);
 }
 function ensureBuffer() {
-  const els = layerEls(), nL = els.length, nAz = Math.max(1, Math.round(L.hfov / L.hres)), N = nAz * nL, sig2 = nAz + "|" + nL + "|" + L.hfov;
+  const els = layerEls(), nL = els.length, nAz = Math.max(1, Math.round(L.hfov / L.hres)), N2 = nAz * nL, sig2 = nAz + "|" + nL + "|" + L.hfov;
   if (PB && PB.sig === sig2) {
     PB.els = els;
     return;
   }
   gen++;
-  PB = { sig: sig2, els, L: nL, nAz, N, az0: L.hfov >= 360 ? -180 : -L.hfov / 2, step: L.hfov / nAz, Z: new Float32Array(N), SG: new Float32Array(N), LY: new Uint8Array(N), SRC: new Uint8Array(N), OID: new Int16Array(N).fill(-2), BL: new Uint8Array(N) };
-  resizePoints(N);
+  PB = { sig: sig2, els, L: nL, nAz, N: N2, az0: L.hfov >= 360 ? -180 : -L.hfov / 2, step: L.hfov / nAz, Z: new Float32Array(N2), SG: new Float32Array(N2), LY: new Uint8Array(N2), SRC: new Uint8Array(N2), OID: new Int16Array(N2).fill(-2), BL: new Uint8Array(N2) };
+  resizePoints(N2);
 }
 function apply(job, out) {
   const nL = job.nL, base = job.i0 * nL, n = (job.i1 - job.i0 + 1) * nL, pa = ptsGeo.attributes.position.array;
@@ -1734,7 +1743,7 @@ function dispatch(base, i0, i1, bin, parts) {
   for (let p = 0; p < np; p++) {
     const a = i0 + Math.floor(cnt * p / np), b = i0 + Math.floor(cnt * (p + 1) / np) - 1;
     if (b < a) continue;
-    const w = pool.reduce((m, x) => x.busy < m.busy ? x : m, pool[0]);
+    const w = pool.reduce((m2, x) => x.busy < m2.busy ? x : m2, pool[0]);
     const world = { ground: W.ground, dustC: W.dustC };
     if (w.ver !== primVer) {
       packed = packed || packPrims();
@@ -1836,8 +1845,8 @@ sensorGrp.add(mast);
 var puck = new THREE5.Group();
 {
   const a = new THREE5.Mesh(new THREE5.CylinderGeometry(0.052, 0.052, 0.072, 28), new THREE5.MeshStandardMaterial({ color: 2896439, metalness: 0.6, roughness: 0.35 }));
-  const ring = new THREE5.Mesh(new THREE5.CylinderGeometry(0.053, 0.053, 0.03, 28), new THREE5.MeshStandardMaterial({ color: 724239, roughness: 0.1, metalness: 0.3 }));
-  puck.add(a, ring);
+  const ring2 = new THREE5.Mesh(new THREE5.CylinderGeometry(0.053, 0.053, 0.03, 28), new THREE5.MeshStandardMaterial({ color: 724239, roughness: 0.1, metalness: 0.3 }));
+  puck.add(a, ring2);
 }
 var ssBox = new THREE5.Mesh(new THREE5.BoxGeometry(0.09, 0.06, 0.13), new THREE5.MeshStandardMaterial({ color: 2238251, roughness: 0.3 }));
 sensorGrp.add(puck, ssBox);
@@ -1845,10 +1854,10 @@ function updateSensorMesh() {
   const P2 = lidarPose(), mx = P2.x, my = P2.y, H = L.mountH;
   puck.visible = L.type === "rot";
   ssBox.visible = !puck.visible;
-  for (const m of [puck, ssBox]) {
-    m.position.set(mx, H, -my);
-    m.rotation.set(0, P2.yaw + L.err.yaw * D2R, 0);
-    m.rotateZ(-L.err.pitch * D2R);
+  for (const m2 of [puck, ssBox]) {
+    m2.position.set(mx, H, -my);
+    m2.rotation.set(0, P2.yaw + L.err.yaw * D2R, 0);
+    m2.rotateZ(-L.err.pitch * D2R);
   }
   const kind = (MOUNTS[L.mount] || {}).kind, base = kind === "roof" ? carTop(mx) : Math.min(H, 0.3);
   const len = Math.max(5e-3, H - 0.04 - base);
@@ -1875,19 +1884,19 @@ function initMeas() {
       </section>`);
 }
 function legendHtml() {
-  const m = L.color;
-  if (m === "height") return '0 m<span class="barc" style="background:linear-gradient(90deg,hsl(240,85%,50%),hsl(120,85%,53%),hsl(0,85%,56%))"></span>3 m+';
-  if (m === "class") return '<span><i style="background:#8a949e"></i>grond (z &lt; 0,2 m)</span><span><i style="background:#ff9a1f"></i>obstakel</span>';
-  if (m === "intensity") return 'zwak<span class="barc" style="background:linear-gradient(90deg,hsl(45,95%,12%),hsl(45,95%,78%))"></span>sterk';
-  if (m === "layer") return 'onderste laag<span class="barc" style="background:linear-gradient(90deg,hsl(0,85%,55%),hsl(120,85%,55%),hsl(240,85%,55%),hsl(300,85%,55%))"></span>bovenste';
+  const m2 = L.color;
+  if (m2 === "height") return '0 m<span class="barc" style="background:linear-gradient(90deg,hsl(240,85%,50%),hsl(120,85%,53%),hsl(0,85%,56%))"></span>3 m+';
+  if (m2 === "class") return '<span><i style="background:#8a949e"></i>grond (z &lt; 0,2 m)</span><span><i style="background:#ff9a1f"></i>obstakel</span>';
+  if (m2 === "intensity") return 'zwak<span class="barc" style="background:linear-gradient(90deg,hsl(45,95%,12%),hsl(45,95%,78%))"></span>sterk';
+  if (m2 === "layer") return 'onderste laag<span class="barc" style="background:linear-gradient(90deg,hsl(0,85%,55%),hsl(120,85%,55%),hsl(240,85%,55%),hsl(300,85%,55%))"></span>bovenste';
   return SRCNAME.map((n, i) => '<span><i style="background:' + SRCCOL[i] + '"></i>' + n + "</span>").join("");
 }
 function metrics() {
-  const st = STAT, nL = st.L, rows = [], pps = st.N * L.freq;
-  rows.push(["Stralen per scan", st.N.toLocaleString("nl-BE")]);
+  const st2 = STAT, nL = st2.L, rows = [], pps = st2.N * L.freq;
+  rows.push(["Stralen per scan", st2.N.toLocaleString("nl-BE")]);
   rows.push(["Stralen per seconde", pps.toLocaleString("nl-BE")]);
-  rows.push(["Gemeten punten (laatste scan)", st.n.toLocaleString("nl-BE")]);
-  rows.push(["Geblokkeerd door eigen wagen", nl(100 * st.blocked / st.N, 1) + " %", st.blocked / st.N > 0.05 ? "w" : ""]);
+  rows.push(["Gemeten punten (laatste scan)", st2.n.toLocaleString("nl-BE")]);
+  rows.push(["Geblokkeerd door eigen wagen", nl(100 * st2.blocked / st2.N, 1) + " %", st2.blocked / st2.N > 0.05 ? "w" : ""]);
   rows.push(["Horizontale puntafstand op 10 m", nl(10 * L.hres * D2R * 100, 1) + " cm"]);
   rows.push(["Horizontale puntafstand op 100 m", nl(100 * L.hres * D2R * 100, 0) + " cm"]);
   if (nL > 1) {
@@ -1912,7 +1921,7 @@ function metrics() {
   for (const o of W.objs) {
     if (!o.key || done.has(o.name)) continue;
     done.add(o.name);
-    const n = st.cnt.get(o.name) || 0;
+    const n = st2.cnt.get(o.name) || 0;
     const cls = n === 0 ? "no" : n < 5 ? "lo" : "ok", lab = n === 0 ? "niet gezien" : n < 5 ? "zwak" : "gezien";
     t += '<tr><td class="lbl">' + o.name + "</td><td>" + n + ' <span class="pill ' + cls + '">' + lab + "</span></td></tr>";
   }
@@ -1920,13 +1929,13 @@ function metrics() {
   const cl = (n) => n === 0 ? "r" : n < 5 ? "w" : "g", O = lidarOrigin(), sx = O.ox, sy0 = O.oy;
   const items = W.hud.map(([name, lab]) => {
     const o = W.objs.find((q) => q.name === name);
-    const n = st.cnt.get(name) || 0;
+    const n = st2.cnt.get(name) || 0;
     const d = o && o.hx !== void 0 ? Math.hypot(o.hx + o.dx - sx, o.hy - sy0) : 0;
     return lab + " (" + nl(d, 0) + ' m): <span class="' + cl(n) + '">' + n + "</span>";
   });
-  const hud = (L.type === "rot" ? "roterend" : "solid-state") + " \xB7 " + L.layers + " lagen \xB7 " + L.hfov + "\xB0 \xB7 " + String(L.hres).replace(".", ",") + "\xB0 \xB7 " + L.freq + " Hz\n" + pps.toLocaleString("nl-BE") + " stralen/s \xB7 " + st.n.toLocaleString("nl-BE") + " punten" + (F.driving ? " \xB7 " + Math.round(S.speed * 3.6) + " km/h" : "") + (F.driving && L.type === "rot" && effHz > 0 && effHz < L.freq * 0.9 ? ' \xB7 <span class="w">pc haalt ' + nl(effHz, 0) + " van " + L.freq + " Hz</span>" : "") + "\n" + items.join(" \xB7 ");
+  const hud = (L.type === "rot" ? "roterend" : "solid-state") + " \xB7 " + L.layers + " lagen \xB7 " + L.hfov + "\xB0 \xB7 " + String(L.hres).replace(".", ",") + "\xB0 \xB7 " + L.freq + " Hz\n" + pps.toLocaleString("nl-BE") + " stralen/s \xB7 " + st2.n.toLocaleString("nl-BE") + " punten" + (F.driving ? " \xB7 " + Math.round(S.speed * 3.6) + " km/h" : "") + (F.driving && L.type === "rot" && effHz > 0 && effHz < L.freq * 0.9 ? ' \xB7 <span class="w">pc haalt ' + nl(effHz, 0) + " van " + L.freq + " Hz</span>" : "") + "\n" + items.join(" \xB7 ");
   $("hud-lidar").innerHTML = hud + (workerCount() ? ' \xB7 <span class="g">worker \xD7' + workerCount() + "</span>" : "");
-  $("pcvHead").innerHTML = "<b>PUNTENWOLK</b>  /points \xB7 " + st.n.toLocaleString("nl-BE") + " punten \xB7 " + L.freq + " Hz\nringen 10 \xB7 20 \xB7 30 \xB7 50 \xB7 100 m";
+  $("pcvHead").innerHTML = "<b>PUNTENWOLK</b>  /points \xB7 " + st2.n.toLocaleString("nl-BE") + " punten \xB7 " + L.freq + " Hz\nringen 10 \xB7 20 \xB7 30 \xB7 50 \xB7 100 m";
   const lg = legendHtml();
   $("legend").innerHTML = lg;
   $("pcvLeg").innerHTML = lg;
@@ -2366,14 +2375,14 @@ function rangeFor(rcs) {
   const ok = (t) => rcs * Math.exp(-2 * a * t) * d / Math.pow(t, 4) >= th;
   if (!ok(lo)) return 0;
   for (let i = 0; i < 60; i++) {
-    const m = (lo + hi) / 2;
-    ok(m) ? lo = m : hi = m;
+    const m2 = (lo + hi) / 2;
+    ok(m2) ? lo = m2 : hi = m2;
   }
   return lo;
 }
 function radarPose() {
-  const m = mountPose(R), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
-  return { ox: S.vx + m.x * c - m.y * s, oy: S.vy + m.x * s + m.y * c, head: EGO.yaw + m.yaw, h: R.mountH };
+  const m2 = mountPose(R), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
+  return { ox: S.vx + m2.x * c - m2.y * s, oy: S.vy + m2.x * s + m2.y * c, head: EGO.yaw + m2.yaw, h: R.mountH };
 }
 var egoVel = () => F.driving ? [S.speed, EGO.vyRate] : [0, 0];
 var objVel = (o) => F.driving ? o.v || 0 : 0;
@@ -2394,12 +2403,12 @@ function hit(p, ox, oy, dx, dy) {
   return disc < 0 ? -1 : -b - Math.sqrt(disc);
 }
 function mirrorLines(oy) {
-  const L2 = [];
+  const L3 = [];
   for (const p of W.prims) {
     if (p.k !== 0 || !rcsOf(p.o).mirror) continue;
-    if (Math.abs(p.y1 - p.y2) < 1e-6 && Math.abs(p.x2 - p.x1) > 20) L2.push({ yw: p.y1, xa: Math.min(p.x1, p.x2), xb: Math.max(p.x1, p.x2) });
+    if (Math.abs(p.y1 - p.y2) < 1e-6 && Math.abs(p.x2 - p.x1) > 20) L3.push({ yw: p.y1, xa: Math.min(p.x1, p.x2), xb: Math.max(p.x1, p.x2) });
   }
-  const near = (s) => L2.filter((l) => Math.sign(l.yw - oy) === s).sort((x, y) => Math.abs(x.yw - oy) - Math.abs(y.yw - oy))[0];
+  const near = (s) => L3.filter((l) => Math.sign(l.yw - oy) === s).sort((x, y) => Math.abs(x.yw - oy) - Math.abs(y.yw - oy))[0];
   return [near(1), near(-1)].filter(Boolean);
 }
 function detect(rng) {
@@ -2592,7 +2601,7 @@ var radView = "top";
 function setRadView(v) {
   radView = v;
   document.querySelectorAll("#radTb [data-rv]").forEach((b) => b.classList.toggle("on", b.dataset.rv === v));
-  const r = Math.min(R.rmax, 150), m = rpose(), cx = m.x + Math.cos(m.yaw * D2R) * r * 0.45, cy = m.y + Math.sin(m.yaw * D2R) * r * 0.45;
+  const r = Math.min(R.rmax, 150), m2 = rpose(), cx = m2.x + Math.cos(m2.yaw * D2R) * r * 0.45, cy = m2.y + Math.sin(m2.yaw * D2R) * r * 0.45;
   if (v === "top") {
     radCam.position.copy(V2(cx - 0.01, cy, r * 1.25));
     radCtl.target.copy(V2(cx, cy, 0));
@@ -2617,25 +2626,25 @@ function updateFov() {
   if (sig2 === fovSig) return;
   fovSig = sig2;
   fovGrp.clear();
-  const m = rpose(), a0 = (m.yaw - R.hfov / 2) * D2R, a1 = (m.yaw + R.hfov / 2) * D2R, rm = R.rmax * 1.2;
-  const line = (pts, col) => fovGrp.add(new THREE7.Line(new THREE7.BufferGeometry().setFromPoints(pts), new THREE7.LineBasicMaterial({ color: col })));
-  line([V2(m.x, m.y, 0.02), V2(m.x + rm * Math.cos(a0), m.y + rm * Math.sin(a0), 0.02)], 7035434);
-  line([V2(m.x, m.y, 0.02), V2(m.x + rm * Math.cos(a1), m.y + rm * Math.sin(a1), 0.02)], 7035434);
+  const m2 = rpose(), a0 = (m2.yaw - R.hfov / 2) * D2R, a1 = (m2.yaw + R.hfov / 2) * D2R, rm = R.rmax * 1.2;
+  const line2 = (pts, col2) => fovGrp.add(new THREE7.Line(new THREE7.BufferGeometry().setFromPoints(pts), new THREE7.LineBasicMaterial({ color: col2 })));
+  line2([V2(m2.x, m2.y, 0.02), V2(m2.x + rm * Math.cos(a0), m2.y + rm * Math.sin(a0), 0.02)], 7035434);
+  line2([V2(m2.x, m2.y, 0.02), V2(m2.x + rm * Math.cos(a1), m2.y + rm * Math.sin(a1), 0.02)], 7035434);
   const step = R.rmax > 120 ? 50 : R.rmax > 50 ? 20 : 10;
   for (let r = step; r <= rm; r += step) {
     const pts = [];
     for (let i = 0; i <= 64; i++) {
       const a = a0 + (a1 - a0) * i / 64;
-      pts.push(V2(m.x + r * Math.cos(a), m.y + r * Math.sin(a), 0.02));
+      pts.push(V2(m2.x + r * Math.cos(a), m2.y + r * Math.sin(a), 0.02));
     }
-    line(pts, 1915460);
+    line2(pts, 1915460);
   }
   fan.geometry.dispose();
   fan.geometry = new THREE7.CircleGeometry(Math.min(R.rmax, 250), 64, a0, a1 - a0);
   fan.geometry.rotateX(-Math.PI / 2);
-  fan.position.set(m.x, 0.03, -m.y);
-  box.position.set(m.x, R.mountH, -m.y);
-  box.rotation.y = m.yaw * D2R;
+  fan.position.set(m2.x, 0.03, -m2.y);
+  box.position.set(m2.x, R.mountH, -m2.y);
+  box.rotation.y = m2.yaw * D2R;
 }
 var C = new THREE7.Color();
 var GREY = new THREE7.Color(10135213);
@@ -2650,10 +2659,10 @@ function detColor(d, mode2, out) {
   return v < 0 ? out.copy(GREY).lerp(C.set(16726843), -v) : out.copy(GREY).lerp(C.set(3902463), v);
 }
 function legendHtml2() {
-  const m = R.color;
-  if (m === "source") return '<span><i style="background:#1fb5a3"></i>echt object</span><span><i style="background:#d04bff"></i>spookdoel (multipath)</span>';
-  if (m === "stat") return '<span><i style="background:#ffa630"></i>bewegend</span><span><i style="background:#9aa6ad"></i>stilstaand</span>';
-  if (m === "snr") return '0 dB<span class="barc" style="background:linear-gradient(90deg,hsl(50,95%,20%),hsl(50,95%,80%))"></span>35 dB';
+  const m2 = R.color;
+  if (m2 === "source") return '<span><i style="background:#1fb5a3"></i>echt object</span><span><i style="background:#d04bff"></i>spookdoel (multipath)</span>';
+  if (m2 === "stat") return '<span><i style="background:#ffa630"></i>bewegend</span><span><i style="background:#9aa6ad"></i>stilstaand</span>';
+  if (m2 === "snr") return '0 dB<span class="barc" style="background:linear-gradient(90deg,hsl(50,95%,20%),hsl(50,95%,80%))"></span>35 dB';
   return 'naderend \u221215 m/s<span class="barc" style="background:linear-gradient(90deg,#ff3b3b,#9aa6ad,#3b8bff)"></span>+15 m/s wegrijdend';
 }
 var fan = new THREE7.Mesh(new THREE7.CircleGeometry(1, 8), new THREE7.MeshBasicMaterial({ color: 16756736, transparent: true, opacity: 0.07, depthWrite: false, side: THREE7.DoubleSide }));
@@ -2680,7 +2689,7 @@ function showDets(dets) {
     dots.setMatrixAt(i, M4);
     detColor(d, R.color, C);
     dots.setColorAt(i, C);
-    const L2 = R.vectors && !d.stat ? d.vr * 0.5 : 0, ex = d.vx + L2 * Math.cos(d.azv), ey = d.vy + L2 * Math.sin(d.azv), o = i * 6;
+    const L3 = R.vectors && !d.stat ? d.vr * 0.5 : 0, ex = d.vx + L3 * Math.cos(d.azv), ey = d.vy + L3 * Math.sin(d.azv), o = i * 6;
     pa[o] = d.vx;
     pa[o + 1] = R.mountH;
     pa[o + 2] = -d.vy;
@@ -2732,8 +2741,8 @@ function metrics2(res3) {
   const dets = res3 ? res3.dets : [], shown = dets.filter((d) => !d.filtered), ghosts = shown.filter((d) => d.src === "ghost").length, filt = dets.length - shown.length;
   const cnt = /* @__PURE__ */ new Map(), gh = /* @__PURE__ */ new Map(), fl = /* @__PURE__ */ new Map(), best = /* @__PURE__ */ new Map();
   for (const d of dets) {
-    const n = d.o.name, m = d.filtered ? fl : d.src === "ghost" ? gh : cnt;
-    m.set(n, (m.get(n) || 0) + 1);
+    const n = d.o.name, m2 = d.filtered ? fl : d.src === "ghost" ? gh : cnt;
+    m2.set(n, (m2.get(n) || 0) + 1);
     if (d.src !== "ghost" && (!best.has(n) || d.P > best.get(n).P)) best.set(n, d);
   }
   let t = "<table>";
@@ -2844,8 +2853,8 @@ var radar_default = {
     Object.assign(R, ns);
   },
   eye() {
-    const m = mountPose(R);
-    return { x: m.x, y: m.y, yaw: m.yaw, h: R.mountH };
+    const m2 = mountPose(R);
+    return { x: m2.x, y: m2.y, yaw: m2.yaw, h: R.mountH };
   },
   init() {
     initMeas2();
@@ -3255,12 +3264,12 @@ function fillArcs(lines, res3, y) {
   lines.geometry.attributes.position.needsUpdate = true;
   lines.geometry.attributes.color.needsUpdate = true;
 }
-function showUltra(m) {
-  fillArcs(arcsV, m.res, 0.01);
-  fillArcs(arcsW, m.res, U.mountH);
+function showUltra(m2) {
+  fillArcs(arcsV, m2.res, 0.01);
+  fillArcs(arcsW, m2.res, U.mountH);
   arcsW.visible = coneGrpW.visible = U.show3d;
-  triV.count = Math.min(16, m.tri.length);
-  m.tri.slice(0, 16).forEach((t, i) => {
+  triV.count = Math.min(16, m2.tri.length);
+  m2.tri.slice(0, 16).forEach((t, i) => {
     M42.makeTranslation(t.x, 0.02, -t.y);
     triV.setMatrixAt(i, M42);
   });
@@ -3279,8 +3288,8 @@ function initMeas3() {
     <p class="hint">afstand = <span class="f">c \xB7 t / 2</span> \xB7 <span class="f">c = 331,3 \xB7 \u221A(1 + T/273,15)</span> m/s \xB7 fout zonder compensatie = <span class="f">d \xB7 (c<sub>20 \xB0C</sub>/c<sub>T</sub> \u2212 1)</span> \xB7 verplaatsing tussen twee metingen = <span class="f">v / f</span> \xB7 kegelbreedte op afstand d = <span class="f">2 \xB7 d \xB7 tan(\u03B1/2)</span></p>
   </section>`);
 }
-function metrics3(m) {
-  const res3 = m ? m.res : [];
+function metrics3(m2) {
+  const res3 = m2 ? m2.res : [];
   let t = '<table><tr><td class="lbl"><b>Sensor</b></td><td><b>gemeten \xB7 werkelijk</b></td></tr>';
   for (const r of res3) {
     const g = r.d === null ? r.blind ? '<b class="r">dode zone</b>' : r.kind === "verstoord" ? '<b class="w">verstoord</b>' : "\u2014" : "<b>" + nl(r.d, 2) + " m</b>";
@@ -3322,8 +3331,8 @@ function makeCan2(getRes) {
       ] }
     ],
     values() {
-      const m = getRes(), by = {};
-      for (const r of m ? m.res : []) by[r.sp.id] = r.d;
+      const m2 = getRes(), by = {};
+      for (const r of m2 ? m2.res : []) by[r.sp.id] = r.d;
       const f = (ids) => Object.fromEntries(ids.map((sp) => [sp.id, by[sp.id] ?? null]));
       return { US_VOOR: f(SPOTS.front), US_ACHTER: f(SPOTS.rear), US_ZIJ: { ...f(SPOTS.side), temp: U.temp, comp: U.tempComp ? 1 : 0 } };
     }
@@ -3407,8 +3416,530 @@ var ultra_default = {
   }
 };
 
+// src/sensors/gnss/state.js
+var G = {
+  preset: "rtk",
+  mode: "rtk",
+  mount: "roofM",
+  mountH: 1.5,
+  freq: 10,
+  mask: 10,
+  multipath: true,
+  fusion: true,
+  odoErr: 1,
+  gyroBias: 0.1,
+  conv: 5,
+  trail: true
+};
+var GBASE = JSON.parse(JSON.stringify(G));
+
+// src/sensors/gnss/presets.js
+var PRESETS4 = {
+  rtk: { mode: "rtk", freq: 10, mask: 10 },
+  // RTK met correcties van een basisstation (landbouw, autonome voertuigen)
+  sbas: { mode: "sbas", freq: 5, mask: 10 },
+  // GNSS met SBAS/EGNOS-correcties (navigatie in een wagen)
+  single: { mode: "single", freq: 1, mask: 5 }
+  // goedkope ontvanger zonder correcties (gsm-klasse)
+};
+var SENSORKEYS4 = ["mode", "freq", "mask"];
+var GNSS_MOUNTS = ["roofM", "roofF", "roofR", "screen"];
+var MODES = { single: { label: "GNSS zonder correcties", sigma: 1.5, tau: 40 }, sbas: { label: "GNSS + SBAS (EGNOS)", sigma: 0.6, tau: 30 }, rtk: { label: "RTK", sigma: 0.02, tau: 0 } };
+var REF = { lat: 50.825, lon: 3.25 };
+var SATS = [
+  { id: "G05", az: 20, el: 62 },
+  { id: "G12", az: 75, el: 35 },
+  { id: "G15", az: 130, el: 71 },
+  { id: "G18", az: 160, el: 22 },
+  { id: "G20", az: 205, el: 48 },
+  { id: "G24", az: 250, el: 15 },
+  { id: "G25", az: 290, el: 40 },
+  { id: "G29", az: 330, el: 27 },
+  { id: "E03", az: 5, el: 18 },
+  { id: "E08", az: 100, el: 55 },
+  { id: "E13", az: 185, el: 30 },
+  { id: "E21", az: 235, el: 76 },
+  { id: "E26", az: 280, el: 12 },
+  { id: "E31", az: 350, el: 50 }
+];
+
+// src/sensors/gnss/controls.js
+var controls_default4 = [
+  { g: "GNSS", items: [
+    { k: "preset", t: "sel", label: "Voorbeeld", opts: [["rtk", "RTK (\xB12 cm)"], ["sbas", "GNSS + SBAS/EGNOS (\xB10,6 m)"], ["single", "Zonder correcties (\xB11,5 m)"], ["custom", "\u2014 eigen instelling \u2014"]] },
+    { k: "mode", t: "sel", label: "Correcties", opts: [["rtk", "RTK (basisstation)"], ["sbas", "SBAS (EGNOS)"], ["single", "Geen"]] },
+    { k: "freq", label: "Meetfrequentie", min: 1, max: 20, step: 1, u: " Hz", d: 0 },
+    { k: "mask", label: "Elevatiemasker", min: 0, max: 30, step: 1, u: "\xB0", d: 0 },
+    { k: "conv", label: "Convergentietijd RTK", min: 0, max: 30, step: 1, u: " s", d: 0 },
+    { k: "multipath", t: "chk", label: "Multipath (weerkaatsing op gebouwen)" }
+  ] },
+  { g: "Montage antenne", items: [
+    { k: "mount", t: "sel", label: "Plaats", opts: mountOpts(GNSS_MOUNTS) },
+    { k: "mountH", label: "Hoogte", min: 1, max: 3.5, step: 0.05, u: " m", d: 2 }
+  ] },
+  { g: "Dead reckoning (zonder fix)", note: "Zonder fix rekent de ECU verder met de wielsnelheid (odometrie) en de gyro.", items: [
+    { k: "fusion", t: "chk", label: "Verder rekenen met odometrie en gyro" },
+    { k: "odoErr", label: "Schaalfout odometrie (banden)", min: -5, max: 5, step: 0.5, u: " %", d: 1 },
+    { k: "gyroBias", label: "Bias gyro (gierhoeksnelheid)", min: 0, max: 1, step: 0.05, u: " \xB0/s", d: 2 },
+    { k: "trail", t: "chk", label: "Spoor tonen in het venster GNSS" }
+  ] }
+];
+
+// src/sensors/gnss/experiments.js
+var L2 = ["world", "gnss"];
+var EXPS4 = [
+  {
+    t: "Correcties: RTK, SBAS of geen",
+    set: { world: "farm", layout: L2, gnss: { preset: "single" } },
+    u: "Een GNSS-ontvanger berekent zijn positie uit de looptijd van signalen van minstens 4 satellieten. Zonder correcties is de fout \xB11\u20132 m, en die fout verloopt traag. SBAS (in Europa EGNOS) stuurt correcties via een satelliet: \xB10,5 m. RTK gebruikt een basisstation op een gekende plaats in de buurt: \xB12 cm. In het venster GNSS is het witte bolletje de werkelijke antenne, de gekleurde bolletjes zijn de gemeten posities.",
+    q: "De wagen staat stil. Zet het venster GNSS op <b>2 m</b> en kijk een halve minuut. Lees de werkelijke fout in <b>Meting</b> \u2192 GNSS. Kies daarna de voorbeelden <b>SBAS</b> en <b>RTK</b>. Hoe groot is de fout telkens, en hoe beweegt de gemeten positie?",
+    a: "Zonder correcties: \xB11,2\u20131,7 m, \xE9\xE9n meting per seconde, en de positie dwaalt traag rond. SBAS: \xB10,3\u20130,7 m. RTK: enkele cm, de bolletjes liggen bijna op de antenne. Voor navigatie volstaat SBAS; om op een rijstrook te sturen (of een ma\xEFsrij te volgen) is RTK nodig."
+  },
+  {
+    t: "Tunnel: geen satellieten, dead reckoning",
+    set: { world: "highway", vx: 600, speed: 30, drive: true, layout: L2, view: "chase", lidar: { preset: "lds" }, gnss: { preset: "rtk" } },
+    u: "In een tunnel ziet de antenne geen enkele satelliet: geen fix. De ECU rekent dan verder met de wielsnelheid (odometrie) en de gierhoeksnelheid van de gyro: <i>dead reckoning</i>. Die sensoren hebben kleine fouten (hier 1 % schaalfout op de odometrie en 0,1 \xB0/s bias op de gyro), en die fouten tellen op. Na de tunnel heeft RTK enkele seconden nodig om opnieuw een fix te vinden (convergentie).",
+    q: "De wagen rijdt aan 108 km/h een tunnel van 120 m in. Zet het venster GNSS op <b>60 m</b>. Volg in <b>Meting</b> \u2192 GNSS de soort fix, de bron van de positie en de fout van de schatting. Hoe groot is de fout op het einde van de tunnel? Wat gebeurt er net na de tunnel?",
+    a: 'In de tunnel: 0 satellieten, geen fix, bron "dead reckoning". De fout groeit gelijkmatig tot \xB11,7 m op het einde van de tunnel (4 s, 120 m). Na de tunnel komt eerst RTK float (enkele dm) en pas na \xB15 s weer RTK fix. 1,7 m is meer dan een halve rijstrook: voor sturen op de rijstrook moet de camera dan de rijstrookmarkering overnemen.'
+  },
+  {
+    t: "Odometrie of gyro: welke fout weegt door?",
+    set: { world: "highway", vx: 600, speed: 30, drive: true, layout: L2, view: "chase", lidar: { preset: "lds" }, gnss: { preset: "rtk", odoErr: 3, gyroBias: 0 } },
+    u: 'Een schaalfout op de odometrie (bv. versleten banden of een te lage bandenspanning) geeft een fout in de rijrichting die evenredig groeit met de afstand: <span class="f">fout \u2248 schaalfout \xB7 afstand</span>. Een bias op de gyro geeft een koersfout die met de tijd groeit; die koersfout geeft een zijdelingse fout die nog sneller toeneemt.',
+    q: "De odometrie heeft 3 % schaalfout, de gyro geen bias. Hoe groot is de fout op het einde van de tunnel? Zet daarna in het tabblad <b>Sensor</b> \u2192 GNSS de schaalfout op 0 % en de bias op 0,5 \xB0/s, en laat de wagen doorrijden: na het einde van de snelweg begint hij opnieuw en komt hij na \xB125 s weer door de tunnel. Hoe groot is de fout nu? Wat gebeurt er in de tunnel als je dead reckoning uitzet?",
+    a: "3 % schaalfout: \xB14 m (3 % van 120 m = 3,6 m, in de rijrichting). 0,5 \xB0/s bias: \xB13 m, vooral zijdelings: na 4 s is de koers 2\xB0 verkeerd. Zonder dead reckoning is er in de tunnel helemaal geen positie meer. Daarom kalibreert een voertuig de odometrie en de gyro voortdurend zolang er een RTK-fix is."
+  },
+  {
+    t: "Brug: kort wegvallen en opnieuw convergeren",
+    set: { world: "highway", vx: 495, speed: 30, drive: true, layout: L2, view: "chase", lidar: { preset: "lds" }, gnss: { preset: "rtk" } },
+    u: "Een brug of een portiek over de weg blokkeert even een deel van de hemel. De skyplot linksboven in het venster GNSS toont de satellieten: groen zichtbaar, rood geblokkeerd. Met minder dan 6 satellieten of met weerkaatsingen verliest RTK zijn fix en valt terug op float.",
+    q: "De wagen rijdt onder een brug door. Kijk naar de skyplot en de soort fix. Hoeveel satellieten zie je net onder de brug? Hoe lang duurt het voor RTK weer een fix heeft?",
+    a: "Bij de brug worden enkele satellieten geblokkeerd (rood in de skyplot) en zakt de fix van RTK fix naar RTK float, met een fout van enkele decimeters tot ruim 1 m door weerkaatsing. Na de brug zijn alle 14 satellieten weer zichtbaar, maar RTK heeft \xB15 s nodig (150 m aan deze snelheid) om opnieuw te convergeren naar een fix. Een korte onderbreking kost dus veel langer nauwkeurigheid."
+  },
+  {
+    t: "Naast een vrachtwagen: multipath",
+    set: { world: "street", vx: 40, layout: L2, view: "top", gnss: { preset: "rtk" } },
+    u: "Een hoog object naast de antenne blokkeert satellieten laag aan de hemel. Een deel van hun signaal komt toch binnen, maar via een weerkaatsing op dat object: een langere weg, dus een verkeerde afstand. Dat heet multipath. RTK haalt dan geen fix.",
+    q: "De wagen staat naast de laadbak van een vrachtwagen. Welke satellieten zijn geblokkeerd (<b>Meting</b> \u2192 GNSS)? Welke soort fix en welke fout heb je? Zet in het tabblad <b>Sensor</b> \u2192 GNSS <b>Multipath</b> uit en vergelijk.",
+    a: "Drie satellieten laag aan de hemel worden geblokkeerd door de laadbak. Er blijven er 11 zichtbaar, genoeg voor een positie, maar door de weerkaatsing blijft RTK op float met een fout van \xB10,3\u20130,5 m. Zonder multipath haalt RTK met 11 satellieten wel een fix (enkele cm): het probleem zijn dus niet de geblokkeerde satellieten zelf, maar de weerkaatste signalen."
+  }
+];
+var experiments_default4 = EXPS4;
+
+// src/sensors/gnss/model.js
+var D2R4 = Math.PI / 180;
+var FIX = ["geen fix", "GNSS", "SBAS", "RTK float", "RTK fix"];
+var st = { convT: 0, ex: null, ey: null, mx: 0, my: 0, est: null, lastYaw: 0, sinceFix: 0, distDR: 0, last: null, hist: [], rng: Math.random };
+function antenna() {
+  const P2 = mountPose(G), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
+  return { x: S.vx + P2.x * c - P2.y * s, y: S.vy + P2.x * s + P2.y * c, h: G.mountH };
+}
+var toLatLon = (x, y) => ({ lat: REF.lat + y / 111320, lon: REF.lon + x / (111320 * Math.cos(REF.lat * D2R4)) });
+function segDist3(ox, oy, p) {
+  const ex = p.x2 - p.x1, ey = p.y2 - p.y1, l2 = ex * ex + ey * ey;
+  let t = l2 > 0 ? ((ox - p.x1) * ex + (oy - p.y1) * ey) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x1 + t * ex - ox, p.y1 + t * ey - oy);
+}
+function skyView(a) {
+  const near = W.prims.filter((p) => p.z1 > a.h && (p.k === 0 ? segDist3(a.x, a.y, p) : Math.hypot(p.cx - a.x, p.cy - a.y) - p.r) < 80);
+  const roofs = [];
+  for (const o of W.objs) for (const q of o.parts) if (q.s === "box" && q.z0 > a.h) roofs.push({ o, q, cx: q.cx + o.dx });
+  return SATS.map((sat) => {
+    if (sat.el < G.mask) return { sat, state: "mask" };
+    const dx = Math.cos(sat.az * D2R4), dy = Math.sin(sat.az * D2R4), te = Math.tan(sat.el * D2R4);
+    let by = null;
+    for (const p of near) {
+      let t;
+      if (p.k === 0) {
+        const ex = p.x2 - p.x1, ey = p.y2 - p.y1, den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-12) continue;
+        const wx = p.x1 - a.x, wy = p.y1 - a.y;
+        t = (wx * ey - wy * ex) / den;
+        const u = (wx * dy - wy * dx) / den;
+        if (u < 0 || u > 1) continue;
+      } else {
+        const fx = a.x - p.cx, fy = a.y - p.cy, b = fx * dx + fy * dy, c = fx * fx + fy * fy - p.r * p.r, disc = b * b - c;
+        if (disc < 0) continue;
+        t = -b - Math.sqrt(disc);
+      }
+      if (t < 0.05) continue;
+      const z = a.h + t * te;
+      if (z >= p.z0 && z <= p.z1) {
+        by = p.o.name;
+        break;
+      }
+    }
+    if (!by) for (const r of roofs) {
+      const t = (r.q.z0 - a.h) / te, px = a.x + t * dx - r.cx, py = a.y + t * dy - r.q.cy, c = Math.cos(r.q.yaw || 0), s = Math.sin(r.q.yaw || 0);
+      if (Math.abs(px * c + py * s) <= r.q.lx / 2 && Math.abs(-px * s + py * c) <= r.q.ly / 2) {
+        by = r.o.name;
+        break;
+      }
+    }
+    return { sat, state: by ? "blocked" : "ok", by };
+  });
+}
+var gm = (e, sig2, tau, dt) => {
+  if (!tau) return sig2 * gauss(st.rng);
+  const f = Math.exp(-dt / tau);
+  return e * f + sig2 * Math.sqrt(1 - f * f) * gauss(st.rng);
+};
+function measure2(dt) {
+  const a = antenna(), sky = skyView(a), vis = sky.filter((s) => s.state === "ok").length, blocked = sky.filter((s) => s.state === "blocked").length;
+  st.convT = vis >= 6 ? st.convT + dt : 0;
+  const mp = G.multipath && blocked >= 2 && vis >= 4;
+  let fix = 0, sig2 = 0;
+  if (vis >= 4) {
+    if (G.mode === "rtk") {
+      fix = vis >= 6 && st.convT >= G.conv && !mp ? 4 : 3;
+      sig2 = fix === 4 ? 0.02 : 0.35;
+    } else if (G.mode === "sbas") {
+      fix = 2;
+      sig2 = MODES.sbas.sigma;
+    } else {
+      fix = 1;
+      sig2 = MODES.single.sigma;
+    }
+  }
+  const hdop = vis >= 4 ? Math.min(10, Math.max(0.7, 4.5 / Math.sqrt(vis - 2))) : null;
+  const tau = fix === 4 ? 0 : fix === 3 ? 10 : MODES[G.mode].tau;
+  if (st.ex === null) {
+    st.ex = sig2 * gauss(st.rng);
+    st.ey = sig2 * gauss(st.rng);
+  }
+  st.ex = gm(st.ex, sig2 * (hdop || 1), tau, dt);
+  st.ey = gm(st.ey, sig2 * (hdop || 1), tau, dt);
+  const mpS = mp ? Math.min(2.5, 0.25 * blocked) : 0;
+  st.mx = gm(st.mx, mpS, 8, dt);
+  st.my = gm(st.my, mpS, 8, dt);
+  const m2 = { a, sky, vis, blocked, mp, fix, hdop, x: null, y: null, sigma: sig2 * (hdop || 1) };
+  if (fix) {
+    m2.x = a.x + st.ex + (mp ? st.mx : 0);
+    m2.y = a.y + st.ey + (mp ? st.my : 0);
+  }
+  st.last = m2;
+  return m2;
+}
+function propagate(dt, m2) {
+  const a = antenna(), v = F.driving ? S.speed : 0;
+  if (st.est && st.lastX !== void 0 && a.x < st.lastX - 10) resetTrack(Math.random() * 1e9 | 0);
+  st.lastX = a.x;
+  const yawRate = dt > 0 ? (EGO.yaw - st.lastYaw) / dt : 0;
+  st.lastYaw = EGO.yaw;
+  if (!st.est) st.est = { x: a.x, y: a.y, h: EGO.yaw, src: "start" };
+  const e = st.est;
+  if (m2 && m2.fix) {
+    e.x = m2.x;
+    e.y = m2.y;
+    if (v > 1) e.h = EGO.yaw + 0.3 * D2R4 * gauss(st.rng);
+    e.src = FIX[m2.fix];
+    st.sinceFix = 0;
+    st.distDR = 0;
+  } else if (G.fusion) {
+    const ds = v * dt * (1 + G.odoErr / 100);
+    e.h += (yawRate + G.gyroBias * D2R4) * dt;
+    e.x += ds * Math.cos(e.h);
+    e.y += ds * Math.sin(e.h);
+    if (!(st.last && st.last.fix)) {
+      e.src = "dead reckoning";
+      st.sinceFix += dt;
+      st.distDR += v * dt;
+    }
+  } else if (m2 && !m2.fix) {
+    e.src = "geen positie";
+    st.sinceFix += dt;
+    st.distDR += v * dt;
+  }
+  e.err = G.fusion || st.last && st.last.fix ? Math.hypot(e.x - a.x, e.y - a.y) : null;
+  return e;
+}
+function record(m2) {
+  const a = m2.a, e = st.est;
+  st.hist.push({ tx: a.x, ty: a.y, gx: m2.x, gy: m2.y, fix: m2.fix, ex: e ? e.x : null, ey: e ? e.y : null, valid: !!(G.fusion || m2.fix) });
+  if (st.hist.length > 800) st.hist.shift();
+}
+function resetTrack(seed = 7) {
+  st.rng = mulberry32(seed);
+  st.hist.length = 0;
+  st.est = null;
+  st.convT = G.conv;
+  st.ex = st.ey = null;
+  st.mx = st.my = 0;
+  st.sinceFix = 0;
+  st.distDR = 0;
+  st.lastYaw = EGO.yaw;
+}
+
+// src/sensors/gnss/view.js
+import * as THREE9 from "three";
+import { OrbitControls as OrbitControls5 } from "three/addons/controls/OrbitControls.js";
+var FIXCOL = [16726843, 16747039, 16765471, 6273279, 3983226];
+var N = 800;
+var gnsStage = document.createElement("section");
+gnsStage.className = "stage sview";
+gnsStage.id = "gnsStage";
+gnsStage.dataset.pane = "gnss";
+gnsStage.setAttribute("aria-label", "GNSS");
+gnsStage.innerHTML = '<div class="pcvhead" id="gnsHead"></div><div class="pcvtb" id="gnsTb"><button data-gz="2">2 m</button><button data-gz="10" class="on">10 m</button><button data-gz="60">60 m</button><button id="gnsFs" title="Volledig scherm (Esc = terug)">\u26F6</button></div><svg class="sky" id="gnsSky" viewBox="-60 -60 120 120"></svg><div class="pcvleg" id="gnsLeg"></div>';
+$("viewsBox").appendChild(gnsStage);
+var gnsR = new THREE9.WebGLRenderer({ antialias: true });
+gnsR.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+gnsStage.prepend(gnsR.domElement);
+var gnsScene = new THREE9.Scene();
+gnsScene.background = new THREE9.Color(329738);
+var gnsCam = new THREE9.PerspectiveCamera(40, 1, 0.1, 2e3);
+var gnsCtl = new OrbitControls5(gnsCam, gnsR.domElement);
+gnsCtl.enableRotate = false;
+gnsCtl.enableDamping = true;
+var grid2 = new THREE9.GridHelper(400, 400, 1915460, 1057578);
+gnsScene.add(grid2);
+function line(col2) {
+  const g = new THREE9.BufferGeometry();
+  g.setAttribute("position", new THREE9.BufferAttribute(new Float32Array(N * 3), 3));
+  const l = new THREE9.Line(g, new THREE9.LineBasicMaterial({ color: col2 }));
+  l.frustumCulled = false;
+  gnsScene.add(l);
+  return l;
+}
+var trueL = line(15266293);
+var estL = line(16751135);
+var dots2 = new THREE9.InstancedMesh(new THREE9.CircleGeometry(1, 12).rotateX(-Math.PI / 2), new THREE9.MeshBasicMaterial({ color: 16777215 }), N);
+dots2.count = 0;
+dots2.frustumCulled = false;
+gnsScene.add(dots2);
+var ring = new THREE9.LineLoop(new THREE9.BufferGeometry().setFromPoints(Array.from({ length: 48 }, (_, i) => new THREE9.Vector3(Math.cos(i / 48 * 2 * Math.PI), 0, Math.sin(i / 48 * 2 * Math.PI)))), new THREE9.LineBasicMaterial({ color: 6273279 }));
+gnsScene.add(ring);
+var ant = new THREE9.Mesh(new THREE9.CircleGeometry(1, 16).rotateX(-Math.PI / 2), new THREE9.MeshBasicMaterial({ color: 15266293 }));
+gnsScene.add(ant);
+var estM = new THREE9.Mesh(new THREE9.CircleGeometry(1, 3).rotateX(-Math.PI / 2), new THREE9.MeshBasicMaterial({ color: 16751135 }));
+gnsScene.add(estM);
+var zoom = 10;
+function setZoom(z) {
+  zoom = z;
+  document.querySelectorAll("#gnsTb [data-gz]").forEach((b) => b.classList.toggle("on", +b.dataset.gz === z));
+}
+document.querySelectorAll("#gnsTb [data-gz]").forEach((b) => b.addEventListener("click", () => setZoom(+b.dataset.gz)));
+$("gnsFs").addEventListener("click", () => {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else gnsStage.requestFullscreen().catch(() => toast("Volledig scherm is hier niet toegelaten"));
+  } catch {
+    toast("Volledig scherm is hier niet toegelaten");
+  }
+});
+var C3 = new THREE9.Color();
+var M43 = new THREE9.Matrix4();
+function updateGnssView() {
+  const a = antenna(), h = zoom / Math.tan(gnsCam.fov / 2 * Math.PI / 180), dsz = zoom / 60;
+  gnsCam.position.set(a.x - 1e-3, h, -a.y);
+  gnsCtl.target.set(a.x, 0, -a.y);
+  gnsCam.up.set(0, 1, 0);
+  gnsCam.lookAt(a.x, 0, -a.y);
+  const gs = zoom <= 2 ? 0.1 : zoom <= 10 ? 1 : 10;
+  grid2.scale.set(gs, 1, gs);
+  grid2.position.set(Math.round(a.x / gs) * gs, -0.01, -Math.round(a.y / gs) * gs);
+  const H = st.hist, tp = trueL.geometry.attributes.position.array, ep = estL.geometry.attributes.position.array;
+  let ne = 0;
+  H.forEach((p, i) => {
+    tp[i * 3] = p.tx;
+    tp[i * 3 + 1] = 0;
+    tp[i * 3 + 2] = -p.ty;
+  });
+  for (const p of H) if (p.valid && p.ex !== null) {
+    ep[ne * 3] = p.ex;
+    ep[ne * 3 + 1] = 5e-3;
+    ep[ne * 3 + 2] = -p.ey;
+    ne++;
+  }
+  trueL.geometry.setDrawRange(0, H.length);
+  trueL.geometry.attributes.position.needsUpdate = true;
+  estL.geometry.setDrawRange(0, ne);
+  estL.geometry.attributes.position.needsUpdate = true;
+  estL.visible = G.fusion;
+  let n = 0;
+  for (const p of H) if (p.gx !== null) {
+    M43.makeScale(dsz * 0.6, 1, dsz * 0.6);
+    M43.setPosition(p.gx, 0.01, -p.gy);
+    dots2.setMatrixAt(n, M43);
+    dots2.setColorAt(n, C3.set(FIXCOL[p.fix]));
+    n++;
+  }
+  dots2.count = n;
+  dots2.instanceMatrix.needsUpdate = true;
+  if (dots2.instanceColor) dots2.instanceColor.needsUpdate = true;
+  ant.scale.set(dsz, 1, dsz);
+  ant.position.set(a.x, 0.02, -a.y);
+  const m2 = st.last;
+  ring.visible = !!(m2 && m2.fix);
+  if (ring.visible) {
+    const s = Math.max(m2.sigma, dsz * 0.3);
+    ring.scale.set(s, 1, s);
+    ring.position.set(m2.x, 0.02, -m2.y);
+  }
+  const e = st.est;
+  estM.visible = !!(e && G.fusion);
+  if (estM.visible) {
+    estM.scale.set(dsz * 1.2, 1, dsz * 1.2);
+    estM.position.set(e.x, 0.03, -e.y);
+    estM.rotation.y = e.h - Math.PI / 2;
+  }
+}
+function drawSky(sky) {
+  const r = (el) => 50 * (1 - el / 90);
+  let h = '<circle r="50" class="sk0"/><circle r="' + r(30) + '" class="sk1"/><circle r="' + r(60) + '" class="sk1"/><circle r="' + r(G.mask) + '" class="skm"/>';
+  for (const s of sky) {
+    const rr = r(s.sat.el), x = -rr * Math.sin(s.sat.az * Math.PI / 180), y = -rr * Math.cos(s.sat.az * Math.PI / 180);
+    h += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.5" class="sat ' + s.state + '"><title>' + s.sat.id + (s.by ? " \u2014 geblokkeerd door " + s.by : "") + "</title></circle>";
+  }
+  $("gnsSky").innerHTML = h + '<text x="-3" y="-52" class="skt">O</text><text x="-59" y="3" class="skt">N</text>';
+}
+
+// src/sensors/gnss/metrics.js
+var col = (c) => "#" + c.toString(16).padStart(6, "0");
+function initMeas4() {
+  $("meas-gnss").insertAdjacentHTML("beforeend", `
+  <section><h2>Ontvanger</h2><div id="gnsTab"></div></section>
+  <section><h2>Satellieten</h2><div id="gnsSat"></div><p class="hint">Skyplot linksboven in het venster GNSS: groen zichtbaar, rood geblokkeerd (beweeg erover voor het object), grijs onder het elevatiemasker.</p></section>
+  <section><h2>Formules</h2><p class="hint">positie uit minstens 4 satellieten (x, y, z en de klokfout van de ontvanger) \xB7 fout \u2248 <span class="f">\u03C3 \xB7 HDOP</span> \xB7 dead reckoning: <span class="f">fout \u2248 schaalfout \xB7 afstand + afstand \xB7 bias \xB7 t / 2</span> \xB7 1\xB0 noorderbreedte \u2248 111 km</p></section>`);
+}
+function metrics4(m2, e) {
+  if (!m2) return;
+  const ll = m2.x !== null ? toLatLon(m2.x, m2.y) : null, rows = [];
+  rows.push(["Soort fix", '<span style="color:' + col(FIXCOL[m2.fix]) + '">' + FIX[m2.fix] + "</span>"]);
+  rows.push(["Satellieten zichtbaar", m2.vis + " van " + m2.sky.filter((s) => s.state !== "mask").length + " boven het masker", m2.vis < 4 ? "r" : m2.vis < 6 ? "w" : ""]);
+  rows.push(["HDOP", m2.hdop ? nl(m2.hdop, 1) : "\u2014", m2.hdop > 2 ? "w" : ""]);
+  rows.push(["Verwachte fout (1\u03C3)", m2.fix ? nl(m2.sigma * 100, 0) + " cm" : "\u2014"]);
+  rows.push(["Werkelijke fout GNSS", m2.fix ? nl(Math.hypot(m2.x - m2.a.x, m2.y - m2.a.y) * 100, 0) + " cm" : "\u2014"]);
+  if (m2.mp) rows.push(["Multipath", "ja: " + m2.blocked + " satellieten geblokkeerd", "w"]);
+  if (ll) rows.push(["Positie", nl(ll.lat, 7) + "\xB0 N \xB7 " + nl(ll.lon, 7) + "\xB0 O"]);
+  rows.push(["Bron van de positie", e ? e.src : "\u2014", e && e.src === "dead reckoning" ? "w" : ""]);
+  if (e && e.err !== null && e.err !== void 0) rows.push(["Fout van de schatting", nl(e.err * 100, 0) + " cm", e.err > 1 ? "r" : e.err > 0.3 ? "w" : ""]);
+  if (st.sinceFix > 0) rows.push(["Zonder fix sinds", nl(st.sinceFix, 1) + " s \xB7 " + nl(st.distDR, 0) + " m", "w"]);
+  if (G.mode === "rtk" && m2.fix === 3 && m2.vis >= 6 && !m2.mp) rows.push(["RTK convergeert", nl(Math.max(0, G.conv - st.convT), 1) + " s tot fix"]);
+  $("gnsTab").innerHTML = "<table>" + rows.map((r) => '<tr><td class="lbl">' + r[0] + '</td><td><b class="' + (r[2] || "") + '">' + r[1] + "</b></td></tr>").join("") + "</table>";
+  $("gnsSat").innerHTML = "<table>" + m2.sky.filter((s) => s.state === "blocked").map((s) => '<tr><td class="lbl">' + s.sat.id + " (elevatie " + s.sat.el + "\xB0)</td><td>" + s.by + "</td></tr>").join("") + "</table>" || "";
+  drawSky(m2.sky);
+  $("hud-gnss").innerHTML = "gnss \xB7 " + FIX[m2.fix] + " \xB7 " + m2.vis + " sat." + (e && e.err != null ? " \xB7 fout " + nl(e.err * 100, 0) + " cm" : "") + (e && e.src === "dead reckoning" ? ' \xB7 <span class="w">dead reckoning</span>' : "");
+  $("gnsHead").innerHTML = "<b>GNSS</b>  " + FIX[m2.fix] + " \xB7 " + m2.vis + " satellieten \xB7 " + G.freq + " Hz";
+  $("gnsLeg").innerHTML = FIX.map((f, i) => '<span><i style="background:' + col(FIXCOL[i]) + ';border-radius:50%"></i>' + f + "</span>").join("") + (G.fusion ? '<span><i style="background:#ff9a1f"></i>schatting</span>' : "") + '<span><i style="background:#e8f1f5"></i>werkelijk</span>';
+}
+
+// src/sensors/gnss/can.js
+function makeCan3() {
+  return {
+    hz: 10,
+    label: "GNSS",
+    rate: () => G.freq,
+    frames: [
+      { id: 320, name: "GNSS_POS", desc: "Positie in graden (WGS84), int32 \xD7 1e-7\xB0", sig: [
+        { n: "lat", label: "Breedtegraad", b: 0, len: 4, s: 1e-7, signed: true, u: "\xB0" },
+        { n: "lon", label: "Lengtegraad", b: 4, len: 4, s: 1e-7, signed: true, u: "\xB0" }
+      ] },
+      { id: 321, name: "GNSS_STATUS", desc: "Soort fix (0 geen, 1 GNSS, 2 SBAS, 3 RTK float, 4 RTK fix), satellieten, HDOP, snelheid en koers", sig: [
+        { n: "fix", label: "Soort fix", b: 0, len: 1, s: 1, u: "" },
+        { n: "sats", label: "Aantal satellieten", b: 1, len: 1, s: 1, u: "" },
+        { n: "hdop", label: "HDOP", b: 2, len: 1, s: 0.1, u: "" },
+        { n: "snelheid", label: "Snelheid over de grond", b: 3, len: 2, s: 0.01, u: "m/s" },
+        { n: "koers", label: "Koers (0\xB0 = oost, + = naar noord)", b: 5, len: 2, s: 0.01, signed: true, u: "\xB0" }
+      ] },
+      { id: 322, name: "POS_LOKAAL", desc: "Geschatte positie t.o.v. het startpunt (met dead reckoning) en de bron", sig: [
+        { n: "x", label: "Oost (x)", b: 0, len: 2, s: 0.1, signed: true, u: "m" },
+        { n: "y", label: "Noord (y)", b: 2, len: 2, s: 0.1, signed: true, u: "m" },
+        { n: "bron", label: "Bron (0 GNSS, 1 dead reckoning, 2 geen)", b: 4, len: 1, s: 1, u: "" },
+        { n: "zonderFix", label: "Tijd zonder fix", b: 5, len: 2, s: 0.1, u: "s" }
+      ] }
+    ],
+    values() {
+      const m2 = st.last, e = st.est, fixed = m2 && m2.fix, ll = fixed ? toLatLon(m2.x, m2.y) : null, v = F.driving ? S.speed : 0;
+      return {
+        GNSS_POS: { lat: ll ? ll.lat : null, lon: ll ? ll.lon : null },
+        GNSS_STATUS: { fix: m2 ? m2.fix : 0, sats: m2 ? m2.vis : 0, hdop: m2 && m2.hdop ? m2.hdop : null, snelheid: fixed ? v : null, koers: fixed && v > 0.5 ? EGO.yaw * 180 / Math.PI : null },
+        POS_LOKAAL: { x: e && e.err != null ? e.x : null, y: e && e.err != null ? e.y : null, bron: fixed ? 0 : G.fusion ? 1 : 2, zonderFix: st.sinceFix }
+      };
+    }
+  };
+}
+
+// src/sensors/gnss/index.js
+var acc3 = 0;
+var lastMetrics4 = 0;
+var m = null;
+var gnss_default = {
+  id: "gnss",
+  label: "GNSS",
+  state: G,
+  params: controls_default4,
+  presets: PRESETS4,
+  experiments: experiments_default4,
+  views: [{ id: "gnss", label: "GNSS", stage: gnsStage, renderer: gnsR, camera: gnsCam }],
+  onChange(k) {
+    if (k === "preset" && G.preset !== "custom") Object.assign(G, PRESETS4[G.preset]);
+    else if (SENSORKEYS4.includes(k)) G.preset = "custom";
+    if (["mount", "mountH"].includes(k)) fixMountH(G);
+    if (["preset", "mode", "mount"].includes(k)) resetTrack();
+  },
+  disabled(k) {
+    return (k === "odoErr" || k === "gyroBias") && !G.fusion;
+  },
+  reset(o) {
+    const ns = JSON.parse(JSON.stringify(GBASE));
+    const pr = o.preset || "rtk";
+    Object.assign(ns, PRESETS4[pr]);
+    ns.preset = pr;
+    Object.assign(ns, o);
+    Object.assign(G, ns);
+    resetTrack();
+    acc3 = 1e9;
+  },
+  eye() {
+    const P2 = mountPose(G);
+    return { x: P2.x, y: P2.y, yaw: P2.yaw, h: G.mountH + 0.3 };
+  },
+  init() {
+    initMeas4();
+    resetTrack();
+  },
+  resetView() {
+  },
+  update3d() {
+  },
+  // elke frame verder rekenen (dead reckoning); meten aan G.freq
+  step(dt, now, force) {
+    acc3 += dt;
+    let meas = null;
+    if (force || acc3 >= 1 / G.freq) {
+      meas = measure2(Math.min(acc3, 1));
+      acc3 = 0;
+    }
+    const e = propagate(dt, meas);
+    if (meas) {
+      m = meas;
+      if (G.trail) record(meas);
+    }
+    if (force || now - lastMetrics4 > 250) {
+      metrics4(m, e);
+      lastMetrics4 = now;
+    }
+  },
+  animate() {
+    gnsCtl.update();
+    updateGnssView();
+  },
+  render(vis) {
+    if (vis.has("gnss")) gnsR.render(gnsScene, gnsCam);
+  },
+  can: makeCan3(),
+  stats: () => ({ m, est: st.est, hist: st.hist }),
+  bench() {
+    const t = performance.now();
+    measure2(0.1);
+    return performance.now() - t;
+  }
+};
+
 // src/core/sensors.js
-var SENSORS = [lidar_default, radar_default, ultra_default];
+var SENSORS = [lidar_default, radar_default, ultra_default, gnss_default];
 var SMAP = Object.fromEntries(SENSORS.map((s) => [s.id, s]));
 
 // src/core/camera.js
@@ -3502,15 +4033,15 @@ function resize() {
 
 // src/core/panels.js
 function buildPanels() {
-  const m = $("meas"), h = $("hud");
-  m.innerHTML = "";
+  const m2 = $("meas"), h = $("hud");
+  m2.innerHTML = "";
   h.innerHTML = "";
   for (const s of SENSORS) {
     const d = document.createElement("div");
     d.id = "meas-" + s.id;
     d.className = "meas-s";
     if (SENSORS.length > 1) d.innerHTML = '<section class="meas-head"><h2 class="big">' + s.label + "</h2></section>";
-    m.appendChild(d);
+    m2.appendChild(d);
     const l = document.createElement("div");
     l.id = "hud-" + s.id;
     h.appendChild(l);
@@ -3518,7 +4049,7 @@ function buildPanels() {
 }
 
 // src/core/ui.js
-import * as THREE9 from "three";
+import * as THREE10 from "three";
 var CTRL = { env: [] };
 CTRL.env = [
   { g: "Wereld", items: [
@@ -3555,10 +4086,10 @@ function fmtV(it, v) {
   if (it.fmt) return it.fmt(v);
   return (v > 0 && (it.sk || it.k).startsWith("err.") ? "+" : "") + nl(v, it.d ?? 2) + (it.u || "");
 }
-function makeSection(G, parent) {
+function makeSection(G2, parent) {
   const sec = document.createElement("section");
-  sec.innerHTML = "<h2>" + G.g + "</h2>" + (G.note ? '<p class="hint">' + G.note + "</p>" : "");
-  for (const it of G.items) {
+  sec.innerHTML = "<h2>" + G2.g + "</h2>" + (G2.note ? '<p class="hint">' + G2.note + "</p>" : "");
+  for (const it of G2.items) {
     let el;
     if (it.t === "chk") {
       el = document.createElement("label");
@@ -3614,12 +4145,12 @@ function buildControls() {
     const wrap2 = document.createElement("div");
     wrap2.dataset.sensor = s.id;
     ps.appendChild(wrap2);
-    for (const G of s.params) makeSection({ ...G, items: G.items.map((it) => ({ ...it, k: s.id + "." + it.k, sk: it.k })) }, wrap2);
+    for (const G2 of s.params) makeSection({ ...G2, items: G2.items.map((it) => ({ ...it, k: s.id + "." + it.k, sk: it.k })) }, wrap2);
   }
   showSensorTab(SENSORS[0].id);
   const pe = $("pane-env");
   pe.innerHTML = "";
-  for (const G of CTRL.env) makeSection(G, pe);
+  for (const G2 of CTRL.env) makeSection(G2, pe);
 }
 function syncControls() {
   for (const k in ctrlEls) {
@@ -3716,8 +4247,8 @@ $("resetBtn").addEventListener("click", () => {
   F.dirty = true;
   resetCams();
 });
-var ray = new THREE9.Raycaster();
-var ndc = new THREE9.Vector2();
+var ray = new THREE10.Raycaster();
+var ndc = new THREE10.Vector2();
 var downXY = null;
 renderer.domElement.addEventListener("pointerdown", (e) => {
   downXY = [e.clientX, e.clientY];
@@ -3742,7 +4273,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
 });
 
 // src/core/experiments.js
-var EXPS4 = SENSORS.flatMap((s) => s.experiments);
+var EXPS5 = SENSORS.flatMap((s) => s.experiments);
 function applyState(over) {
   const ns = JSON.parse(JSON.stringify(BASE));
   const w = WORLDSTART[over.world || "street"];
@@ -3778,18 +4309,18 @@ function buildExps() {
   $("exps").innerHTML = h;
   $("exps").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     const i = +b.dataset.i;
-    applyState(EXPS4[i].set);
+    applyState(EXPS5[i].set);
     markExp(i);
     toast("Experiment " + (i + 1) + " ingesteld");
   }));
 }
 
 // src/core/can.js
-var hex = (v, n) => v.toString(16).toUpperCase().padStart(n, "0");
-var UMAX = [0, 254, 65534];
-var UNA = [0, 255, 65535];
-var SMAX = [0, 127, 32767];
-var SNA = [0, 128, 32768];
+var hex = (v, n) => (v >>> 0).toString(16).toUpperCase().padStart(n, "0");
+var UMAX = [0, 254, 65534, 0, 4294967294];
+var UNA = [0, 255, 65535, 0, 4294967295];
+var SMAX = [0, 127, 32767, 0, 2147483647];
+var SNA = [0, 128, 32768, 0, 2147483648];
 var hex3 = (v) => "0x" + hex(v, 3);
 function encode(fr, vals) {
   const d = new Array(8).fill(0), raw = {};
@@ -3801,20 +4332,20 @@ function encode(fr, vals) {
       r = Math.round(v / g.s);
       if (g.signed) {
         r = Math.max(-SMAX[g.len], Math.min(SMAX[g.len], r));
-        if (r < 0) r += 1 << 8 * g.len;
+        if (r < 0) r += 2 ** (8 * g.len);
       } else r = Math.max(0, Math.min(UMAX[g.len], r));
     }
     raw[g.n] = r;
-    for (let i = 0; i < g.len; i++) d[g.b + i] = r >> 8 * i & 255;
+    for (let i = 0; i < g.len; i++) d[g.b + i] = Math.floor(r / 2 ** (8 * i)) % 256;
   }
   return { data: d, raw };
 }
 function decode(g, data) {
   let r = 0;
-  for (let i = 0; i < g.len; i++) r |= data[g.b + i] << 8 * i;
+  for (let i = 0; i < g.len; i++) r += data[g.b + i] * 2 ** (8 * i);
   if (g.signed) {
     if (r === SNA[g.len]) return null;
-    if (r & SNA[g.len]) r -= 1 << 8 * g.len;
+    if (r >= SNA[g.len]) r -= 2 ** (8 * g.len);
   } else if (r === UNA[g.len]) return null;
   return r * g.s;
 }
@@ -3860,7 +4391,7 @@ function applyControl(data) {
     syncControls();
   }
 }
-var C3 = { url: null, ws: null, state: "uit", info: "", tx: 0, rx: 0, retry: 0 };
+var C4 = { url: null, ws: null, state: "uit", info: "", tx: 0, rx: 0, retry: 0 };
 function wantedUrl() {
   const q = new URLSearchParams(location.search);
   if (!q.has("can")) return null;
@@ -3869,63 +4400,63 @@ function wantedUrl() {
   return "ws://" + (location.hostname || "localhost") + ":8765";
 }
 function connect(url) {
-  C3.url = url;
-  C3.state = "verbinden\u2026";
+  C4.url = url;
+  C4.state = "verbinden\u2026";
   let ws;
   try {
     ws = new WebSocket(url);
   } catch {
-    C3.state = "fout";
+    C4.state = "fout";
     return;
   }
-  C3.ws = ws;
+  C4.ws = ws;
   ws.onopen = () => {
-    C3.state = "verbonden";
+    C4.state = "verbonden";
     toast("CAN-brug verbonden");
   };
   ws.onclose = () => {
-    if (C3.ws !== ws) return;
-    C3.ws = null;
-    C3.state = "niet verbonden";
-    clearTimeout(C3.retry);
-    C3.retry = setTimeout(() => {
-      if (C3.url) connect(C3.url);
+    if (C4.ws !== ws) return;
+    C4.ws = null;
+    C4.state = "niet verbonden";
+    clearTimeout(C4.retry);
+    C4.retry = setTimeout(() => {
+      if (C4.url) connect(C4.url);
     }, 2e3);
   };
   ws.onerror = () => {
   };
   ws.onmessage = (e) => {
-    let m;
+    let m2;
     try {
-      m = JSON.parse(e.data);
+      m2 = JSON.parse(e.data);
     } catch {
       return;
     }
-    if (m.type === "status") {
-      C3.info = m.text || "";
+    if (m2.type === "status") {
+      C4.info = m2.text || "";
       return;
     }
-    if (!Array.isArray(m.data)) return;
-    C3.rx++;
-    const id = m.id >>> 0;
-    rxSeen.set(id, { id, ext: !!m.ext, data: m.data.slice(0, 8), t: performance.now() });
-    if (!m.ext && id === RX.id) applyControl(m.data);
+    if (!Array.isArray(m2.data)) return;
+    C4.rx++;
+    const id = m2.id >>> 0;
+    rxSeen.set(id, { id, ext: !!m2.ext, data: m2.data.slice(0, 8), t: performance.now() });
+    if (!m2.ext && id === RX.id) applyControl(m2.data);
   };
 }
 function disconnect() {
-  C3.url = null;
-  clearTimeout(C3.retry);
-  if (C3.ws) {
-    const w = C3.ws;
-    C3.ws = null;
+  C4.url = null;
+  clearTimeout(C4.retry);
+  if (C4.ws) {
+    const w = C4.ws;
+    C4.ws = null;
     w.close();
   }
-  C3.state = "uit";
+  C4.state = "uit";
 }
 function send(id, data) {
-  if (C3.ws && C3.ws.readyState === 1) {
-    C3.ws.send(JSON.stringify({ id, ext: false, data }));
-    C3.tx++;
+  if (C4.ws && C4.ws.readyState === 1) {
+    C4.ws.send(JSON.stringify({ id, ext: false, data }));
+    C4.tx++;
   }
 }
 var last = /* @__PURE__ */ new Map();
@@ -3970,7 +4501,7 @@ function buildCanPane() {
     <details class="canlay"><summary>${RX.name} \xB7 ID 0x100 \u2014 ${RX.desc}</summary><table>${layoutRows(RX)}</table></details>
   </section>`;
   $("canBtn").addEventListener("click", () => {
-    if (C3.url) disconnect();
+    if (C4.url) disconnect();
     else connect(wantedUrl() || "ws://" + (location.hostname || "localhost") + ":8765");
     renderPane();
   });
@@ -3978,12 +4509,12 @@ function buildCanPane() {
   renderPane();
 }
 function renderPane() {
-  const st = $("canState");
-  if (!st) return;
-  st.textContent = "brug: " + C3.state;
-  st.className = "pill " + (C3.state === "verbonden" ? "ok" : C3.url ? "lo" : "no");
-  $("canBtn").textContent = C3.url ? "Verbreken" : "Verbinden";
-  $("canInfo").textContent = C3.url ? C3.url + (C3.info ? " \xB7 " + C3.info : "") + " \xB7 " + C3.tx + " verzonden, " + C3.rx + " ontvangen" : "Niet verbonden: de frames worden enkel hier getoond. In het labo opent de Raspberry Pi de simulator met ?can in de adresbalk.";
+  const st2 = $("canState");
+  if (!st2) return;
+  st2.textContent = "brug: " + C4.state;
+  st2.className = "pill " + (C4.state === "verbonden" ? "ok" : C4.url ? "lo" : "no");
+  $("canBtn").textContent = C4.url ? "Verbreken" : "Verbinden";
+  $("canInfo").textContent = C4.url ? C4.url + (C4.info ? " \xB7 " + C4.info : "") + " \xB7 " + C4.tx + " verzonden, " + C4.rx + " ontvangen" : "Niet verbonden: de frames worden enkel hier getoond. In het labo opent de Raspberry Pi de simulator met ?can in de adresbalk.";
   const tx = $("canTx");
   for (const [id, f] of latest) {
     let el = txEls.get(id);
@@ -4004,11 +4535,11 @@ function renderPane() {
     });
   }
   let r = "";
-  for (const [id, m] of rxSeen) r += '<div class="canfr"><b>' + (m.ext ? hex(id, 8) : hex3(id)) + '</b> <span class="candata">' + m.data.map((b) => hex(b, 2)).join(" ") + "</span></div>";
+  for (const [id, m2] of rxSeen) r += '<div class="canfr"><b>' + (m2.ext ? hex(id, 8) : hex3(id)) + '</b> <span class="candata">' + m2.data.map((b) => hex(b, 2)).join(" ") + "</span></div>";
   $("canRx").innerHTML = r || '<p class="hint">Nog niets ontvangen.</p>';
 }
 function dbcText() {
-  const L2 = ['VERSION "sensorlab"', "", "NS_ :", "", "BS_:", "", "BU_: SENSORLAB DISPLAY", ""];
+  const L3 = ['VERSION "sensorlab"', "", "NS_ :", "", "BS_:", "", "BU_: SENSORLAB DISPLAY", ""];
   const sg = (g, node) => {
     if (g.bits) return " SG_ " + g.n + " : " + (g.b * 8 + g.bits[0]) + "|" + g.bits[1] + '@1+ (1,0) [0|1] "" ' + node;
     const n = 8 * g.len, s = g.s, mx = g.signed ? SMAX[g.len] : UMAX[g.len], mn = g.signed ? -SMAX[g.len] : 0;
@@ -4016,12 +4547,12 @@ function dbcText() {
   };
   const all = [...canSensors().flatMap((s) => s.can.frames.map((fr) => [fr, "SENSORLAB", "DISPLAY"])), [RX, "DISPLAY", "SENSORLAB"]];
   for (const [fr, tx, rx] of all) {
-    L2.push("BO_ " + fr.id + " " + fr.name + ": 8 " + tx);
-    for (const g of fr.sig) L2.push(sg(g, rx));
-    L2.push("");
+    L3.push("BO_ " + fr.id + " " + fr.name + ": 8 " + tx);
+    for (const g of fr.sig) L3.push(sg(g, rx));
+    L3.push("");
   }
-  for (const [fr] of all) L2.push("CM_ BO_ " + fr.id + ' "' + fr.desc + '";');
-  return L2.join("\n") + "\n";
+  for (const [fr] of all) L3.push("CM_ BO_ " + fr.id + ' "' + fr.desc + '";');
+  return L3.join("\n") + "\n";
 }
 function downloadDbc() {
   try {
@@ -4040,7 +4571,7 @@ function initCan() {
   if (u) connect(u);
 }
 var canLayout = () => [...canSensors().flatMap((s) => s.can.frames.map((fr) => ({ sensor: s.can.label, hz: s.can.hz, ...fr }))), { sensor: "Display \u2192 simulator", hz: null, ...RX }];
-var canDebug = () => ({ C: { ...C3, ws: !!C3.ws }, layout: canLayout(), latest: [...latest].map(([id, f]) => ({ id, name: f.fr.name, data: f.data, vals: f.vals })), dbc: dbcText() });
+var canDebug = () => ({ C: { ...C4, ws: !!C4.ws }, layout: canLayout(), latest: [...latest].map(([id, f]) => ({ id, name: f.fr.name, data: f.data, vals: f.vals })), dbc: dbcText() });
 
 // src/core/loop.js
 var last2 = performance.now();
@@ -4078,7 +4609,7 @@ function frame(now) {
         if (o.group) o.group.position.x = o.dx;
       }
     }
-    if (S.vx > W.end) {
+    if (!F.worldDirty && S.vx > W.end) {
       S.vx = W.start;
       TDX.clear();
       F.worldDirty = true;
@@ -4136,7 +4667,7 @@ function start() {
   initCan();
   setLayout(innerWidth < 860 ? ["world"] : ["world", ...SENSORS.map((s) => s.views[0].id)]);
   requestAnimationFrame(frame);
-  window.__sim = { EGO, S, F, SENSORS, sensors: SMAP, applyState, EXPS: EXPS4, stat: SENSORS[0].stats, setLayout, W: () => W, bench: SENSORS[0].bench, can: canDebug };
+  window.__sim = { EGO, S, F, SENSORS, sensors: SMAP, applyState, EXPS: EXPS5, stat: SENSORS[0].stats, setLayout, W: () => W, bench: SENSORS[0].bench, can: canDebug };
 }
 
 // src/main.js
