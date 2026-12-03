@@ -1,9 +1,9 @@
 /* sensors/lidar/model.js — lidarmodel: stralen, raycast, signaal, echo's, weer
    Signaal: ρ · T · exp(-2αR) / R²  tegen drempel 0,1 / Rmax²  (datasheetbereik @10 %) */
 import {D2R,fmod} from '../../core/util.js';
-import {S} from '../../core/state.js';
+import {S,EGO} from '../../core/state.js';
 import {L} from './state.js';
-import {VEHB,MOUNTS} from '../../core/vehicle.js';
+import {VEHB,mountPose} from '../../core/vehicle.js';
 import {W,isMark,onPrims} from '../../core/world.js';
 export const GROUND={name:'grond',rho:0.2};
 export function layerEls(){const nL=L.layers,a=[];if(nL===1)return[L.vcenter*D2R];for(let j=0;j<nL;j++)a.push((L.vcenter-L.vfov/2+L.vfov*j/(nL-1))*D2R);return a;}
@@ -79,4 +79,8 @@ export function measure(rng,ox,oy,oz,az,el){
   else{for(const x of cands)if(x.sig>c.sig)c=x;}
   return c;
 }
-export const mountX=()=>MOUNTS[L.mount].x;
+export const mountX=()=>mountPose(L).x;
+// pose van de lidar in het voertuigframe {x, y, yaw}
+export const lidarPose=()=>mountPose(L);
+// positie van de sensor in de wereld (main thread)
+export function lidarOrigin(){const P=mountPose(L),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);return {ox:S.vx+P.x*c-P.y*s,oy:S.vy+P.x*s+P.y*c,yaw:EGO.yaw+P.yaw,P};}

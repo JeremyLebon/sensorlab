@@ -4,12 +4,12 @@
    Deze module importeert GEEN core/ui, camera, layout, experiments of loop (zie core/sensors.js). */
 import {toast,nl} from '../../core/util.js';
 import {S,EGO,F} from '../../core/state.js';
-import {carTop} from '../../core/vehicle.js';
+import {fixMountH} from '../../core/vehicle.js';
 import {L,LBASE} from './state.js';
 import params from './controls.js';
 import EXPS from './experiments.js';
 import {PRESETS,SENSORKEYS} from './presets.js';
-import {mountX} from './model.js';
+import {lidarPose} from './model.js';
 import {fullScan,sweepStep,moveDynamicPoints,computeStats,updateRate,STAT,PB,scanIdle,whenIdle,setWorkers,workerCount,debugColMs} from './scan.js';
 import {updateBeams} from './pointcloud.js';
 import {updateSensorMesh} from './mount3d.js';
@@ -20,7 +20,7 @@ import {pcvStage,pcvR,pcvScene,pcvCam,pcvCtl,pcvWorld,pcvEgo,pcvSensor,YAX,pcvVi
 
 let scanAcc=0,liveAcc=0,lastMetrics=0,needMetrics=false;
 // minimale montagehoogte boven de carrosserie
-function fixMount(){const min=L.mount==='front'?0.1:carTop(mountX())+0.08;if(L.mountH<min){L.mountH=+min.toFixed(2);toast('Op deze plaats: montagehoogte minstens '+nl(L.mountH,2)+' m');}}
+function fixMount(){if(fixMountH(L))toast('Op deze plaats: montagehoogte '+nl(L.mountH,2)+' m');}
 
 export default {
   id:'lidar',label:'Lidar',
@@ -34,6 +34,7 @@ export default {
     if(k==='preset'&&L.preset!=='custom')Object.assign(L,PRESETS[L.preset]);
     else if(SENSORKEYS.includes(k)){L.preset='custom';if(k==='type'&&L.type==='static'&&L.hfov>180)L.hfov=120;}
     if(['mount','mountH','preset'].includes(k))fixMount();
+    if(k==='mount')L.mountYaw=0;
   },
   disabled(k){return (k==='vfov'&&L.layers===1)||(k==='deskew'&&L.type!=='rot');},
   // experiment: standaard VLP-16; weergavekeuzes (kleur, puntgrootte, live) blijven behouden tenzij opgegeven
@@ -43,13 +44,13 @@ export default {
     for(const k in o){if(k==='err')Object.assign(ns.err,o.err);else ns[k]=o[k];}
     for(const k in ns)L[k]=k==='err'?Object.assign({},ns.err):ns[k];
   },
-  eye(){return {x:mountX(),h:L.mountH};},   // camerastandpunt "Vanuit sensor"
+  eye(){const P=lidarPose();return {x:P.x,y:P.y,yaw:P.yaw,h:L.mountH};},   // camerastandpunt "Vanuit sensor"
   init(){initMeas();setPcvView('3d');},
   resetView(){setPcvView(pcvView);},
   // 3D-model op de wagen en het voertuigframe van het puntenwolkvenster bijwerken
   update3d(){
     pcvEgo.position.set(0,0,0);pcvWorld.rotation.y=-EGO.yaw;pcvWorld.position.set(-S.vx,0,S.vy).applyAxisAngle(YAX,-EGO.yaw);
-    pcvSensor.position.set(mountX(),L.mountH,0);updateSensorMesh();
+    {const P=lidarPose();pcvSensor.position.set(P.x,L.mountH,-P.y);}updateSensorMesh();
   },
   // meten: force = instelling of wereld gewijzigd → volledige scan
   step(dt,now,force){

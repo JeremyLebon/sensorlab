@@ -2,12 +2,12 @@
    Zoals een echte sensor-ECU: niet de hele puntenwolk, maar een samenvatting.
    8 sectoren van 45° rond het voertuig: per sector de kleinste horizontale afstand tot een punt
    tussen 0,2 m en 2,5 m hoogte (grond en bruggen tellen niet mee; regen, stof en storing wel). */
-import {S,EGO,F} from '../../core/state.js';
+import {EGO,F} from '../../core/state.js';
 import {fmod} from '../../core/util.js';
 import {L} from './state.js';
 import {PB,STAT,effHz} from './scan.js';
 import {ptsGeo} from './pointcloud.js';
-import {mountX} from './model.js';
+import {lidarOrigin} from './model.js';
 
 export const SECTORS=['vooruit','linksvoor','links','linksachter','achter','rechtsachter','rechts','rechtsvoor'];
 export const ZMIN=0.2,ZMAX=2.5;
@@ -19,8 +19,8 @@ const sect=(i0)=>SECTORS.slice(i0,i0+4).map((s,k)=>({...d16('sector_'+(i0+k),'Se
 export function sectors(){
   const d=new Array(8).fill(null);let near=null,nearAz=null;
   if(!PB)return {d,near,nearAz};
-  const pa=ptsGeo.attributes.position.array,mx=mountX(),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);
-  const ox=S.vx+mx*c,oy=S.vy+mx*s;
+  // afstanden vanaf de sensor, richting in het voertuigframe (sector 0 = vooruit, ongeacht de montageplaats)
+  const pa=ptsGeo.attributes.position.array,c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw),{ox,oy}=lidarOrigin();
   for(let k=0;k<PB.N;k++){
     if(PB.OID[k]===-2||PB.BL[k])continue;
     const z=PB.Z[k];if(z<ZMIN||z>ZMAX)continue;

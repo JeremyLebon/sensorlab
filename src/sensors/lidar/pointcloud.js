@@ -1,11 +1,11 @@
 /* sensors/lidar/pointcloud.js — puntenwolk (gedeelde geometrie voor beide vensters), kleuren en stralen-sweep */
 import * as THREE from 'three';
 import {D2R,fmod,mulberry32} from '../../core/util.js';
-import {S,EGO} from '../../core/state.js';
+import {EGO} from '../../core/state.js';
 import {L} from './state.js';
 import {scene} from '../../core/scene.js';
 import {css} from '../../core/models3d.js';
-import {layerEls,selfBlock,measure,mountX} from './model.js';
+import {layerEls,selfBlock,measure,lidarOrigin} from './model.js';
 import {PB} from './scan.js';
 export let ptsGeo=new THREE.BufferGeometry();   // enkel hier toewijzen (resizePoints)
 export const ptsMat=new THREE.PointsMaterial({size:0.07,vertexColors:true,sizeAttenuation:true});
@@ -41,13 +41,13 @@ export function updateBeams(dt){
   beams.visible=hits.visible=L.beams;if(!L.beams)return;
   beamMat.color.set(css('--lidar'));hits.material.color.set(css('--lidar'));
   const pa=beamGeo.attributes.position.array,ha=hitGeo.attributes.position.array;
-  const els=layerEls(),H=L.mountH,mx=mountX(),yw=EGO.yaw,ox=S.vx+mx*Math.cos(yw),oy=S.vy+mx*Math.sin(yw),rng=mulberry32(99);let k=0,h=0;const rays=[];
+  const els=layerEls(),H=L.mountH,O=lidarOrigin(),mx=O.P.x,my=O.P.y,myw=O.P.yaw,yw=EGO.yaw,ox=O.ox,oy=O.oy,rng=mulberry32(99);let k=0,h=0;const rays=[];
   if(L.type==='rot'){sweep+=dt*180;let a=L.hfov>=360?fmod(sweep,360)-180:fmod(sweep,L.hfov)-L.hfov/2;
     const stepE=Math.max(1,Math.floor(els.length/48));for(let j=0;j<els.length;j+=stepE)rays.push([a,j]);}
   else{const as=[-L.hfov/2,-L.hfov/4,0,L.hfov/4,L.hfov/2];const js=els.length>1?[0,Math.floor(els.length/2),els.length-1]:[0];for(const a of as)for(const j of js)rays.push([a,j]);}
-  for(const [azN,j] of rays){const azR=(azN+L.err.yaw)*D2R,elR=els[j]+L.err.pitch*D2R*Math.cos(azN*D2R);
+  for(const [azN,j] of rays){const azR=(azN+L.err.yaw)*D2R+myw,elR=els[j]+L.err.pitch*D2R*Math.cos(azN*D2R);
     const dx=Math.cos(azR),dy=Math.sin(azR);let len,hit=false;
-    if(selfBlock(mx,0,H,dx,dy,Math.tan(elR)))len=0.35;else{const m=measure(rng,ox,oy,H,azR+yw,elR);if(m){len=m.R;hit=true;}else len=Math.min(L.rmax,60);}
+    if(selfBlock(mx,my,H,dx,dy,Math.tan(elR)))len=0.35;else{const m=measure(rng,ox,oy,H,azR+yw,elR);if(m){len=m.R;hit=true;}else len=Math.min(L.rmax,60);}
     const ce=Math.cos(elR),wx=Math.cos(azR+yw),wy=Math.sin(azR+yw);const ex=ox+len*ce*wx,ey=oy+len*ce*wy,ez=H+len*Math.sin(elR);
     pa[k++]=ox;pa[k++]=H;pa[k++]=-oy;pa[k++]=ex;pa[k++]=ez;pa[k++]=-ey;
     if(hit){ha[h++]=ex;ha[h++]=ez;ha[h++]=-ey;}}

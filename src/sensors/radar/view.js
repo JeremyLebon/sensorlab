@@ -7,7 +7,8 @@ import {$,toast,D2R} from '../../core/util.js';
 import {CARL,CARC} from '../../core/vehicle.js';
 import {scene,veh} from '../../core/scene.js';
 import {R} from './state.js';
-import {MOUNTS} from './presets.js';
+import {mountPose} from '../../core/vehicle.js';
+const rpose=()=>{const p=mountPose(R);return {x:p.x,y:p.y,yaw:p.yaw/D2R};};   // yaw in graden
 
 const MAXD=400;
 const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
@@ -30,7 +31,7 @@ const vecGeo=new THREE.BufferGeometry();vecGeo.setAttribute('position',new THREE
 const vecs=new THREE.LineSegments(vecGeo,new THREE.LineBasicMaterial({vertexColors:true}));vecs.frustumCulled=false;radScene.add(vecs);
 export let radView='top';
 export function setRadView(v){radView=v;document.querySelectorAll('#radTb [data-rv]').forEach(b=>b.classList.toggle('on',b.dataset.rv===v));
-  const r=Math.min(R.rmax,150),m=MOUNTS[R.mount],cx=m.x+Math.cos(m.yaw*D2R)*r*0.45,cy=m.y+Math.sin(m.yaw*D2R)*r*0.45;
+  const r=Math.min(R.rmax,150),m=rpose(),cx=m.x+Math.cos(m.yaw*D2R)*r*0.45,cy=m.y+Math.sin(m.yaw*D2R)*r*0.45;
   // net achter het midden: zo staat vooruit (x) bovenaan op het scherm
   if(v==='top'){radCam.position.copy(V(cx-0.01,cy,r*1.25));radCtl.target.copy(V(cx,cy,0));}
   else{radCam.position.copy(V(-12,0,9));radCtl.target.copy(V(cx,cy,0));}
@@ -40,8 +41,8 @@ $('radFs').addEventListener('click',()=>{try{if(document.fullscreenElement)docum
 
 // gezichtsveld en afstandsbogen (opnieuw opgebouwd als hfov, bereik of montage wijzigt)
 let fovSig='';
-export function updateFov(){const sig=R.hfov+'|'+R.rmax+'|'+R.mount;if(sig===fovSig)return;fovSig=sig;
-  fovGrp.clear();const m=MOUNTS[R.mount],a0=(m.yaw-R.hfov/2)*D2R,a1=(m.yaw+R.hfov/2)*D2R,rm=R.rmax*1.2;
+export function updateFov(){const sig=R.hfov+'|'+R.rmax+'|'+R.mount+'|'+R.mountYaw+'|'+R.mountH;if(sig===fovSig)return;fovSig=sig;
+  fovGrp.clear();const m=rpose(),a0=(m.yaw-R.hfov/2)*D2R,a1=(m.yaw+R.hfov/2)*D2R,rm=R.rmax*1.2;
   const line=(pts,col)=>fovGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col})));
   line([V(m.x,m.y,0.02),V(m.x+rm*Math.cos(a0),m.y+rm*Math.sin(a0),0.02)],0x6b5a2a);
   line([V(m.x,m.y,0.02),V(m.x+rm*Math.cos(a1),m.y+rm*Math.sin(a1),0.02)],0x6b5a2a);

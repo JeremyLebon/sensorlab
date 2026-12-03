@@ -1,5 +1,6 @@
 /* sensors/radar/controls.js — UI-schema van de radar (tabblad Sensor); core/ui.js zet er "radar." voor */
-import {MOUNTS} from './presets.js';
+import {RADAR_MOUNTS} from './presets.js';
+import {mountOpts} from '../../core/vehicle.js';
 export default [
   {g:'Radar',items:[
    {k:'preset',t:'sel',label:'Voorbeeld',opts:[['lrr','Lange afstand (ACC), ±10°'],['mrr','Middellange afstand, ±45°'],['srr','Hoekradar, ±75°'],['img','4D-beeldradar, ±50°'],['custom','— eigen instelling —']]},
@@ -11,8 +12,9 @@ export default [
    {k:'vfov',label:'Verticale bundel',min:4,max:30,step:1,u:'°',d:0},
    {k:'freq',label:'Meetfrequentie',min:5,max:30,step:1,u:' Hz',d:0}]},
   {g:'Montage',items:[
-   {k:'mount',t:'sel',label:'Plaats',opts:Object.entries(MOUNTS).map(([k,m])=>[k,m.label])},
-   {k:'mountH',label:'Montagehoogte',min:0.3,max:1.0,step:0.05,u:' m',d:2},
+   {k:'mount',t:'sel',label:'Plaats',opts:mountOpts(RADAR_MOUNTS)},
+   {k:'mountH',label:'Montagehoogte',min:0.2,max:1.1,step:0.05,u:' m',d:2},
+   {k:'mountYaw',label:'Draaiing t.o.v. de plaats',min:-90,max:90,step:5,u:'°',d:0},
    {k:'dirt',label:'Vuile radarkap (modder, sneeuw)',min:0,max:1,step:0.05,fmt:v=>v==0?'proper':'−'+String(Math.round(v*15))+' dB'}]},
   {g:'Verwerking',items:[
    {k:'statFilter',t:'chk',label:'Stilstaande doelen wegfilteren (zoals ACC)'},

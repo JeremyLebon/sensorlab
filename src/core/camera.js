@@ -1,5 +1,5 @@
 /* core/camera.js — camerastandpunten van de 3D-wereld; volgt de wagen tijdens het rijden */
-import {S,EGO} from './state.js';
+import {S,EGO,F} from './state.js';
 import {camera,controls} from './scene.js';
 import {SENSORS} from './sensors.js';
 export let view='free';
@@ -14,6 +14,8 @@ export function camSync(){lastVx=S.vx;lastVy=S.vy;}   // begin van elk frame en 
 export function camSyncX(){lastVx=S.vx;}
 export function followCams(){
   const d=S.vx-lastVx,dz=-(S.vy-lastVy);
-  if(view==='sensor'){const e=SENSORS[0].eye(),mx=e.x+0.12,c=Math.cos(EGO.yaw),s2=Math.sin(EGO.yaw);camera.position.set(S.vx+mx*c,e.h+0.05,-(S.vy+mx*s2));camera.lookAt(S.vx+mx*c+20*c,e.h-1.0,-(S.vy+mx*s2+20*s2));}
+  if(view==='sensor'){const sn=SENSORS.find(q=>q.id===F.sensor&&q.eye)||SENSORS[0],e=sn.eye(),ey=e.y||0,ew=EGO.yaw+(e.yaw||0);
+    const c=Math.cos(EGO.yaw),s2=Math.sin(EGO.yaw),fx=Math.cos(ew),fy=Math.sin(ew),lx=e.x+0.12*Math.cos(e.yaw||0),ly=ey+0.12*Math.sin(e.yaw||0);
+    const px=S.vx+lx*c-ly*s2,py=S.vy+lx*s2+ly*c;camera.position.set(px,e.h+0.05,-py);camera.lookAt(px+20*fx,e.h-1.0,-(py+20*fy));}
   else if(d!==0||dz!==0){camera.position.x+=d;controls.target.x+=d;camera.position.z+=dz;controls.target.z+=dz;}
 }

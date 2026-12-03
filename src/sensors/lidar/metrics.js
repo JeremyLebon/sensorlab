@@ -3,7 +3,7 @@ import {$,nl,D2R} from '../../core/util.js';
 import {S,F} from '../../core/state.js';
 import {L} from './state.js';
 import {W} from '../../core/world.js';
-import {effRange,mountX} from './model.js';
+import {effRange,lidarOrigin} from './model.js';
 import {STAT,effHz,workerCount} from './scan.js';
 import {SRCCOL,SRCNAME} from './pointcloud.js';
 // statische inhoud van het meetblok (tabblad Meting); core/panels.js maakt #meas-lidar aan
@@ -51,7 +51,7 @@ export function metrics(){
     const cls=n===0?'no':n<5?'lo':'ok',lab=n===0?'niet gezien':n<5?'zwak':'gezien';
     t+='<tr><td class="lbl">'+o.name+'</td><td>'+n+' <span class="pill '+cls+'">'+lab+'</span></td></tr>';}
   $('objtab').innerHTML=t+'</table>';
-  const cl=n=>n===0?'r':n<5?'w':'g',sx=S.vx+mountX(),sy0=S.vy;
+  const cl=n=>n===0?'r':n<5?'w':'g',O=lidarOrigin(),sx=O.ox,sy0=O.oy;
   const items=W.hud.map(([name,lab])=>{const o=W.objs.find(q=>q.name===name);const n=st.cnt.get(name)||0;const d=o&&o.hx!==undefined?Math.hypot(o.hx+o.dx-sx,o.hy-sy0):0;
     return lab+' ('+nl(d,0)+' m): <span class="'+cl(n)+'">'+n+'</span>';});
   const hud=(L.type==='rot'?'roterend':'solid-state')+' · '+L.layers+' lagen · '+L.hfov+'° · '+String(L.hres).replace('.',',')+'° · '+L.freq+' Hz\n'+

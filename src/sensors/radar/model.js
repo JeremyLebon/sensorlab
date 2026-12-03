@@ -14,7 +14,7 @@ import {D2R,fmod,gauss} from '../../core/util.js';
 import {S,EGO,F} from '../../core/state.js';
 import {W} from '../../core/world.js';
 import {R} from './state.js';
-import {MOUNTS} from './presets.js';
+import {mountPose} from '../../core/vehicle.js';
 import {rcsOf} from './rcs.js';
 
 const BW=0.1,BWR=BW*D2R,TWO_PI=2*Math.PI,PI=Math.PI;
@@ -26,8 +26,8 @@ export function rangeFor(rcs){const a=alphaRain(),d=dirtF(),th=thr();let lo=0.5,
   const ok=t=>rcs*Math.exp(-2*a*t)*d/Math.pow(t,4)>=th;if(!ok(lo))return 0;
   for(let i=0;i<60;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m;}return lo;}
 // radarpositie en kijkrichting in de wereld
-export function radarPose(){const m=MOUNTS[R.mount],c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);
-  return {ox:S.vx+m.x*c-m.y*s,oy:S.vy+m.x*s+m.y*c,head:EGO.yaw+m.yaw*D2R,h:R.mountH};}
+export function radarPose(){const m=mountPose(R),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);
+  return {ox:S.vx+m.x*c-m.y*s,oy:S.vy+m.x*s+m.y*c,head:EGO.yaw+m.yaw,h:R.mountH};}
 const egoVel=()=>F.driving?[S.speed,EGO.vyRate]:[0,0];
 const objVel=o=>F.driving?(o.v||0):0;
 function segDist(ox,oy,p){const ex=p.x2-p.x1,ey=p.y2-p.y1,l2=ex*ex+ey*ey;let t=l2>0?((ox-p.x1)*ex+(oy-p.y1)*ey)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x1+t*ex-ox,p.y1+t*ey-oy);}

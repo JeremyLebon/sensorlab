@@ -44,6 +44,7 @@ function makeSection(G,parent){
 }
 // tabblad Sensor: per sensor een eigen blok; bij meer dan één sensor een keuzeknop bovenaan
 export function showSensorTab(id){
+  F.sensor=id;   // "Vanuit sensor" kijkt vanuit deze sensor
   document.querySelectorAll('#pane-sensor [data-sensor]').forEach(d=>d.hidden=d.dataset.sensor!==id);
   document.querySelectorAll('#sensorSel button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
 }

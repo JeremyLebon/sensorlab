@@ -4,7 +4,8 @@ import {F} from '../../core/state.js';
 import {R,RBASE} from './state.js';
 import params from './controls.js';
 import EXPS from './experiments.js';
-import {PRESETS,SENSORKEYS,MOUNTS} from './presets.js';
+import {PRESETS,SENSORKEYS} from './presets.js';
+import {mountPose,fixMountH} from '../../core/vehicle.js';
 import {detect} from './model.js';
 import {radStage,radR,radScene,radCam,radCtl,radView,setRadView,updateFov,showDets} from './view.js';
 import {metrics,initMeas} from './metrics.js';
@@ -20,12 +21,14 @@ export default {
   onChange(k){
     if(k==='preset'&&R.preset!=='custom')Object.assign(R,PRESETS[R.preset]);
     else if(SENSORKEYS.includes(k))R.preset='custom';
-    if(['preset','mount','rmax','hfov'].includes(k))setTimeout(()=>setRadView(radView),0);
+    if(k==='mount')R.mountYaw=0;
+    if(['preset','mount','mountH'].includes(k))fixMountH(R);
+    if(['preset','mount','mountYaw','rmax','hfov'].includes(k))setTimeout(()=>setRadView(radView),0);
   },
   disabled(){return false;},
   reset(o){const ns=JSON.parse(JSON.stringify(RBASE));Object.assign(ns,{color:R.color,vectors:R.vectors,show3d:R.show3d});
     const pr=o.preset||'mrr';Object.assign(ns,PRESETS[pr]);ns.preset=pr;Object.assign(ns,o);Object.assign(R,ns);},
-  eye(){const m=MOUNTS[R.mount];return {x:m.x,h:R.mountH};},
+  eye(){const m=mountPose(R);return {x:m.x,y:m.y,yaw:m.yaw,h:R.mountH};},
   init(){initMeas();updateFov();setRadView('top');},
   resetView(){setRadView(radView);},
   update3d(){updateFov();},

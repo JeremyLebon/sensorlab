@@ -8,7 +8,7 @@
 import {S,EGO,F} from '../../core/state.js';
 import {L} from './state.js';
 import {W,buildPrims,onPrims} from '../../core/world.js';
-import {layerEls,effRange,mountX,buildBins} from './model.js';
+import {layerEls,effRange,lidarOrigin,buildBins} from './model.js';
 import {allocOut,computeColumns} from './rays.js';
 import {ptsGeo,resizePoints,colorSlot,setPointSize} from './pointcloud.js';
 import workerSrc from 'virtual:lidar-worker';
@@ -72,7 +72,7 @@ function onResult(e){
 function prepare(margin){
   if(W.dynamic)buildPrims();
   W.dustC={cx:S.vx+W.dust.dx,cy:W.dust.dy,r:W.dust.r};
-  const mx=mountX(),bin={ox:S.vx+mx*Math.cos(EGO.yaw),oy:S.vy+mx*Math.sin(EGO.yaw),margin,rc:rcull()};
+  const o=lidarOrigin(),bin={ox:o.ox,oy:o.oy,margin,rc:rcull()};
   if(!workersOn())buildBins(bin.ox,bin.oy,bin.margin,bin.rc);
   return bin;
 }
