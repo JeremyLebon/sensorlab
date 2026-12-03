@@ -3657,10 +3657,6 @@ var radar_default = {
   },
   can: makeCan(() => res),
   // autonome modus: detecties in het rijpad (gefilterde niet, spookdoelen wel), met de gemeten radiale snelheid
-  sight() {
-    return Math.min(200, rangeFor(0.5));
-  },
-  // voetganger: RCS ±0,5 m²
   obstacles(inPath) {
     return (res ? res.dets : []).filter((d) => !d.filtered && inPath(d.vx, d.vy)).map((d) => ({ x: d.vx, y: d.vy, vr: d.vr, name: d.src === "ghost" ? "spookdoel (radar)" : d.o && d.o.name || "radardetectie" }));
   },
@@ -5198,6 +5194,7 @@ var experiments_default6 = EXPS6;
 var D2R7 = Math.PI / 180;
 var LIGHT = { dag: { label: "Dag", q: 1, obj: 1, range: 400 }, nacht: { label: "Nacht (koplampen)", q: 0.7, obj: 0.45, range: 60 }, tegenlicht: { label: "Tegenlicht (laagstaande zon)", q: 0.35, obj: 0.5, range: 400 } };
 var visibility = () => S.fog > 0 ? Math.min(400, 3 / (S.fog * 0.045)) : 400;
+var FOGK = { persoon: 0.5, dier: 0.5, motor: 0.6, voertuig: 0.7, verkeersbord: 0.9 };
 function camPose() {
   const P4 = mountPose(K), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw), pt = EGO.pitch || 0;
   return { x: S.vx + P4.x * c - P4.y * s, y: S.vy + P4.x * s + P4.y * c, h: (EGO.z || 0) + P4.x * Math.tan(pt) + K.mountH, yaw: EGO.yaw + P4.yaw, pitch: pt * Math.cos(P4.yaw) };
@@ -5229,7 +5226,7 @@ function lineContrast() {
 }
 function sightRange() {
   const L5 = LIGHT[EXP.inside && K.light === "tegenlicht" ? "dag" : K.light];
-  return Math.min(60 * L5.obj * lensF() * expF(), visibility() * 0.9);
+  return Math.min(60 * L5.obj * lensF() * expF(), visibility() * FOGK.persoon);
 }
 var EXP = { scene: 1, exp: 1, b: 1, inside: false };
 function roofAbove(x, y, h) {
@@ -5253,7 +5250,7 @@ var expF = () => {
   return Math.max(0.1, b < 1 ? b : 1 / b);
 };
 function resetExposure() {
-  EXP.exp = EXP.scene = 1;
+  EXP.exp = EXP.scene = K.light === "nacht" ? 0.25 : 1;
   EXP.b = 1;
 }
 function segHit(ox, oy, dx, dy, len, p) {
@@ -5294,7 +5291,7 @@ function detect2(rng) {
         out.lines[side] = null;
         continue;
       }
-      let q = contrast * L5.q * lf * (l.dashed ? 0.85 : 1) * Math.min(1, reach / 40);
+      let q = contrast * L5.q * lf * (l.dashed ? 0.85 : 1) * Math.min(1, Math.min(reach, V4 * 0.5) / 40);
       const ok = q >= 0.35, off = l.y - cp.y;
       out.lines[side] = { q, ok, level: q > 0.75 ? 3 : q > 0.5 ? 2 : ok ? 1 : 0, off: ok ? off + gauss(rng) * 0.03 / Math.max(q, 0.2) : null, trueOff: off, dashed: l.dashed, reach: ok ? Math.min(60, reach) * q : 0 };
     }
@@ -5331,7 +5328,7 @@ function detect2(rng) {
       let range = base * L5.obj * lf;
       if (K.light === "nacht" && o.rho < 0.1 && cl.c !== "verkeersbord") range *= 0.5;
       if (cl.c === "verkeersbord" && K.light === "nacht" && o.rho > 1) range = base;
-      range = Math.min(range, V4 * 0.9);
+      range = Math.min(range, V4 * (FOGK[cl.c] || 0.6));
       if (d > range) continue;
       const ux = dx / d, uy = dy / d;
       let hid = false;
@@ -5753,12 +5750,14 @@ import * as THREE11 from "three";
 // src/core/autonomy.js
 var A = { age: 0, state: "uit", obst: null, ttc: null, vr: null, lat: "\u2014", dPrev: null, vrEst: 0, cmd: { acc: 0, steer: 0 }, why: "" };
 var CONFIGS = {
+  // level 4: geen bestuurder; buiten het ODD (te weinig zicht) stopt de wagen zelf veilig. Level 2: de bestuurder moet overnemen.
   waymo: {
     label: "Waymo-stijl (lidar + radar + ultrasoon + camera + RTK)",
+    level: 4,
     use: { lidar: true, radar: true, ultra: true, gnss: true, cam: true },
     presets: { lidar: "os64", radar: "mrr", ultra: "pdc", gnss: "rtk", cam: "front" }
   },
-  tesla: { label: "Tesla-stijl (enkel camera)", use: { lidar: false, radar: false, ultra: false, gnss: false, cam: true }, presets: { cam: "front" } },
+  tesla: { label: "Tesla-stijl (enkel camera)", level: 2, use: { lidar: false, radar: false, ultra: false, gnss: false, cam: true }, presets: { cam: "front" } },
   custom: { label: "\u2014 eigen keuze \u2014" }
 };
 var HALF = 1.15;
@@ -5832,6 +5831,22 @@ function autonomy(dt) {
   }
   A.obst = ob;
   A.vr = vr;
+  const lvl2 = (CONFIGS[S.acfg] || {}).level || 2;
+  if (EGO.mode === "auto" && lvl2 === 4) {
+    if (A.sight === null || A.sight < 40) A.mrc = true;
+    else if (A.sight > 55) A.mrc = false;
+  } else A.mrc = false;
+  if (A.mrc) {
+    const lanes = W.lanes || [0];
+    EGO.target = Math.min(...lanes);
+    const there = W.track || Math.abs(S.vy - EGO.target) < 0.4;
+    const a3 = Math.max(-2, Math.min(0.5, 0.6 * ((there ? 0 : Math.min(v, 15)) - v)));
+    if (A.state !== "NOODREM") {
+      acc5 = Math.min(acc5, a3);
+      A.state = "VEILIG STOPPEN";
+      A.why = "zicht " + (A.sight || 0).toFixed(0) + " m < 40 m: buiten het ODD \u2192 " + (there ? "stoppen" : "naar de rechterstrook");
+    }
+  }
   let steer = 0, ey = null, eh = EGO.yaw;
   A.lat = "geen (rechtdoor)";
   const c = SENSORS.find((q) => q.id === "cam"), r = c && S.ause.cam ? c.stats() : null;
@@ -5861,17 +5876,19 @@ function autonomy(dt) {
     }
     A.lat = "GNSS (" + gs.est.src + ")";
   }
-  A.takeover = false;
-  if (ey === null && EGO.mode === "auto" && r && r.lines && (r.lines.links || r.lines.rechts)) {
-    A.takeover = true;
+  const noLines = ey === null && r && r.lines && (r.lines.links || r.lines.rechts), blind = lvl2 === 2 && A.sight !== null && A.sight < 25;
+  A.takeover = EGO.mode === "auto" && !A.mrc && (noLines || blind);
+  if (A.takeover) {
     if (A.state !== "NOODREM") {
       acc5 = Math.min(acc5, v > 0.1 ? -2 : 0);
       A.state = "OVERNEMEN";
-      A.why = "camera ziet de rijstrooklijnen niet: bestuurder moet overnemen";
+      A.why = noLines ? "camera ziet de rijstrooklijnen niet: bestuurder moet overnemen" : "zicht " + A.sight.toFixed(0) + " m < 25 m: bestuurder moet overnemen";
     }
-    A.cmd = { acc: acc5, steer: 0 };
-    A.lat = "geen: camera vindt de lijnen niet";
-    return A.cmd;
+    if (ey === null) {
+      A.cmd = { acc: acc5, steer: 0 };
+      A.lat = "geen: camera vindt de lijnen niet";
+      return A.cmd;
+    }
   }
   if (ey !== null && v > 0.5) {
     const Ld = Math.max(7, 1.1 * v), alpha = Math.atan2(-ey, Ld) - eh;
@@ -5908,7 +5925,8 @@ CTRL.env = [
   ] },
   { g: "Weer en ondergrond", items: [
     { k: "rain", label: "Regen", min: 0, max: 1, step: 0.05, fmt: (v) => v == 0 ? "droog" : v < 0.35 ? "lichte regen" : v < 0.7 ? "matige regen" : "stortbui" },
-    { k: "fog", label: "Mist", min: 0, max: 1, step: 0.05, fmt: (v) => v == 0 ? "geen" : v < 0.35 ? "nevel" : v < 0.7 ? "mist" : "dichte mist" },
+    { k: "fog", label: "Mist", min: 0, max: 1, step: 0.05, fmt: (v) => v == 0 ? "geen" : (v < 0.35 ? "nevel" : v < 0.7 ? "mist" : "dichte mist") + " \xB7 zicht \xB1" + Math.round(38 / v) + " m" },
+    // zicht = 5 % contrast in de scene (FogExp2)
     { k: "dust", t: "chk", label: "Stofwolk v\xF3\xF3r het voertuig" },
     { k: "dustD", label: "Stofdichtheid", min: 0.1, max: 1, step: 0.05, d: 2 },
     { k: "wet", t: "chk", label: "Nat wegdek (spiegelend)" },
@@ -6358,9 +6376,9 @@ var autoexps_default = [
   {
     t: "Tesla in regen en mist",
     set: { world: "highway", speed: 30, drive: true, rain: 1, fog: 1, mode: "auto", acfg: "tesla", view: "chase", layout: ["world", "cam"], cam: { preset: "front" } },
-    u: "Een camera heeft contrast nodig. Regen maakt de weg nat (de lijnen spiegelen weg) en legt druppels op de voorruit; mist maakt alles grijzer. Een autonome wagen moet ook weten wanneer hij het <b>niet</b> meer kan: dan vraagt hij de bestuurder om over te nemen. Hij rijdt bovendien nooit sneller dan hij kan stoppen binnen de afstand die zijn sensoren nog zien (rijden op zicht).",
-    q: "De Tesla-stijl wagen (enkel camera) rijdt 108 km/h in een stortbui met dichte mist. Wat meldt het dashboard en wat doet de wagen? Kies daarna de configuratie <b>Waymo</b>, klik op \u27F2 en kies opnieuw <b>Autonoom</b>. Welke sensor bepaalt nu hoe snel hij mag, en wat houdt de wagen op de rijstrook?",
-    a: 'Tesla: de camera vindt de rijstrooklijnen niet meer. Het dashboard toont OVERNEMEN en de wagen remt zacht af (2 m/s\xB2): zonder lijnen weet hij niet waar de rijstrook is. Waymo: de rijstrook komt van RTK-GNSS, en de radar ziet nog \xB136 m ver (lidar en camera veel minder in de mist), dus de wagen rijdt "op zicht" \xB170 km/h. Verderop meldt de radar de verloren band en de wagen stopt; de Tesla zou erover rijden.'
+    u: "Een camera heeft contrast nodig: regen maakt de weg nat (de lijnen spiegelen weg) en legt druppels op de voorruit, mist maakt alles grijzer. Een lidar verliest in mist veel bereik (de druppels kaatsen en dempen het licht). Radar kijkt door regen en mist, maar kan een stilstaande voetganger niet onderscheiden van een putdeksel of een bord; voor het <b>zicht</b> telt hij daarom niet mee.<br>Elke autonome wagen heeft een <b>ODD</b> (operational design domain): de omstandigheden waarvoor hij gebouwd is. Een <b>level 2</b>-wagen (Tesla-stijl) heeft een bestuurder: buiten het ODD vraagt hij om <b>over te nemen</b>. Een <b>level 4</b>-wagen (Waymo-stijl) heeft geen bestuurder: hij moet zelf <b>veilig stoppen</b>. Binnen het ODD rijdt hij nooit sneller dan hij kan stoppen binnen zijn zicht (rijden op zicht).",
+    q: "De Tesla-stijl wagen rijdt 108 km/h in een stortbui met dichte mist (zicht \xB138 m). Wat meldt het dashboard en wat doet de wagen? Kies daarna de configuratie <b>Waymo</b>, klik op \u27F2 en kies opnieuw <b>Autonoom</b>. Wat doet die wagen, en waarom? Zet daarna enkel de regen af (mist blijft): wat verandert er bij de Tesla?",
+    a: `Tesla: de camera vindt de rijstrooklijnen niet meer. Het dashboard toont OVERNEMEN en de wagen remt zacht af (2 m/s\xB2): de bestuurder moet het stuur nemen. Waymo: lidar en camera zien nog maar \xB130 m, minder dan de 40 m van zijn ODD. Er is geen bestuurder, dus hij toont VEILIG STOPPEN: hij gaat naar de rechterstrook (de rijstrook komt van RTK-GNSS) en stopt. Echte robottaxi's stoppen hun dienst bij dichte mist. Enkel mist: de Tesla vindt de lijnen weer en rijdt "op zicht": de camera ziet een voetganger tot \xB133 m, dus maximaal \xB166 km/h.`
   },
   {
     t: "Racecircuit: hoe snel door de bocht?",
@@ -6701,8 +6719,8 @@ function dash() {
   let h = '<div class="spd">' + Math.round(v * 3.6) + " km/h" + (v < -0.05 ? " (achteruit)" : "") + "</div>gas " + pc(EGO.gas) + " \xB7 rem " + pc(EGO.brake) + "<br>stuur " + (EGO.steer * 180 / Math.PI).toFixed(0) + "\xB0 \xB7 " + (EGO.acc || 0).toFixed(1) + " m/s\xB2";
   if (CRASH.t > 0) h += '<br><span class="ns">BOTSING</span> met ' + CRASH.name;
   if (A.state !== "uit") {
-    const red = A.state === "NOODREM" || A.state === "OVERNEMEN";
-    h += "<br>" + (red ? '<span class="ns">' + A.state + "</span>" : "<b>" + A.state + "</b>") + (A.obst || A.state === "op zicht" || A.state === "bocht" || A.state === "OVERNEMEN" ? "<br>" + A.why + (A.ttc ? " \xB7 TTC " + A.ttc.toFixed(1) + " s" : "") : "");
+    const red = A.state === "NOODREM" || A.state === "OVERNEMEN" || A.state === "VEILIG STOPPEN";
+    h += "<br>" + (red ? '<span class="ns">' + A.state + "</span>" : "<b>" + A.state + "</b>") + (A.obst || A.state === "op zicht" || A.state === "bocht" || red ? "<br>" + A.why + (A.ttc ? " \xB7 TTC " + A.ttc.toFixed(1) + " s" : "") : "");
     if (EGO.mode === "auto") h += "<br>rijstrook: " + A.lat;
   }
   el.innerHTML = h;

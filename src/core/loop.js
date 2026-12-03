@@ -22,7 +22,7 @@ function dash(){const now=performance.now();if(now-dashT<120)return;dashT=now;co
   const v=egoSpeed(),pc=f=>Math.round(100*Math.min(1,Math.max(0,f||0)))+' %';
   let h='<div class="spd">'+Math.round(v*3.6)+' km/h'+(v<-0.05?' (achteruit)':'')+'</div>gas '+pc(EGO.gas)+' · rem '+pc(EGO.brake)+'<br>stuur '+(EGO.steer*180/Math.PI).toFixed(0)+'° · '+(EGO.acc||0).toFixed(1)+' m/s²';
   if(CRASH.t>0)h+='<br><span class="ns">BOTSING</span> met '+CRASH.name;
-  if(A.state!=='uit'){const red=A.state==='NOODREM'||A.state==='OVERNEMEN';h+='<br>'+(red?'<span class="ns">'+A.state+'</span>':'<b>'+A.state+'</b>')+(A.obst||A.state==='op zicht'||A.state==='bocht'||A.state==='OVERNEMEN'?'<br>'+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'');
+  if(A.state!=='uit'){const red=A.state==='NOODREM'||A.state==='OVERNEMEN'||A.state==='VEILIG STOPPEN';h+='<br>'+(red?'<span class="ns">'+A.state+'</span>':'<b>'+A.state+'</b>')+(A.obst||A.state==='op zicht'||A.state==='bocht'||red?'<br>'+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'');
     if(EGO.mode==='auto')h+='<br>rijstrook: '+A.lat;}
   el.innerHTML=h;}
 function frame(now){

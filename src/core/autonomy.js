@@ -16,9 +16,10 @@ import {W,trackFrame} from './world.js';
 
 export const A={age:0,state:'uit',obst:null,ttc:null,vr:null,lat:'—',dPrev:null,vrEst:0,cmd:{acc:0,steer:0},why:''};
 export const CONFIGS={
-  waymo:{label:'Waymo-stijl (lidar + radar + ultrasoon + camera + RTK)',use:{lidar:true,radar:true,ultra:true,gnss:true,cam:true},
+  // level 4: geen bestuurder; buiten het ODD (te weinig zicht) stopt de wagen zelf veilig. Level 2: de bestuurder moet overnemen.
+  waymo:{label:'Waymo-stijl (lidar + radar + ultrasoon + camera + RTK)',level:4,use:{lidar:true,radar:true,ultra:true,gnss:true,cam:true},
     presets:{lidar:'os64',radar:'mrr',ultra:'pdc',gnss:'rtk',cam:'front'}},
-  tesla:{label:'Tesla-stijl (enkel camera)',use:{lidar:false,radar:false,ultra:false,gnss:false,cam:true},presets:{cam:'front'}},
+  tesla:{label:'Tesla-stijl (enkel camera)',level:2,use:{lidar:false,radar:false,ultra:false,gnss:false,cam:true},presets:{cam:'front'}},
   custom:{label:'— eigen keuze —'}
 };
 const HALF=1.15;   // halve breedte van het rijpad (wagen 1,84 m + marge)
@@ -50,6 +51,14 @@ export function autonomy(dt){
     if(S.aeb&&((tracked&&ttc!==null&&ttc<1.6)||(tracked&&d<stopD&&vr<-0.3)||d<1.2)){acc=-9;A.state='NOODREM';A.why=ob.name+' op '+d.toFixed(1)+' m';}
     else if(d<gap+25){const a2=0.25*(d-gap)+0.9*vr;if(a2<acc){acc=Math.max(-5,a2);A.state=acc<-0.5?'remmen':'volgen';A.why=ob.name+' op '+d.toFixed(1)+' m';}}}
   A.obst=ob;A.vr=vr;
+  // ODD (operational design domain): zicht = beste bereik van lidar of camera (radar alleen telt niet: een stilstaande
+  // voetganger is voor radar niet te onderscheiden van een putdeksel of een bord). Level 4 onder 40 m: veilig stoppen op
+  // de rechterstrook (minimal risk manoeuvre), terug rijden boven 55 m. Level 2 onder 25 m: de bestuurder neemt over.
+  const lvl=(CONFIGS[S.acfg]||{}).level||2;
+  if(EGO.mode==='auto'&&lvl===4){if(A.sight===null||A.sight<40)A.mrc=true;else if(A.sight>55)A.mrc=false;}else A.mrc=false;
+  if(A.mrc){const lanes=W.lanes||[0];EGO.target=Math.min(...lanes);const there=W.track||Math.abs(S.vy-EGO.target)<0.4;
+    const a3=Math.max(-2,Math.min(0.5,0.6*((there?0:Math.min(v,15))-v)));
+    if(A.state!=='NOODREM'){acc=Math.min(acc,a3);A.state='VEILIG STOPPEN';A.why='zicht '+(A.sight||0).toFixed(0)+' m < 40 m: buiten het ODD → '+(there?'stoppen':'naar de rechterstrook');}}
   // rijstrook houden
   let steer=0,ey=null,eh=EGO.yaw;A.lat='geen (rechtdoor)';
   // eerst de rijstrooklijnen van de camera (zoals in een echte wagen), anders de GNSS-positie t.o.v. de rijstrook
@@ -64,10 +73,11 @@ export function autonomy(dt){
   if(ey===null&&gs&&gs.est&&gs.est.err!=null){const tf=trackFrame(gs.est.x,gs.est.y);
     if(tf){ey=tf.d-EGO.target;eh=Math.atan2(Math.sin(gs.est.h-tf.h),Math.cos(gs.est.h-tf.h));kff=tf.k;}else{ey=gs.est.y-EGO.target;eh=gs.est.h;}A.lat='GNSS ('+gs.est.src+')';}
   // de wereld heeft rijstrooklijnen, maar de camera vindt ze niet (regen, mist, nacht) en er is geen GNSS: overnemen!
-  A.takeover=false;
-  if(ey===null&&EGO.mode==='auto'&&r&&r.lines&&(r.lines.links||r.lines.rechts)){A.takeover=true;
-    if(A.state!=='NOODREM'){acc=Math.min(acc,v>0.1?-2:0);A.state='OVERNEMEN';A.why='camera ziet de rijstrooklijnen niet: bestuurder moet overnemen';}
-    A.cmd={acc,steer:0};A.lat='geen: camera vindt de lijnen niet';return A.cmd;}
+  const noLines=ey===null&&r&&r.lines&&(r.lines.links||r.lines.rechts),blind=lvl===2&&A.sight!==null&&A.sight<25;
+  A.takeover=EGO.mode==='auto'&&!A.mrc&&(noLines||blind);
+  if(A.takeover){if(A.state!=='NOODREM'){acc=Math.min(acc,v>0.1?-2:0);A.state='OVERNEMEN';
+      A.why=noLines?'camera ziet de rijstrooklijnen niet: bestuurder moet overnemen':'zicht '+A.sight.toFixed(0)+' m < 25 m: bestuurder moet overnemen';}
+    if(ey===null){A.cmd={acc,steer:0};A.lat='geen: camera vindt de lijnen niet';return A.cmd;}}
   if(ey!==null&&v>0.5){const Ld=Math.max(7,1.1*v),alpha=Math.atan2(-ey,Ld)-eh;steer=Math.atan(2*WB*Math.sin(alpha)/Ld)+Math.atan(WB*kff);}
   A.cmd={acc,steer};return A.cmd;
 }

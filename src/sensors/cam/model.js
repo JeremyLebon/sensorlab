@@ -19,7 +19,9 @@ import {classify} from './presets.js';
 
 const D2R=Math.PI/180;
 export const LIGHT={dag:{label:'Dag',q:1,obj:1,range:400},nacht:{label:'Nacht (koplampen)',q:0.7,obj:0.45,range:60},tegenlicht:{label:'Tegenlicht (laagstaande zon)',q:0.35,obj:0.5,range:400}};
-export const visibility=()=>S.fog>0?Math.min(400,3/(S.fog*0.045)):400;      // zichtafstand (m) bij deze mist
+export const visibility=()=>S.fog>0?Math.min(400,3/(S.fog*0.045)):400;      // afstand (m) waar alles in de mist verdwenen is (scene: FogExp2)
+// in mist moet een object genoeg contrast hebben: een voetganger tot de helft van die afstand, een voertuig (lichten) tot 70 %
+const FOGK={persoon:0.5,dier:0.5,motor:0.6,voertuig:0.7,verkeersbord:0.9};
 export function camPose(){const P=mountPose(K),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw),pt=EGO.pitch||0;
   return {x:S.vx+P.x*c-P.y*s,y:S.vy+P.x*s+P.y*c,h:(EGO.z||0)+P.x*Math.tan(pt)+K.mountH,yaw:EGO.yaw+P.yaw,pitch:pt*Math.cos(P.yaw)};}
 
@@ -34,7 +36,7 @@ export function lensF(){return (1-0.8*K.dirt)*(1-0.5*S.rain);}     // vuil en re
 // contrast van de markering: een natte weg spiegelt (ook bij regen zonder de knop Nat), mist maakt alles grijzer
 export function lineContrast(){const wet=Math.max(S.wet?1:0,S.rain);return (1-(K.light==='nacht'?0.7:0.45)*wet)*(1-0.4*S.fog);}
 // tot waar herkent de camera een voetganger (m)? gebruikt door de autonome modus (rijden op zicht)
-export function sightRange(){const L=LIGHT[EXP.inside&&K.light==='tegenlicht'?'dag':K.light];return Math.min(60*L.obj*lensF()*expF(),visibility()*0.9);}
+export function sightRange(){const L=LIGHT[EXP.inside&&K.light==='tegenlicht'?'dag':K.light];return Math.min(60*L.obj*lensF()*expF(),visibility()*FOGK.persoon);}
 /* Automatische belichting: licht van de omgeving (onder een dak of in een tunnel ±30 %) tegenover de belichting
    van de camera, die zich traag aanpast (±1,5 s). b = licht / belichting: < 1 te donker (zwart gat aan de
    tunnelingang), > 1 overbelicht (verblinding aan de uitgang). */
@@ -45,7 +47,7 @@ export function updateExposure(dt){const cp=camPose();EXP.inside=roofAbove(cp.x,
   const out=K.light==='nacht'?0.25:1,inn=K.light==='nacht'?0.35:0.3;EXP.scene=EXP.inside?inn:out;
   const k=Math.min(1,dt/1.5);EXP.exp=Math.exp(Math.log(EXP.exp)+(Math.log(EXP.scene)-Math.log(EXP.exp))*k);EXP.b=EXP.scene/EXP.exp;}
 export const expF=()=>{const b=EXP.b;return Math.max(0.1,b<1?b:1/b);};
-export function resetExposure(){EXP.exp=EXP.scene=1;EXP.b=1;}
+export function resetExposure(){EXP.exp=EXP.scene=K.light==='nacht'?0.25:1;EXP.b=1;}   // al aangepast aan het licht buiten
 
 function segHit(ox,oy,dx,dy,len,p){if(p.k===0){const ex=p.x2-p.x1,ey=p.y2-p.y1,den=dx*ey-dy*ex;if(Math.abs(den)<1e-12)return -1;const wx=p.x1-ox,wy=p.y1-oy,t=(wx*ey-wy*ex)/den,u=(wx*dy-wy*dx)/den;return u<0||u>1||t<0.3||t>len?-1:t;}
   const fx=ox-p.cx,fy=oy-p.cy,b=fx*dx+fy*dy,c=fx*fx+fy*fy-p.r*p.r,disc=b*b-c;if(disc<0)return -1;const t=-b-Math.sqrt(disc);return t<0.3||t>len?-1:t;}
@@ -62,7 +64,7 @@ export function detect(rng){
     let tr=400;if(W.profile)for(let d=5;d<120;d+=2.5){const x=cp.x+d*Math.cos(cp.yaw);if(!terrainClear(cp.x,cp.h,x,groundH(x))){tr=d;break;}}
     const contrast=lineContrast(),reach=Math.min(V,L.range,tr);
     for(const [side,l] of [['links',left],['rechts',right]]){if(!l){out.lines[side]=null;continue;}
-      let q=contrast*L.q*lf*(l.dashed?0.85:1)*Math.min(1,reach/40);
+      let q=contrast*L.q*lf*(l.dashed?0.85:1)*Math.min(1,Math.min(reach,V*0.5)/40);
       const ok=q>=0.35,off=l.y-cp.y;
       out.lines[side]={q,ok,level:q>0.75?3:q>0.5?2:ok?1:0,off:ok?off+gauss(rng)*0.03/Math.max(q,0.2):null,trueOff:off,dashed:l.dashed,reach:ok?Math.min(60,reach)*q:0};}
     // waarschuwing (LDW): een gedetecteerde lijn ligt binnen 1 m van de camera = het wiel raakt de lijn
@@ -78,7 +80,7 @@ export function detect(rng){
       const fwdD=dx*ch+dy*sh,lat=-dx*sh+dy*ch;if(fwdD<1)continue;if(Math.abs(Math.atan2(lat,fwdD))>half)continue;
       const base={voertuig:120,persoon:60,dier:40,motor:90,verkeersbord:80}[cl.c];
       let range=base*L.obj*lf;if(K.light==='nacht'&&o.rho<0.1&&cl.c!=='verkeersbord')range*=0.5;if(cl.c==='verkeersbord'&&K.light==='nacht'&&o.rho>1)range=base;
-      range=Math.min(range,V*0.9);if(d>range)continue;
+      range=Math.min(range,V*(FOGK[cl.c]||0.6));if(d>range)continue;
       // verborgen achter een ander (hoger dan 1 m) object?
       const ux=dx/d,uy=dy/d;let hid=false;
       for(const p of W.prims){if(p.o===o||p.z1<1.0||p.z0>cp.h+1)continue;const t=segHit(cp.x,cp.y,ux,uy,d-0.8,p);if(t>0){hid=!p.o.glass;if(hid)break;}}
