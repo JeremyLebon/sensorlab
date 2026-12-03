@@ -1,6 +1,6 @@
 # CLAUDE.md — sensorlab
 
-Sensorsimulator voor het vak Autonome mobiliteit en AI (VIVES, start voorjaar 2027). Eigenaar: Nobel (GitHub JeremyLebon). Taal van UI, commentaar en commits: **Nederlands** (Vlaams), decimale komma in de UI.
+Sensorsimulator voor het vak Autonome mobiliteit en AI (VIVES, start voorjaar 2027): lidar, radar, ultrasoon, GNSS + odometrie, IMU en camera in één gedeelde 3D-wereld. Eigenaar: Nobel (GitHub JeremyLebon). Taal van UI, commentaar en commits: **Nederlands** (Vlaams), decimale komma in de UI.
 
 ## Harde randvoorwaarden
 
@@ -50,7 +50,7 @@ export default {
 - Elke sensor maakt zijn eigen venster aan (een `section.stage.sview` met `data-pane="<view-id>"` in `#viewsBox`) en levert het in `views:[{id, label, stage, renderer, camera}]`.
 - `core/layout.js`: `VIS` = set van zichtbare vensters. De knoppen bovenaan zijn schakelaars (minstens één venster blijft zichtbaar). `setLayout([...])` wordt ook door experimenten gebruikt (`set.layout`). `render(vis)` krijgt die set.
 - `core/panels.js` maakt per sensor `#meas-<id>` (tabblad Meting) en `#hud-<id>` (HUD-regel); de sensor vult ze in `init()` en `metrics()`.
-- Het tabblad Sensor heeft een keuzeknop per sensor. De experimenten zijn per sensor gegroepeerd, de nummering loopt door (lidar 1–15, radar 16–22).
+- Het tabblad Sensor heeft een keuzeknop per sensor (`F.sensor` = gekozen sensor; "Vanuit sensor" kijkt vanuit die sensor via `eye()` → `{x, y, yaw, h}`). De experimenten zijn per sensor gegroepeerd, de nummering loopt door: lidar 1–15, radar 16–22, ultrasoon 23–29, GNSS 30–34, IMU 35–38, camera 39–43.
 
 **Radar** (`src/sensors/radar/`, 77 GHz FMCW, didactisch)
 - `model.js`: dieptebuffer in vakjes van 0,1°. Afscherming is evenredig met het deel van de verticale bundel dat een object bedekt (stoeprand nauwelijks, gevel volledig, auto op afstand gedeeltelijk). Glas, gewas en een haag hebben een doorlaatbaarheid `T`.
@@ -63,6 +63,18 @@ export default {
 - De radar rekent op de main thread (goedkoop: <5 ms), aan `freq` Hz tijdens het rijden.
 - **Experimentantwoorden:** gecontroleerd met `node tests/probe-radar.mjs '<set>' [vx] [seconden rijden]`. De kernuitspraken staan als test in `tests/smoke.mjs`. Wijzig je het radarmodel, controleer dan de antwoorden opnieuw.
 
+**Montage (gedeeld)** — `core/vehicle.js`: `MOUNTS` met `{x, y, yaw, kind}` (bumper, hoeken, achteraan, spiegels, voorruit, dak, midden). Een sensor kiest een plaats uit zijn eigen lijst (`state.mount`, opties via `mountOpts([...])`), een hoogte (`state.mountH`, begrensd met `fixMountH`) en een extra draaiing (`state.mountYaw`). `mountPose(state)` → `{x, y, yaw(rad)}` in het voertuigframe. Bumperplaatsen liggen net buiten de botsvorm van de wagen (anders blokkeert `selfBlock` alle stralen). De lidar rekent de montage mee in `rays.js` (oorsprong, richting, eigen-wagen-blokkering, plot).
+
+**Ultrasoon** (`src/sensors/ultra/`): vaste plaatsen in de bumpers (`SPOTS`, sets voor/achter/beide/+zijkant). Eerste echo per kegel: vlak enkel als de loodlijn binnen de kegel valt (schuine muur = weg), hoeken/randen zwak (0,25), ronde objecten vanaf het dichtste punt; verticale kegel (laag obstakel verdwijnt dichtbij), dode zone 0,2 m, geluidssnelheid met temperatuur (compensatie aan/uit), vuil, valse echo's bij regen, verstoord boven 3 m/s. Trilateratie uit naburige sensoren. Antwoorden: `node tests/probe-ultra.mjs '<set>'`.
+
+**GNSS + odometrie** (`src/sensors/gnss/`): 14 vaste satellieten (`SATS`, az 0 = oost = x), zicht geblokkeerd door verticale vlakken én door de onderkant van boxen boven de antenne (bruggen, tunnel, daken). Fix: <4 sat. geen; RTK fix bij ≥6 sat., na `conv` s en zonder multipath, anders float; SBAS/zonder correcties met Gauss-Markov-fout. Dead reckoning tussen fixen (schaalfout odometrie, bias gyro). Snelweg: tunnel 640–760 m. Antwoorden: `node tests/probe-gnss.mjs '<set>' [s]`.
+
+**IMU** (`src/sensors/imu/`): beweging uit `EGO.vyRate`/`EGO.yaw` (rijstrookwissel) met hefboomarm, zwaartekracht, scheve montage, ruis + trillingen, bias + koersintegratie, biasschatting bij stilstand, laagdoorlaatfilter. Venster = 2D-canvas met een renderer/camera-shim voor `layout.js`. Let op: in het voertuigmodel draait de wagen rond de voorkant (zo wordt hij getekend); de hefboomarm volgt dat model. Antwoorden: `node tests/probe-imu.mjs '<set>' [s] [strook]`.
+
+**Camera** (`src/sensors/cam/`): het beeld is een echte render van de hoofdscene vanuit de camera; de eigen wagen en alles met `userData.overlay` (puntenwolk, stralen, radarpaaltjes) wordt tijdelijk verborgen. Detectie is een model: rijstrooklijnen uit de `marks()` van de wereld (onderbroken lijn = dezelfde y ≥ 3 keer), kwaliteit uit contrast (nat), licht (dag/nacht/tegenlicht), lens + regen en zicht (mist = dezelfde extinctie als de scene); objecten per klasse (`classify` op naam) met bereik, verborgen achter andere objecten, afstand geschat met een aangenomen hoogte (kind/vrachtwagen fout). Nacht/tegenlicht/vuil worden met een CSS-filter en een overlay op het beeld nagebootst. Antwoorden: `node tests/probe-cam.mjs '<set>'`.
+
+**Werelden:** straat, snelweg (portiek, brug, tunnel), erf en akker, parkeerterrein (`worlds/parking.js`: paaltje, schuine muur, glazen etalage, wielstop, lage muur, geparkeerde auto's; de wagen rijdt stapvoets tot net voor de etalage). Een experiment mag `vx` zetten; de lus herstart de wereld pas als die herbouwd is (`!F.worldDirty`).
+
 Een nieuwe wereld: `src/worlds/x.js` met `export default {label, build(h){… return W}, isMark(x,y), marks(dashes,solids,W)}`. Toevoegen aan `WORLDS` in `core/world.js`, aan de keuzelijst in `core/ui.js` (`CTRL.env`) en aan `WORLDSTART` in `core/state.js`.
 
 Een nieuwe sensor: map `src/sensors/<id>/` met een `index.js` volgens de interface (zie lidar en radar), en toevoegen aan `SENSORS` in `core/sensors.js`.
@@ -73,7 +85,7 @@ Wereldcoördinaten: x vooruit, y links, z omhoog (zoals ROS). Three.js gebruikt 
 
 - `core/can.js`: per sensor met een `can`-blok worden de frames periodiek gecodeerd en getoond in het tabblad **CAN**. **Gewone CAN, geen J1939** (keuze van Nobel): 11-bit ID's, 8 bytes, Intel, `raw = waarde/schaal` als uint of int (two's complement), `null` → 0xFFFF/0xFF (uint) of 0x8000/0x80 (int), ongebruikte bytes 0x00. Knop **DBC downloaden** (`dbcText()`).
 - Enkel met `?can` in de URL (of de knop Verbinden) gaat er een WebSocket open naar `ws://<host>:8765` (`?can=ws://…` voor een ander adres). Zonder `?can` geen enkele verbinding: Toledo, GitHub Pages en de rooktest blijven offline.
-- Sensor-interface, optioneel: `can:{hz, rate?(), label, frames:[{id,name,desc,sig:[{n,label,b,len(1|2),s,signed?,u}]}], values()}`. `values()` geeft fysische waarden per framenaam (`null` = geen meting). Coderen, tonen en de DBC gebeuren in core: de definitie is de enige bron. **ID-blokken:** 0x100 display → simulator, 0x110 lidar, 0x120 radar; voorzien: 0x130 ultrasoon, 0x140 GNSS, 0x150 IMU, 0x160 camera.
+- Sensor-interface, optioneel: `can:{hz, rate?(), label, frames:[{id,name,desc,sig:[{n,label,b,len(1|2),s,signed?,u}]}], values()}`. `values()` geeft fysische waarden per framenaam (`null` = geen meting). Coderen, tonen en de DBC gebeuren in core: de definitie is de enige bron. **ID-blokken:** 0x100 display → simulator, 0x110 lidar, 0x120 radar, 0x130 ultrasoon, 0x140 GNSS (positie als int32 × 1e-7°: de encoder kent 1, 2 en 4 bytes), 0x150 IMU, 0x160 camera.
 - Lidar (`sensors/lidar/can.js`): 8 sectoren van 45°, kleinste horizontale afstand tot een punt tussen 0,2 en 2,5 m hoogte (uit `PB` + `ptsGeo`, naar het voertuigframe). Radar (`sensors/radar/can.js`): ACC-doel (eigen rijstrook) + 4 dichtste detecties; gefilterde detecties niet, spookdoelen wel.
 - Terugweg: `SIM_BESTURING` (0x100) van het display: byte 0 bits rijden/nat/stof, regen/mist %, snelheid km/h. Enkel gewijzigde waarden worden toegepast, zodat de UI niet elke frame overschreven wordt.
 - `pi/`: `bridge.py` (python-can + websockets, serveert ook `sensorlab.html` op :8080, `/` → `/sensorlab.html?can`), `setup.sh` (standaard Seeed CAN FD HAT v2, MCP2518FD, zoals de Beta-robot), systemd-unit, kiosk, `update.sh`. Frame-indeling voor studenten en het labo: `docs/can.md` (bij een wijziging van de frames bijwerken).
@@ -112,7 +124,8 @@ Rekentijd op de main thread per volledige scan (headless Chrome, swiftshader): 1
 ## Open punten
 
 - Experimenten nalezen (Nobel).
-- Radar-experimenten nalezen (Nobel). Volgende sensoren: ultrasoon, camera (hergebruikt de GPU-rendering), GNSS, IMU.
+- Experimenten nalezen (Nobel): radar 16–22, ultrasoon 23–29, GNSS 30–34, IMU 35–38, camera 39–43.
+- Eventueel: montage met slepen in de 3D-wereld; GPU-lidar.
 - GitHub Pages aanzetten (workflow staat klaar, privérepo vraagt GitHub Pro). Eventueel: `/points` publiceren via rosbridge.
 - CAN: testen op een echte Pi 5 met HAT en CR1140 (rekentijd in Chromium, `vcgencmd get_throttled`, zendfouten zonder andere node).
 

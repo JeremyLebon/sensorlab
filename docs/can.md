@@ -7,10 +7,10 @@ en als DBC via de knop **DBC downloaden**.
 ## Afspraken
 
 - **Gewone CAN** (CAN 2.0A): 11-bit ID's, altijd 8 databytes. Geen J1939.
-- **ID-blokken:** `0x100` display → simulator, `0x110` lidar, `0x120` radar. Voorzien: `0x130` ultrasoon, `0x140` GNSS, `0x150` IMU, `0x160` camera.
+- **ID-blokken:** `0x100` display → simulator, `0x110` lidar, `0x120` radar, `0x130` ultrasoon, `0x140` GNSS, `0x150` IMU, `0x160` camera.
 - **Byte-volgorde:** Intel, laagste byte eerst: `raw = byte0 + 256 · byte1`.
-- **Waarde:** `fysisch = raw × schaal`. `uint` = zonder teken, `int` = met teken (two's complement: `0xFFFF` = −1).
-- **Geen meting:** `0xFFFF` bij uint16 (bv. geen obstakel in die sector), `0x8000` bij int16, `0xFF` bij uint8. Ongebruikte bytes `0x00`.
+- **Waarde:** `fysisch = raw × schaal`. `uint` = zonder teken, `int` = met teken (two's complement: `0xFFFF` = −1). Enkel de GNSS-positie gebruikt 4 bytes (int32 × 1e-7°).
+- **Geen meting:** `0xFFFF` bij uint16 (bv. geen obstakel in die sector), `0x8000` bij int16, `0x80000000` bij int32, `0xFF` bij uint8. Ongebruikte bytes `0x00`.
 - **Assen:** zoals ROS: x vooruit, y links. Hoek 0° = vooruit, positief = links.
 
 Voorbeeld: `0x110` met data `A5 03 …` → sector 0 = `0x03A5` = 933 × 0,01 m = **9,33 m**.
@@ -41,6 +41,13 @@ Een solid-state lidar (120°) vult enkel sectoren 0, 1 en 7; de rest blijft `0xF
 
 `SIM_BESTURING` (`0x100`): de CR1140 kan de simulator bedienen. Enkel een gewijzigde waarde wordt toegepast; zo kan
 je in de simulator ook zelf nog bijsturen zolang het display hetzelfde frame blijft sturen.
+
+## Ultrasoon, GNSS, IMU en camera
+
+- `US_VOOR` / `US_ACHTER` / `US_ZIJ`: per sensor de gemeten afstand van de eerste echo, van links naar rechts. `0xFFFF` = geen echo (of dode zone).
+- `GNSS_POS` in graden (WGS84), `GNSS_STATUS` met de soort fix, `POS_LOKAAL` = de geschatte positie t.o.v. het startpunt, ook in een tunnel (dead reckoning).
+- `IMU_ACC` in m/s² (in rust a_z ≈ 9,81), `IMU_GYRO` met de gierhoeksnelheid en de koers uit de gyro (loopt weg door de bias).
+- `CAM_LKA`: afstand tot de rijstrooklijnen (positief = links) en kwaliteit 0–3; `CAM_OBJ`: dichtste herkende object met de **geschatte** afstand (een monocamera schat uit de grootte in het beeld).
 
 ## Frames
 
@@ -136,6 +143,126 @@ Detectie 4 (gesorteerd op afstand, dichtste eerst) (Radar)
 | 4–5 | Radiale snelheid (− = naderend) (`vr`) | int16 | 0,01 | m/s |
 | 6 | Signaal-ruisverhouding (`snr`) | uint8 | 0,5 | dB |
 | 7 | Stilstaand object (0/1) (`stil`) | uint8 | 1 |  |
+
+### 0x130 US_VOOR · 15 Hz
+
+Gemeten afstand per sensor in de voorbumper, van links naar rechts (Ultrasoon)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | Voor links buiten (`VLb`) | uint16 | 0,01 | m |
+| 2–3 | Voor links binnen (`VLi`) | uint16 | 0,01 | m |
+| 4–5 | Voor rechts binnen (`VRi`) | uint16 | 0,01 | m |
+| 6–7 | Voor rechts buiten (`VRb`) | uint16 | 0,01 | m |
+
+### 0x131 US_ACHTER · 15 Hz
+
+Gemeten afstand per sensor in de achterbumper, van links naar rechts (Ultrasoon)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | Achter links buiten (`ALb`) | uint16 | 0,01 | m |
+| 2–3 | Achter links binnen (`ALi`) | uint16 | 0,01 | m |
+| 4–5 | Achter rechts binnen (`ARi`) | uint16 | 0,01 | m |
+| 6–7 | Achter rechts buiten (`ARb`) | uint16 | 0,01 | m |
+
+### 0x132 US_ZIJ · 15 Hz
+
+Zijsensoren (parkeerassistent) en de luchttemperatuur die de ECU gebruikt (Ultrasoon)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | Zijkant links (`ZL`) | uint16 | 0,01 | m |
+| 2–3 | Zijkant rechts (`ZR`) | uint16 | 0,01 | m |
+| 4 | Luchttemperatuur (`temp`) | int8 | 1 | °C |
+| 5 | Temperatuurcompensatie aan (0/1) (`comp`) | uint8 | 1 |  |
+
+### 0x140 GNSS_POS · 10 Hz
+
+Positie in graden (WGS84), int32 × 1e-7° (GNSS)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–3 | Breedtegraad (`lat`) | int32 | 1e-7 | ° |
+| 4–7 | Lengtegraad (`lon`) | int32 | 1e-7 | ° |
+
+### 0x141 GNSS_STATUS · 10 Hz
+
+Soort fix (0 geen, 1 GNSS, 2 SBAS, 3 RTK float, 4 RTK fix), satellieten, HDOP, snelheid en koers (GNSS)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0 | Soort fix (`fix`) | uint8 | 1 |  |
+| 1 | Aantal satellieten (`sats`) | uint8 | 1 |  |
+| 2 | HDOP (`hdop`) | uint8 | 0,1 |  |
+| 3–4 | Snelheid over de grond (`snelheid`) | uint16 | 0,01 | m/s |
+| 5–6 | Koers (0° = oost, + = naar noord) (`koers`) | int16 | 0,01 | ° |
+
+### 0x142 POS_LOKAAL · 10 Hz
+
+Geschatte positie t.o.v. het startpunt (met dead reckoning) en de bron (GNSS)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | Oost (x) (`x`) | int16 | 0,1 | m |
+| 2–3 | Noord (y) (`y`) | int16 | 0,1 | m |
+| 4 | Bron (0 GNSS, 1 dead reckoning, 2 geen) (`bron`) | uint8 | 1 |  |
+| 5–6 | Tijd zonder fix (`zonderFix`) | uint16 | 0,1 | s |
+
+### 0x150 IMU_ACC · 50 Hz
+
+Versnelling (specifieke kracht) in x (vooruit), y (links) en z (omhoog) (IMU)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | a_x (`ax`) | int16 | 0,001 | m/s² |
+| 2–3 | a_y (`ay`) | int16 | 0,001 | m/s² |
+| 4–5 | a_z (`az`) | int16 | 0,001 | m/s² |
+
+### 0x151 IMU_GYRO · 50 Hz
+
+Gierhoeksnelheid, koers uit de gyro en helling uit de versnellingsmeter (IMU)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | Gierhoeksnelheid ω_z (+ = naar links) (`wz`) | int16 | 0,01 | °/s |
+| 2–3 | Koers uit de gyro (`koers`) | int16 | 0,01 | ° |
+| 4–5 | Helling voor/achter (pitch) (`pitch`) | int16 | 0,01 | ° |
+| 6–7 | Helling links/rechts (roll) (`roll`) | int16 | 0,01 | ° |
+
+### 0x160 CAM_LKA · 15 Hz
+
+Rijstrook: afstand tot de lijn links en rechts, kwaliteit (0 niet gevonden … 3 zeer goed), hoek t.o.v. de rijstrook (Camera)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | Afstand tot de lijn links (`links`) | int16 | 0,01 | m |
+| 2–3 | Afstand tot de lijn rechts (`rechts`) | int16 | 0,01 | m |
+| 4 | Kwaliteit links (`qL`) | uint8 | 1 |  |
+| 5 | Kwaliteit rechts (`qR`) | uint8 | 1 |  |
+| 6–7 | Hoek t.o.v. de rijstrook (`hoek`) | int16 | 0,01 | ° |
+
+### 0x161 CAM_OBJ · 15 Hz
+
+Dichtste herkende object vóór de wagen (klasse 1 voertuig, 2 persoon, 3 dier, 4 motor, 5 bord) (Camera)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0 | Klasse (`klasse`) | uint8 | 1 |  |
+| 1–2 | Geschatte afstand (`afstand`) | uint16 | 0,01 | m |
+| 3–4 | Zijdelingse positie (+ = links) (`lateraal`) | int16 | 0,01 | m |
+| 5 | Zekerheid (`zekerheid`) | uint8 | 1 | % |
+| 6 | Aantal herkende objecten (`aantal`) | uint8 | 1 |  |
+
+### 0x162 CAM_STATUS · 15 Hz
+
+Licht (0 dag, 1 nacht, 2 tegenlicht), zicht en waarschuwing rijstrook verlaten (1 links, 2 rechts) (Camera)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0 | Licht (`licht`) | uint8 | 1 |  |
+| 1–2 | Zicht (`zicht`) | uint16 | 1 | m |
+| 3 | Rijstrook verlaten (`ldw`) | uint8 | 1 |  |
 
 ### 0x100 SIM_BESTURING
 

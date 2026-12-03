@@ -133,6 +133,13 @@ svg.sky .sk0{fill:rgba(13,20,24,.85);stroke:#2a3740}svg.sky .sk1{fill:none;strok
 svg.sky .sat.ok{fill:#3cc77a}svg.sky .sat.blocked{fill:#ff3b3b}svg.sky .sat.mask{fill:#56636b}
 svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 #imuCv{position:absolute;inset:0;display:block}
+/* camera */
+#camOv{position:absolute;inset:0;pointer-events:none}
+#camGlare{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+#camGlare.tegenlicht{background:radial-gradient(circle at 62% 38%,rgba(255,255,240,.95) 0,rgba(255,250,220,.55) 12%,rgba(255,245,210,.12) 40%,transparent 65%)}
+#camGlare.nacht{background:radial-gradient(ellipse 70% 45% at 50% 85%,transparent 0,transparent 45%,rgba(0,0,0,.75) 100%)}
+#sensorSel{flex-wrap:wrap}
+#camHead{background:rgba(13,20,24,.75);padding:4px 8px;border-radius:5px}
 
 </style>
 <script type="importmap">
@@ -242,7 +249,7 @@ var street_default = {
   label: "Straat",
   build({ O, box: box2, cyl, wall, car, person }) {
     let o;
-    const W3 = {
+    const W4 = {
       ground: "street",
       lanes: [0, 3.5],
       x0: -60,
@@ -296,7 +303,7 @@ var street_default = {
     box2(o, 8, 17, 12, 7, 0, 6);
     o = O("Muur", 0.5, "#a7b0b8");
     wall(o, -60, -15, 110, -15, 0, 2.5, 0.3);
-    return W3;
+    return W4;
   },
   isMark(x, y) {
     if (Math.abs(y - 1) < 0.07 && fmod(x, 6) < 3) return true;
@@ -304,8 +311,8 @@ var street_default = {
     if (x > 30 && x < 34 && y > -5.6 && y < 7.6 && fmod(y + 5.6, 1) < 0.5) return true;
     return false;
   },
-  marks(dashes, solids, W3) {
-    for (let x = W3.x0; x < W3.x1; x += 6) dashes.push([x + 1.5, 1, 3, 0.14]);
+  marks(dashes, solids, W4) {
+    for (let x = W4.x0; x < W4.x1; x += 6) dashes.push([x + 1.5, 1, 3, 0.14]);
     solids.push([-5.45, 0.14], [7.45, 0.14]);
     for (let y = -5.6; y < 7.6; y += 1) dashes.push([32, y + 0.25, 4, 0.5]);
   }
@@ -316,7 +323,7 @@ var highway_default = {
   label: "Snelweg",
   build({ O, box: box2, cyl, wall, car, truck, person }) {
     let o;
-    const W3 = {
+    const W4 = {
       ground: "highway",
       lanes: [-3.5, 0, 3.5],
       x0: -300,
@@ -377,15 +384,15 @@ var highway_default = {
     wall(o, 640, 18.6, 760, 18.6, 0, 6, 0.4);
     o = O("Geluidsmuur", 0.3, "#8b9a86");
     wall(o, -300, -14, 1100, -14, 0, 4, 0.3);
-    return W3;
+    return W4;
   },
   isMark(x, y) {
     for (const yl of [-1.75, 1.75, 10.2, 13.7]) if (Math.abs(y - yl) < 0.08 && fmod(x, 12) < 3) return true;
     for (const yl of [-5.25, 5.25, 6.75, 17.15]) if (Math.abs(y - yl) < 0.1) return true;
     return false;
   },
-  marks(dashes, solids, W3) {
-    for (const yl of [-1.75, 1.75, 10.2, 13.7]) for (let x = W3.x0; x < W3.x1; x += 12) dashes.push([x + 1.5, yl, 3, 0.16]);
+  marks(dashes, solids, W4) {
+    for (const yl of [-1.75, 1.75, 10.2, 13.7]) for (let x = W4.x0; x < W4.x1; x += 12) dashes.push([x + 1.5, yl, 3, 0.16]);
     solids.push([-5.25, 0.2], [5.25, 0.2], [6.75, 0.2], [17.15, 0.2]);
   }
 };
@@ -395,7 +402,7 @@ var farm_default = {
   label: "Erf en akker",
   build({ O, box: box2, cyl, wall, person }) {
     let o;
-    const W3 = { ground: "farm", lanes: [0], x0: -40, x1: 90, roads: [[-3, 3]], start: 0, end: 40, dust: { dx: 10, dy: 0, r: 5 }, hud: [["Persoon (in het veld)", "persoon"], ["Hond (0,5 m)", "hond"]] };
+    const W4 = { ground: "farm", lanes: [0], x0: -40, x1: 90, roads: [[-3, 3]], start: 0, end: 40, dust: { dx: 10, dy: 0, r: 5 }, hud: [["Persoon (in het veld)", "persoon"], ["Hond (0,5 m)", "hond"]] };
     o = O("Persoon (in het veld)", 0.35, "#e2557a", { key: true });
     person(o, S.ped.x, S.ped.y);
     o = O("Hond (0,5 m)", 0.3, "#c98a4b", { key: true });
@@ -424,7 +431,7 @@ var farm_default = {
     o = O("Graanwagen (vanaf 1,1 m)", 0.4, "#d07a2a", { key: true });
     box2(o, 48, -4, 5, 2.3, 1.1, 3);
     for (const x of [47, 49]) for (const y of [-3, -5]) box2(o, x, y, 1, 0.35, 0, 1.1, 0, "wheel");
-    return W3;
+    return W4;
   },
   isMark() {
     return false;
@@ -438,7 +445,7 @@ var parking_default = {
   label: "Parkeerterrein",
   build({ O, box: box2, cyl, wall, car, person }) {
     let o;
-    const W3 = {
+    const W4 = {
       ground: "parking",
       lanes: [0],
       x0: -30,
@@ -488,15 +495,15 @@ var parking_default = {
     o = O("Stoeprand (15 cm)", 0.25, "#9aa3ab", { key: true });
     wall(o, -30, -6.6, 60, -6.6, 0, 0.15, 0.25);
     wall(o, -30, 6.6, 60, 6.6, 0, 0.15, 0.25);
-    return W3;
+    return W4;
   },
   // parkeervakken: witte lijnen dwars op de rijrichting, aan beide kanten van de rijweg
   isMark(x, y) {
     const a = Math.abs(y);
     return a > 2.6 && a < 6 && fmod(x + 1.25, 2.6) < 0.12;
   },
-  marks(dashes, solids, W3) {
-    for (let x = W3.x0; x < W3.x1; x += 2.6) for (const y of [4.3, -4.3]) dashes.push([x - 1.25 + 0.06, y, 0.12, 3.4]);
+  marks(dashes, solids, W4) {
+    for (let x = W4.x0; x < W4.x1; x += 2.6) for (const y of [4.3, -4.3]) dashes.push([x - 1.25 + 0.06, y, 0.12, 3.4]);
   }
 };
 
@@ -516,12 +523,12 @@ function buildWorld() {
   const cyl = (o, cx, cy, r, z0, z1, vis = true) => o.parts.push({ s: "cyl", cx, cy, r, z0, z1, vis });
   const wall = (o, x1, y1, x2, y2, z0, z1, t = 0.2, vis = true) => o.parts.push({ s: "wall", x1, y1, x2, y2, z0, z1, t, vis });
   const car = (o, cx, cy, yaw, col2) => {
-    const c = Math.cos(yaw), s = Math.sin(yaw), L4 = (lx, ly) => [cx + lx * c - ly * s, cy + lx * s + ly * c];
+    const c = Math.cos(yaw), s = Math.sin(yaw), L5 = (lx, ly) => [cx + lx * c - ly * s, cy + lx * s + ly * c];
     box2(o, cx, cy, 4.66, 1.84, 0.25, 0.97, yaw, false);
-    const p = L4(-0.28, 0);
+    const p = L5(-0.28, 0);
     box2(o, p[0], p[1], 2.55, 1.52, 0.97, 1.43, yaw, false);
     for (const [a, b] of [[1.42, 0.82], [1.42, -0.82], [-1.42, 0.82], [-1.42, -0.82]]) {
-      const q = L4(a, b);
+      const q = L5(a, b);
       box2(o, q[0], q[1], 0.66, 0.22, 0, 0.66, yaw, false);
     }
     o.models.push({ k: "car", cx, cy, yaw, col: col2 || o.col });
@@ -559,8 +566,8 @@ function buildPrims() {
       if (p.s === "box") {
         const c = Math.cos(p.yaw), s = Math.sin(p.yaw), pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [dx + p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c]);
         for (let i = 0; i < 4; i++) {
-          const A = pts[i], B = pts[(i + 1) % 4];
-          P2.push({ k: 0, o: ob, pi, x1: A[0], y1: A[1], x2: B[0], y2: B[1], z0: p.z0, z1: p.z1 });
+          const A = pts[i], B2 = pts[(i + 1) % 4];
+          P2.push({ k: 0, o: ob, pi, x1: A[0], y1: A[1], x2: B2[0], y2: B2[1], z0: p.z0, z1: p.z1 });
         }
       } else if (p.s === "cyl") P2.push({ k: 1, o: ob, pi, cx: dx + p.cx, cy: p.cy, r: p.r, z0: p.z0, z1: p.z1 });
       else P2.push({ k: 0, o: ob, pi, x1: dx + p.x1, y1: p.y1, x2: dx + p.x2, y2: p.y2, z0: p.z0, z1: p.z1 });
@@ -627,7 +634,7 @@ function fixMountH(st3) {
 // src/core/models3d.js
 import * as THREE from "three";
 var V = (x, y, z) => new THREE.Vector3(x, z, -y);
-var css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+var css = (n2) => getComputedStyle(document.documentElement).getPropertyValue(n2).trim();
 var geoCache = {};
 function carGeos() {
   if (geoCache.car) return geoCache.car;
@@ -1226,20 +1233,20 @@ function layerEls() {
   return a;
 }
 function selfBlock(ox, oy, oz, dx, dy, tE) {
-  for (const B of VEHB) {
+  for (const B2 of VEHB) {
     let tmin = 0, tmax = 1e9;
     if (Math.abs(dx) < 1e-12) {
-      if (ox < B.x0 || ox > B.x1) continue;
+      if (ox < B2.x0 || ox > B2.x1) continue;
     } else {
-      let a = (B.x0 - ox) / dx, b = (B.x1 - ox) / dx;
+      let a = (B2.x0 - ox) / dx, b = (B2.x1 - ox) / dx;
       if (a > b) [a, b] = [b, a];
       tmin = Math.max(tmin, a);
       tmax = Math.min(tmax, b);
     }
     if (Math.abs(dy) < 1e-12) {
-      if (oy < B.y0 || oy > B.y1) continue;
+      if (oy < B2.y0 || oy > B2.y1) continue;
     } else {
-      let a = (B.y0 - oy) / dy, b = (B.y1 - oy) / dy;
+      let a = (B2.y0 - oy) / dy, b = (B2.y1 - oy) / dy;
       if (a > b) [a, b] = [b, a];
       tmin = Math.max(tmin, a);
       tmax = Math.min(tmax, b);
@@ -1247,7 +1254,7 @@ function selfBlock(ox, oy, oz, dx, dy, tE) {
     if (tE < -1e-9) tmax = Math.min(tmax, -oz / tE);
     if (tmax <= tmin) continue;
     const za = oz + tmin * tE, zb = oz + tmax * tE, lo = Math.min(za, zb), hi = Math.max(za, zb);
-    if (hi >= B.z0 && lo <= B.z1) return true;
+    if (hi >= B2.z0 && lo <= B2.z1) return true;
   }
   return false;
 }
@@ -1305,7 +1312,7 @@ function dustSpan(ox, oy, dx, dy) {
 }
 function cast(rng, ox, oy, oz, az, el) {
   const dx = Math.cos(az), dy = Math.sin(az), tE = Math.tan(el), cE = Math.cos(el);
-  let n = 0;
+  let n2 = 0;
   const list = BINS ? BINS[Math.floor(fmod(az + Math.PI, TWO_PI) / TWO_PI * NB) % NB] : W.prims;
   for (const p of list) {
     let t;
@@ -1325,17 +1332,17 @@ function cast(rng, ox, oy, oz, az, el) {
     }
     const z = oz + t * tE;
     if (z < p.z0 || z > p.z1) continue;
-    CT[n] = t;
-    CO[n] = p.o;
-    n++;
-    if (n > 92) break;
+    CT[n2] = t;
+    CO[n2] = p.o;
+    n2++;
+    if (n2 > 92) break;
   }
   if (tE < -1e-6) {
-    CT[n] = -oz / tE;
-    CO[n] = GROUND;
-    n++;
+    CT[n2] = -oz / tE;
+    CO[n2] = GROUND;
+    n2++;
   }
-  for (let i = 1; i < n; i++) {
+  for (let i = 1; i < n2; i++) {
     const t = CT[i], o = CO[i];
     let j = i - 1;
     while (j >= 0 && CT[j] > t) {
@@ -1347,7 +1354,7 @@ function cast(rng, ox, oy, oz, az, el) {
     CO[j + 1] = o;
   }
   let trans = 1, hT = -1, hO = null, glassHit = false;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n2; i++) {
     const o = CO[i];
     if (o.glass) {
       if (rng() < 0.85) {
@@ -1378,7 +1385,7 @@ function measure(rng, ox, oy, oz, az, el) {
   const r = cast(rng, ox, oy, oz, az, el), a = alphaAir(), th = sTh(), cands = [];
   const span = S.dust ? dustSpan(ox, oy, r.dx, r.dy) : null, kd = S.dustD * 0.12;
   if (r.hO) {
-    const R2 = r.hT / r.cE;
+    const R3 = r.hT / r.cE;
     let rho = r.hO.rho, src = 1;
     if (r.hO === GROUND) {
       src = 0;
@@ -1392,14 +1399,14 @@ function measure(rng, ox, oy, oz, az, el) {
       rho = 0.08;
       src = 2;
     }
-    if (r.hO.thin) rho *= Math.min(1, r.hO.thin / (3e-3 * R2 + 8e-3));
+    if (r.hO.thin) rho *= Math.min(1, r.hO.thin / (3e-3 * R3 + 8e-3));
     let dT = 1;
     if (span) {
       const Ld = Math.max(0, Math.min(span[1], r.hT) - span[0]);
       dT = Math.exp(-2 * kd * Ld / r.cE);
     }
-    const sig2 = rho * r.trans * Math.exp(-2 * a * R2) * dT / (R2 * R2);
-    if (sig2 >= th && R2 >= 0.3) cands.push({ R: R2, sig: sig2, src, o: r.hO });
+    const sig2 = rho * r.trans * Math.exp(-2 * a * R3) * dT / (R3 * R3);
+    if (sig2 >= th && R3 >= 0.3) cands.push({ R: R3, sig: sig2, src, o: r.hO });
   }
   const solidR = cands.length ? cands[0].R : 1e9;
   const part = (rate, rho, src, start2, end) => {
@@ -1431,11 +1438,11 @@ function lidarOrigin() {
 }
 
 // src/sensors/lidar/rays.js
-function allocOut(n) {
-  return { pos: new Float32Array(n * 3), Z: new Float32Array(n), SG: new Float32Array(n), LY: new Uint8Array(n), SRC: new Uint8Array(n), OID: new Int16Array(n), BL: new Uint8Array(n) };
+function allocOut(n2) {
+  return { pos: new Float32Array(n2 * 3), Z: new Float32Array(n2), SG: new Float32Array(n2), LY: new Uint8Array(n2), SRC: new Uint8Array(n2), OID: new Int16Array(n2), BL: new Uint8Array(n2) };
 }
 function computeColumns(j, out) {
-  const P2 = lidarPose(), nL = j.nL, els = j.els, H2 = L.mountH, mx = P2.x, my = P2.y, myw = P2.yaw, yawE = L.err.yaw * D2R, pitE = L.err.pitch * D2R, th = sTh();
+  const P2 = lidarPose(), nL = j.nL, els = j.els, H3 = L.mountH, mx = P2.x, my = P2.y, myw = P2.yaw, yawE = L.err.yaw * D2R, pitE = L.err.pitch * D2R, th = sTh();
   const cy = Math.cos(j.ayaw), sy = Math.sin(j.ayaw), cq = Math.cos(j.qyaw), sq = Math.sin(j.qyaw), rot = L.type === "rot";
   const pa = out.pos;
   for (let i = j.i0; i <= j.i1; i++) {
@@ -1447,13 +1454,13 @@ function computeColumns(j, out) {
       const k = (i - j.i0) * nL + jj, elR = els[jj] + pitE * cA;
       let ok = false;
       out.BL[k] = 0;
-      if (selfBlock(mx, my, H2, dxR, dyR, Math.tan(elR))) out.BL[k] = 1;
+      if (selfBlock(mx, my, H3, dxR, dyR, Math.tan(elR))) out.BL[k] = 1;
       else {
-        const m2 = measure(rng, ox, oy, H2, azR + j.ayaw, elR);
+        const m2 = measure(rng, ox, oy, H3, azR + j.ayaw, elR);
         if (m2) {
-          const R2 = m2.R + (L.noise > 0 ? gauss(rng) * L.noise : 0);
-          if (R2 >= 0.3) {
-            const elN = els[jj], hz = R2 * Math.cos(elN), z = H2 + L.err.h + R2 * Math.sin(elN);
+          const R3 = m2.R + (L.noise > 0 ? gauss(rng) * L.noise : 0);
+          if (R3 >= 0.3) {
+            const elN = els[jj], hz = R3 * Math.cos(elN), z = H3 + L.err.h + R3 * Math.sin(elN);
             const hx = mx + L.err.x + hz * cV, hy = my + hz * sV;
             pa[k * 3] = qx + hx * cq - hy * sq;
             pa[k * 3 + 1] = z;
@@ -1484,6 +1491,7 @@ var ptsMat = new THREE4.PointsMaterial({ size: 0.07, vertexColors: true, sizeAtt
 var ptsObj = new THREE4.Points(ptsGeo, ptsMat);
 ptsObj.frustumCulled = false;
 ptsObj.renderOrder = 2;
+ptsObj.userData.overlay = true;
 scene.add(ptsObj);
 var pointUsers = [ptsObj];
 var pointMats = [[ptsMat, 1]];
@@ -1528,11 +1536,13 @@ beamGeo.setAttribute("position", new THREE4.BufferAttribute(new Float32Array(300
 var beamMat = new THREE4.LineBasicMaterial({ color: 13789696, transparent: true, opacity: 0.75 });
 var beams = new THREE4.LineSegments(beamGeo, beamMat);
 beams.frustumCulled = false;
+beams.userData.overlay = true;
 scene.add(beams);
 var hitGeo = new THREE4.BufferGeometry();
 hitGeo.setAttribute("position", new THREE4.BufferAttribute(new Float32Array(300 * 3), 3));
 var hits = new THREE4.Points(hitGeo, new THREE4.PointsMaterial({ color: 13789696, size: 0.16 }));
 hits.frustumCulled = false;
+hits.userData.overlay = true;
 scene.add(hits);
 var sweep = 0;
 function updateBeams(dt) {
@@ -1541,7 +1551,7 @@ function updateBeams(dt) {
   beamMat.color.set(css("--lidar"));
   hits.material.color.set(css("--lidar"));
   const pa = beamGeo.attributes.position.array, ha = hitGeo.attributes.position.array;
-  const els = layerEls(), H2 = L.mountH, O = lidarOrigin(), mx = O.P.x, my = O.P.y, myw = O.P.yaw, yw = EGO.yaw, ox = O.ox, oy = O.oy, rng = mulberry32(99);
+  const els = layerEls(), H3 = L.mountH, O = lidarOrigin(), mx = O.P.x, my = O.P.y, myw = O.P.yaw, yw = EGO.yaw, ox = O.ox, oy = O.oy, rng = mulberry32(99);
   let k = 0, h = 0;
   const rays = [];
   if (L.type === "rot") {
@@ -1558,18 +1568,18 @@ function updateBeams(dt) {
     const azR = (azN + L.err.yaw) * D2R + myw, elR = els[j] + L.err.pitch * D2R * Math.cos(azN * D2R);
     const dx = Math.cos(azR), dy = Math.sin(azR);
     let len, hit2 = false;
-    if (selfBlock(mx, my, H2, dx, dy, Math.tan(elR))) len = 0.35;
+    if (selfBlock(mx, my, H3, dx, dy, Math.tan(elR))) len = 0.35;
     else {
-      const m2 = measure(rng, ox, oy, H2, azR + yw, elR);
+      const m2 = measure(rng, ox, oy, H3, azR + yw, elR);
       if (m2) {
         len = m2.R;
         hit2 = true;
       } else len = Math.min(L.rmax, 60);
     }
     const ce = Math.cos(elR), wx = Math.cos(azR + yw), wy = Math.sin(azR + yw);
-    const ex = ox + len * ce * wx, ey = oy + len * ce * wy, ez = H2 + len * Math.sin(elR);
+    const ex = ox + len * ce * wx, ey = oy + len * ce * wy, ez = H3 + len * Math.sin(elR);
     pa[k++] = ox;
-    pa[k++] = H2;
+    pa[k++] = H3;
     pa[k++] = -oy;
     pa[k++] = ex;
     pa[k++] = ez;
@@ -1616,8 +1626,8 @@ function getPool() {
   if (typeof Worker === "undefined" || !virtual_lidar_worker_default) return pool;
   try {
     const url = URL.createObjectURL(new Blob([virtual_lidar_worker_default], { type: "text/javascript" }));
-    const n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
-    for (let i = 0; i < n; i++) {
+    const n2 = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
+    for (let i = 0; i < n2; i++) {
       const w = new Worker(url);
       w.busy = 0;
       w.ver = -1;
@@ -1670,7 +1680,7 @@ function ensureBuffer() {
   resizePoints(N2);
 }
 function apply(job, out) {
-  const nL = job.nL, base = job.i0 * nL, n = (job.i1 - job.i0 + 1) * nL, pa = ptsGeo.attributes.position.array;
+  const nL = job.nL, base = job.i0 * nL, n2 = (job.i1 - job.i0 + 1) * nL, pa = ptsGeo.attributes.position.array;
   pa.set(out.pos, base * 3);
   PB.Z.set(out.Z, base);
   PB.SG.set(out.SG, base);
@@ -1681,7 +1691,7 @@ function apply(job, out) {
   const lag = (performance.now() - job.t0) / 1e3;
   if (W.dynamic && lag > 0) {
     const objs = W.objs;
-    for (let k = base; k < base + n; k++) {
+    for (let k = base; k < base + n2; k++) {
       const id = PB.OID[k];
       if (id >= 0) {
         const v = objs[id] && objs[id].v;
@@ -1689,7 +1699,7 @@ function apply(job, out) {
       }
     }
   }
-  for (let k = base; k < base + n; k++) if (PB.OID[k] !== -2) colorSlot(k);
+  for (let k = base; k < base + n2; k++) if (PB.OID[k] !== -2) colorSlot(k);
   markPts();
 }
 function onResult(e) {
@@ -1819,7 +1829,7 @@ function updateRate(dt) {
 function computeStats() {
   const cnt = /* @__PURE__ */ new Map();
   for (const o of W.objs) cnt.set(o.name, 0);
-  let n = 0, blocked = 0;
+  let n2 = 0, blocked = 0;
   for (let k = 0; k < PB.N; k++) {
     if (PB.BL[k]) {
       blocked++;
@@ -1827,13 +1837,13 @@ function computeStats() {
     }
     const id = PB.OID[k];
     if (id === -2) continue;
-    n++;
+    n2++;
     if (id >= 0) {
       const o = W.objs[id];
       if (o) cnt.set(o.name, cnt.get(o.name) + 1);
     }
   }
-  STAT = { nAz: PB.nAz, L: PB.L, N: PB.N, n, blocked, cnt };
+  STAT = { nAz: PB.nAz, L: PB.L, N: PB.N, n: n2, blocked, cnt };
 }
 var debugColMs = () => ({ main: colMs, worker: colMsW });
 
@@ -1852,16 +1862,16 @@ var puck = new THREE5.Group();
 var ssBox = new THREE5.Mesh(new THREE5.BoxGeometry(0.09, 0.06, 0.13), new THREE5.MeshStandardMaterial({ color: 2238251, roughness: 0.3 }));
 sensorGrp.add(puck, ssBox);
 function updateSensorMesh() {
-  const P2 = lidarPose(), mx = P2.x, my = P2.y, H2 = L.mountH;
+  const P2 = lidarPose(), mx = P2.x, my = P2.y, H3 = L.mountH;
   puck.visible = L.type === "rot";
   ssBox.visible = !puck.visible;
   for (const m2 of [puck, ssBox]) {
-    m2.position.set(mx, H2, -my);
+    m2.position.set(mx, H3, -my);
     m2.rotation.set(0, P2.yaw + L.err.yaw * D2R, 0);
     m2.rotateZ(-L.err.pitch * D2R);
   }
-  const kind = (MOUNTS[L.mount] || {}).kind, base = kind === "roof" ? carTop(mx) : Math.min(H2, 0.3);
-  const len = Math.max(5e-3, H2 - 0.04 - base);
+  const kind = (MOUNTS[L.mount] || {}).kind, base = kind === "roof" ? carTop(mx) : Math.min(H3, 0.3);
+  const len = Math.max(5e-3, H3 - 0.04 - base);
   mast.visible = len > 0.03;
   mast.scale.set(1, len, 1);
   mast.position.set(mx, base + len / 2, -my);
@@ -1890,7 +1900,7 @@ function legendHtml() {
   if (m2 === "class") return '<span><i style="background:#8a949e"></i>grond (z &lt; 0,2 m)</span><span><i style="background:#ff9a1f"></i>obstakel</span>';
   if (m2 === "intensity") return 'zwak<span class="barc" style="background:linear-gradient(90deg,hsl(45,95%,12%),hsl(45,95%,78%))"></span>sterk';
   if (m2 === "layer") return 'onderste laag<span class="barc" style="background:linear-gradient(90deg,hsl(0,85%,55%),hsl(120,85%,55%),hsl(240,85%,55%),hsl(300,85%,55%))"></span>bovenste';
-  return SRCNAME.map((n, i) => '<span><i style="background:' + SRCCOL[i] + '"></i>' + n + "</span>").join("");
+  return SRCNAME.map((n2, i) => '<span><i style="background:' + SRCCOL[i] + '"></i>' + n2 + "</span>").join("");
 }
 function metrics() {
   const st3 = STAT, nL = st3.L, rows = [], pps = st3.N * L.freq;
@@ -1922,17 +1932,17 @@ function metrics() {
   for (const o of W.objs) {
     if (!o.key || done.has(o.name)) continue;
     done.add(o.name);
-    const n = st3.cnt.get(o.name) || 0;
-    const cls = n === 0 ? "no" : n < 5 ? "lo" : "ok", lab = n === 0 ? "niet gezien" : n < 5 ? "zwak" : "gezien";
-    t += '<tr><td class="lbl">' + o.name + "</td><td>" + n + ' <span class="pill ' + cls + '">' + lab + "</span></td></tr>";
+    const n2 = st3.cnt.get(o.name) || 0;
+    const cls = n2 === 0 ? "no" : n2 < 5 ? "lo" : "ok", lab = n2 === 0 ? "niet gezien" : n2 < 5 ? "zwak" : "gezien";
+    t += '<tr><td class="lbl">' + o.name + "</td><td>" + n2 + ' <span class="pill ' + cls + '">' + lab + "</span></td></tr>";
   }
   $("objtab").innerHTML = t + "</table>";
-  const cl = (n) => n === 0 ? "r" : n < 5 ? "w" : "g", O = lidarOrigin(), sx = O.ox, sy0 = O.oy;
+  const cl = (n2) => n2 === 0 ? "r" : n2 < 5 ? "w" : "g", O = lidarOrigin(), sx = O.ox, sy0 = O.oy;
   const items = W.hud.map(([name, lab]) => {
     const o = W.objs.find((q) => q.name === name);
-    const n = st3.cnt.get(name) || 0;
+    const n2 = st3.cnt.get(name) || 0;
     const d = o && o.hx !== void 0 ? Math.hypot(o.hx + o.dx - sx, o.hy - sy0) : 0;
-    return lab + " (" + nl(d, 0) + ' m): <span class="' + cl(n) + '">' + n + "</span>";
+    return lab + " (" + nl(d, 0) + ' m): <span class="' + cl(n2) + '">' + n2 + "</span>";
   });
   const hud = (L.type === "rot" ? "roterend" : "solid-state") + " \xB7 " + L.layers + " lagen \xB7 " + L.hfov + "\xB0 \xB7 " + String(L.hres).replace(".", ",") + "\xB0 \xB7 " + L.freq + " Hz\n" + pps.toLocaleString("nl-BE") + " stralen/s \xB7 " + st3.n.toLocaleString("nl-BE") + " punten" + (F.driving ? " \xB7 " + Math.round(S.speed * 3.6) + " km/h" : "") + (F.driving && L.type === "rot" && effHz > 0 && effHz < L.freq * 0.9 ? ' \xB7 <span class="w">pc haalt ' + nl(effHz, 0) + " van " + L.freq + " Hz</span>" : "") + "\n" + items.join(" \xB7 ");
   $("hud-lidar").innerHTML = hud + (workerCount() ? ' \xB7 <span class="g">worker \xD7' + workerCount() + "</span>" : "");
@@ -1946,7 +1956,7 @@ function metrics() {
 var SECTORS = ["vooruit", "linksvoor", "links", "linksachter", "achter", "rechtsachter", "rechts", "rechtsvoor"];
 var ZMIN = 0.2;
 var ZMAX = 2.5;
-var d16 = (n, label) => ({ n, label, b: 0, len: 2, s: 0.01, u: "m" });
+var d16 = (n2, label) => ({ n: n2, label, b: 0, len: 2, s: 0.01, u: "m" });
 var sect = (i0) => SECTORS.slice(i0, i0 + 4).map((s, k) => ({ ...d16("sector_" + (i0 + k), "Sector " + (i0 + k) + " \u2014 " + s), b: k * 2 }));
 function sectors() {
   const d = new Array(8).fill(null);
@@ -2404,12 +2414,12 @@ function hit(p, ox, oy, dx, dy) {
   return disc < 0 ? -1 : -b - Math.sqrt(disc);
 }
 function mirrorLines(oy) {
-  const L4 = [];
+  const L5 = [];
   for (const p of W.prims) {
     if (p.k !== 0 || !rcsOf(p.o).mirror) continue;
-    if (Math.abs(p.y1 - p.y2) < 1e-6 && Math.abs(p.x2 - p.x1) > 20) L4.push({ yw: p.y1, xa: Math.min(p.x1, p.x2), xb: Math.max(p.x1, p.x2) });
+    if (Math.abs(p.y1 - p.y2) < 1e-6 && Math.abs(p.x2 - p.x1) > 20) L5.push({ yw: p.y1, xa: Math.min(p.x1, p.x2), xb: Math.max(p.x1, p.x2) });
   }
-  const near = (s) => L4.filter((l) => Math.sign(l.yw - oy) === s).sort((x, y) => Math.abs(x.yw - oy) - Math.abs(y.yw - oy))[0];
+  const near = (s) => L5.filter((l) => Math.sign(l.yw - oy) === s).sort((x, y) => Math.abs(x.yw - oy) - Math.abs(y.yw - oy))[0];
   return [near(1), near(-1)].filter(Boolean);
 }
 function detect(rng) {
@@ -2675,6 +2685,7 @@ var pegs = new THREE7.InstancedMesh(new THREE7.CylinderGeometry(0.18, 0.18, 1.2,
 pegs.instanceMatrix.setUsage(THREE7.DynamicDrawUsage);
 pegs.count = 0;
 pegs.frustumCulled = false;
+pegs.userData.overlay = true;
 scene.add(pegs);
 var M4 = new THREE7.Matrix4();
 var Q = new THREE7.Quaternion();
@@ -2690,7 +2701,7 @@ function showDets(dets) {
     dots.setMatrixAt(i, M4);
     detColor(d, R.color, C);
     dots.setColorAt(i, C);
-    const L4 = R.vectors && !d.stat ? d.vr * 0.5 : 0, ex = d.vx + L4 * Math.cos(d.azv), ey = d.vy + L4 * Math.sin(d.azv), o = i * 6;
+    const L5 = R.vectors && !d.stat ? d.vr * 0.5 : 0, ex = d.vx + L5 * Math.cos(d.azv), ey = d.vy + L5 * Math.sin(d.azv), o = i * 6;
     pa[o] = d.vx;
     pa[o + 1] = R.mountH;
     pa[o + 2] = -d.vy;
@@ -2738,23 +2749,23 @@ function initMeas2() {
     <p class="hint">ontvangen vermogen \u2248 <span class="f">\u03C3 / R\u2074</span> \u2192 bereik \u221D <span class="f">\u03C3<sup>\xBC</sup></span> \xB7 celbreedte = <span class="f">R \xB7 \u0394\u03B8</span> \xB7 Doppler: <span class="f">v<sub>r</sub> = \u03BB\xB7f<sub>D</sub>/2</span> (77 GHz: 1 m/s \u2248 513 Hz) \xB7 spookdoel: spiegelbeeld achter de wand</p>
   </section>`);
 }
-function metrics2(res3) {
-  const dets = res3 ? res3.dets : [], shown = dets.filter((d) => !d.filtered), ghosts = shown.filter((d) => d.src === "ghost").length, filt = dets.length - shown.length;
+function metrics2(res4) {
+  const dets = res4 ? res4.dets : [], shown = dets.filter((d) => !d.filtered), ghosts = shown.filter((d) => d.src === "ghost").length, filt = dets.length - shown.length;
   const cnt = /* @__PURE__ */ new Map(), gh = /* @__PURE__ */ new Map(), fl = /* @__PURE__ */ new Map(), best = /* @__PURE__ */ new Map();
   for (const d of dets) {
-    const n = d.o.name, m2 = d.filtered ? fl : d.src === "ghost" ? gh : cnt;
-    m2.set(n, (m2.get(n) || 0) + 1);
-    if (d.src !== "ghost" && (!best.has(n) || d.P > best.get(n).P)) best.set(n, d);
+    const n2 = d.o.name, m2 = d.filtered ? fl : d.src === "ghost" ? gh : cnt;
+    m2.set(n2, (m2.get(n2) || 0) + 1);
+    if (d.src !== "ghost" && (!best.has(n2) || d.P > best.get(n2).P)) best.set(n2, d);
   }
   let t = "<table>";
   const done = /* @__PURE__ */ new Set();
   for (const o of W.objs) {
     if (!o.key || done.has(o.name)) continue;
     done.add(o.name);
-    const n = cnt.get(o.name) || 0, f = fl.get(o.name) || 0, g = gh.get(o.name) || 0;
-    const pill = n ? '<span class="pill ok">gezien</span>' : f ? '<span class="pill lo">weggefilterd</span>' : '<span class="pill no">niet gezien</span>';
+    const n2 = cnt.get(o.name) || 0, f = fl.get(o.name) || 0, g = gh.get(o.name) || 0;
+    const pill = n2 ? '<span class="pill ok">gezien</span>' : f ? '<span class="pill lo">weggefilterd</span>' : '<span class="pill no">niet gezien</span>';
     const b = best.get(o.name), v = b ? " \xB7 " + (b.vr > 0 ? "+" : "") + nl(b.vr, 1) + " m/s" : "";
-    t += '<tr><td class="lbl">' + o.name + "</td><td>" + n + v + (g ? ' <b class="w">+' + g + " spook</b>" : "") + " " + pill + "</td></tr>";
+    t += '<tr><td class="lbl">' + o.name + "</td><td>" + n2 + v + (g ? ' <b class="w">+' + g + " spook</b>" : "") + " " + pill + "</td></tr>";
   }
   $("radObj").innerHTML = t + "</table>";
   const rows = [];
@@ -2804,7 +2815,7 @@ function makeCan(getRes) {
       ...[0, 1, 2, 3].map(objFrame)
     ],
     values() {
-      const res3 = getRes(), dets = (res3 ? res3.dets : []).filter((d) => !d.filtered).sort((a, b) => a.t - b.t);
+      const res4 = getRes(), dets = (res4 ? res4.dets : []).filter((d) => !d.filtered).sort((a, b) => a.t - b.t);
       const lane = dets.find((d) => d.vx > 0 && Math.abs(d.vy) < LANE);
       const out = { RADAR_ACC: lane ? { afstand: lane.t, vr: lane.vr, lateraal: lane.vy, geldig: 1, aantal: dets.length } : { afstand: null, vr: null, lateraal: null, geldig: 0, aantal: dets.length } };
       for (let i = 0; i < 4; i++) {
@@ -3031,13 +3042,13 @@ var wrap = (a) => {
   return a;
 };
 function matF(o) {
-  const n = o.name;
+  const n2 = o.name;
   if (o.glass) return 1;
-  if (/Draad/i.test(n)) return 0;
-  if (/Haag/i.test(n)) return 0.35;
-  if (/Maïs|gewas/i.test(n)) return 0.3;
-  if (/Persoon|Voetganger|Kind/i.test(n)) return 0.6;
-  if (/Hond/i.test(n)) return 0.5;
+  if (/Draad/i.test(n2)) return 0;
+  if (/Haag/i.test(n2)) return 0.35;
+  if (/Maïs|gewas/i.test(n2)) return 0.3;
+  if (/Persoon|Voetganger|Kind/i.test(n2)) return 0.6;
+  if (/Hond/i.test(n2)) return 0.5;
   return 1;
 }
 var envF = () => (1 - 0.85 * U.dirt) * (1 - 0.25 * S.rain);
@@ -3112,18 +3123,18 @@ function trilaterate(r1, r2) {
   return { x: p[0], y: p[1], a: r1.sp.id, b: r2.sp.id };
 }
 function measureAll(rng) {
-  const res3 = activeSpots().map((sp) => measureOne(sp, rng)), tri = [];
+  const res4 = activeSpots().map((sp) => measureOne(sp, rng)), tri = [];
   if (U.trilat) for (const k of SETS[U.set]) {
     const ids = SPOTS[k].map((q) => q.id);
     for (let i = 0; i + 1 < ids.length; i++) {
-      const a = res3.find((r) => r.sp.id === ids[i]), b = res3.find((r) => r.sp.id === ids[i + 1]);
+      const a = res4.find((r) => r.sp.id === ids[i]), b = res4.find((r) => r.sp.id === ids[i + 1]);
       if (a && b) {
         const t = trilaterate(a, b);
         if (t) tri.push(t);
       }
     }
   }
-  return { res: res3, tri };
+  return { res: res4, tri };
 }
 
 // src/sensors/ultra/view.js
@@ -3241,15 +3252,15 @@ function updateCones() {
 }
 var C2 = new THREE8.Color();
 var M42 = new THREE8.Matrix4();
-function fillArcs(lines, res3, y) {
+function fillArcs(lines, res4, y) {
   const pa = lines.geometry.attributes.position.array, ca = lines.geometry.attributes.color.array;
   let k = 0;
-  for (const r of res3) {
+  for (const r of res4) {
     if (r.d === null) continue;
     C2.set(zoneCol(r.d));
-    const a0 = (r.sp.yaw - U.hfov / 2) * D2R3, a1 = (r.sp.yaw + U.hfov / 2) * D2R3, n = 16;
-    for (let i = 0; i < n && k < MAXA * 6; i++) {
-      for (const t of [i / n, (i + 1) / n]) {
+    const a0 = (r.sp.yaw - U.hfov / 2) * D2R3, a1 = (r.sp.yaw + U.hfov / 2) * D2R3, n2 = 16;
+    for (let i = 0; i < n2 && k < MAXA * 6; i++) {
+      for (const t of [i / n2, (i + 1) / n2]) {
         const a = a0 + (a1 - a0) * t;
         pa[k] = r.sp.x + r.d * Math.cos(a);
         pa[k + 1] = y;
@@ -3290,9 +3301,9 @@ function initMeas3() {
   </section>`);
 }
 function metrics3(m2) {
-  const res3 = m2 ? m2.res : [];
+  const res4 = m2 ? m2.res : [];
   let t = '<table><tr><td class="lbl"><b>Sensor</b></td><td><b>gemeten \xB7 werkelijk</b></td></tr>';
-  for (const r of res3) {
+  for (const r of res4) {
     const g = r.d === null ? r.blind ? '<b class="r">dode zone</b>' : r.kind === "verstoord" ? '<b class="w">verstoord</b>' : "\u2014" : "<b>" + nl(r.d, 2) + " m</b>";
     t += '<tr><td class="lbl">' + r.sp.label + (r.obj ? '<br><span class="canlay2">' + r.obj + (r.kind ? " \xB7 " + r.kind : "") + "</span>" : "") + "</td><td>" + g + (r.trueD !== null && r.kind !== "regen" ? " \xB7 " + nl(r.trueD, 2) + " m" : "") + "</td></tr>";
   }
@@ -3308,9 +3319,9 @@ function metrics3(m2) {
   rows.push(["Verplaatsing tussen twee metingen", v ? nl(v / U.freq * 100, 0) + " cm" : "stilstand", v / U.freq > 0.15 ? "w" : ""]);
   if (v) rows.push(["Snelheid", Math.round(v * 3.6) + " km/h" + (v > 3 ? " \u2014 te snel voor ultrasoon" : ""), v > 3 ? "r" : ""]);
   $("ultMet").innerHTML = "<table>" + rows.map((r) => '<tr><td class="lbl">' + r[0] + '</td><td><b class="' + (r[2] || "") + '">' + r[1] + "</b></td></tr>").join("") + "</table>";
-  const near = res3.filter((r) => r.d !== null).sort((a, b) => a.d - b.d)[0];
-  $("hud-ultra").innerHTML = "ultrasoon \xB7 " + res3.length + " sensoren \xB7 " + nl(U.rmax, 1) + " m \xB7 " + (near ? 'dichtst: <span class="' + (near.d < 0.3 ? "r" : near.d < 0.6 ? "w" : "g") + '">' + nl(near.d, 2) + " m</span> (" + near.sp.label.toLowerCase() + ")" : "niets binnen bereik");
-  $("ultHead").innerHTML = "<b>ULTRASOON</b>  " + res3.length + " sensoren \xB7 " + U.freq + " Hz\nringen om de 0,5 m \xB7 boog = gemeten afstand";
+  const near = res4.filter((r) => r.d !== null).sort((a, b) => a.d - b.d)[0];
+  $("hud-ultra").innerHTML = "ultrasoon \xB7 " + res4.length + " sensoren \xB7 " + nl(U.rmax, 1) + " m \xB7 " + (near ? 'dichtst: <span class="' + (near.d < 0.3 ? "r" : near.d < 0.6 ? "w" : "g") + '">' + nl(near.d, 2) + " m</span> (" + near.sp.label.toLowerCase() + ")" : "niets binnen bereik");
+  $("ultHead").innerHTML = "<b>ULTRASOON</b>  " + res4.length + " sensoren \xB7 " + U.freq + " Hz\nringen om de 0,5 m \xB7 boog = gemeten afstand";
   $("ultLeg").innerHTML = legendHtml3();
 }
 
@@ -3740,33 +3751,33 @@ function updateGnssView() {
   const gs = zoom <= 2 ? 0.1 : zoom <= 10 ? 1 : 10;
   grid2.scale.set(gs, 1, gs);
   grid2.position.set(Math.round(a.x / gs) * gs, -0.01, -Math.round(a.y / gs) * gs);
-  const H2 = st.hist, tp = trueL.geometry.attributes.position.array, ep = estL.geometry.attributes.position.array;
+  const H3 = st.hist, tp = trueL.geometry.attributes.position.array, ep = estL.geometry.attributes.position.array;
   let ne = 0;
-  H2.forEach((p, i) => {
+  H3.forEach((p, i) => {
     tp[i * 3] = p.tx;
     tp[i * 3 + 1] = 0;
     tp[i * 3 + 2] = -p.ty;
   });
-  for (const p of H2) if (p.valid && p.ex !== null) {
+  for (const p of H3) if (p.valid && p.ex !== null) {
     ep[ne * 3] = p.ex;
     ep[ne * 3 + 1] = 5e-3;
     ep[ne * 3 + 2] = -p.ey;
     ne++;
   }
-  trueL.geometry.setDrawRange(0, H2.length);
+  trueL.geometry.setDrawRange(0, H3.length);
   trueL.geometry.attributes.position.needsUpdate = true;
   estL.geometry.setDrawRange(0, ne);
   estL.geometry.attributes.position.needsUpdate = true;
   estL.visible = G.fusion;
-  let n = 0;
-  for (const p of H2) if (p.gx !== null) {
+  let n2 = 0;
+  for (const p of H3) if (p.gx !== null) {
     M43.makeScale(dsz * 0.6, 1, dsz * 0.6);
     M43.setPosition(p.gx, 0.01, -p.gy);
-    dots2.setMatrixAt(n, M43);
-    dots2.setColorAt(n, C3.set(FIXCOL[p.fix]));
-    n++;
+    dots2.setMatrixAt(n2, M43);
+    dots2.setColorAt(n2, C3.set(FIXCOL[p.fix]));
+    n2++;
   }
-  dots2.count = n;
+  dots2.count = n2;
   dots2.instanceMatrix.needsUpdate = true;
   if (dots2.instanceColor) dots2.instanceColor.needsUpdate = true;
   ant.scale.set(dsz, 1, dsz);
@@ -4293,8 +4304,479 @@ var imu_default = {
   }
 };
 
+// src/sensors/cam/state.js
+var K = {
+  preset: "front",
+  mount: "screen",
+  mountH: 1.3,
+  mountYaw: 0,
+  hfov: 52,
+  freq: 15,
+  light: "dag",
+  dirt: 0,
+  lanes: true,
+  objects: true,
+  boxes: true
+};
+var KBASE = JSON.parse(JSON.stringify(K));
+
+// src/sensors/cam/presets.js
+var PRESETS6 = {
+  front: { mount: "screen", mountH: 1.3, mountYaw: 0, hfov: 52 },
+  // frontcamera achter de voorruit (rijstrookassistent, borden, ACC)
+  wide: { mount: "screen", mountH: 1.3, mountYaw: 0, hfov: 100 },
+  // groothoek (kruispunten, fietsers)
+  rear: { mount: "rear", mountH: 1, mountYaw: 0, hfov: 120 },
+  // achteruitrijcamera
+  side: { mount: "mirrorR", mountH: 1, mountYaw: 0, hfov: 100 }
+  // spiegelcamera (dodehoek, 360°-zicht)
+};
+var SENSORKEYS6 = ["mount", "mountH", "mountYaw", "hfov"];
+var CAM_MOUNTS = ["screen", "roofF", "front", "rear", "mirrorL", "mirrorR"];
+function classify(name) {
+  if (/^Paal|Slagboompaal/i.test(name)) return null;
+  if (/Kind|Voetganger|Persoon/i.test(name)) return { c: "persoon", H: 1.75 };
+  if (/Hond/i.test(name)) return { c: "dier", H: 0.6 };
+  if (/Motor/i.test(name)) return { c: "motor", H: 1.5 };
+  if (/auto|Bestelwagen|Vrachtwagen|Tractor|Graanwagen|Tegenligger/i.test(name)) return { c: "voertuig", H: 1.5 };
+  if (/bord/i.test(name)) return { c: "verkeersbord", H: null };
+  return null;
+}
+
+// src/sensors/cam/controls.js
+var controls_default6 = [
+  { g: "Camera", items: [
+    { k: "preset", t: "sel", label: "Voorbeeld", opts: [["front", "Frontcamera (52\xB0)"], ["wide", "Groothoek (100\xB0)"], ["rear", "Achteruitrijcamera (120\xB0)"], ["side", "Spiegelcamera rechts"], ["custom", "\u2014 eigen instelling \u2014"]] },
+    { k: "hfov", label: "Horizontale beeldhoek", min: 20, max: 140, step: 2, u: "\xB0", d: 0 },
+    { k: "freq", label: "Beelden per seconde (detectie)", min: 5, max: 30, step: 1, u: " Hz", d: 0 }
+  ] },
+  { g: "Montage", items: [
+    { k: "mount", t: "sel", label: "Plaats", opts: mountOpts(CAM_MOUNTS) },
+    { k: "mountH", label: "Hoogte", min: 0.2, max: 2.5, step: 0.05, u: " m", d: 2 },
+    { k: "mountYaw", label: "Draaiing t.o.v. de plaats", min: -90, max: 90, step: 5, u: "\xB0", d: 0 }
+  ] },
+  { g: "Licht en lens", items: [
+    { k: "light", t: "sel", label: "Licht", opts: [["dag", "Dag"], ["nacht", "Nacht (koplampen)"], ["tegenlicht", "Tegenlicht (laagstaande zon)"]] },
+    { k: "dirt", label: "Vuile lens / voorruit", min: 0, max: 1, step: 0.05, fmt: (v) => v == 0 ? "proper" : Math.round(v * 80) + " % minder contrast" }
+  ] },
+  { g: "Detectie", items: [
+    { k: "lanes", t: "chk", label: "Rijstrookmarkering zoeken" },
+    { k: "objects", t: "chk", label: "Objecten herkennen" },
+    { k: "boxes", t: "chk", label: "Kaders en labels tonen" }
+  ] }
+];
+
+// src/sensors/cam/experiments.js
+var L4 = ["world", "cam"];
+var B = { lidar: { preset: "lds" } };
+var EXPS6 = [
+  {
+    t: "Rijstrookmarkering: dag, nat en nacht",
+    set: { world: "highway", layout: L4, view: "chase", ...B, cam: { preset: "front" } },
+    u: "Een rijstrookassistent zoekt in het camerabeeld de witte lijnen op de weg. Dat lukt goed zolang de lijn veel helderder is dan het asfalt (contrast). Een nat wegdek spiegelt: het asfalt glanst en de lijn lijkt minder wit. In het venster Camera zijn gevonden lijnen groen (goed) of oranje (zwak). De kwaliteit gaat van 0 (niet gevonden) tot 3 (zeer goed).",
+    q: "Lees in <b>Meting</b> \u2192 Camera de afstand tot de lijn links en rechts en hun kwaliteit. Zet in het tabblad <b>Omgeving</b> <b>Nat wegdek</b> aan. Kies daarna in het tabblad <b>Sensor</b> \u2192 Camera het licht <b>Nacht</b>. Wat gebeurt er telkens met de lijnen?",
+    a: 'Droog overdag: \xB11,75 m links en rechts, kwaliteit 3 (zeer goed). Nat wegdek: de lijnen worden nog gevonden, maar "zwak" (kwaliteit 1). Nat en nacht: beide lijnen "niet gevonden": de rijstrookassistent schakelt uit. Droog bij nacht lukt het nog wel (kwaliteit 2), want de koplampen verlichten de lijnen tot \xB160 m.'
+  },
+  {
+    t: "Geen diepte: de camera schat de afstand",
+    set: { world: "parking", ped: { x: 6, y: 0.3 }, layout: L4, view: "chase", ...B, cam: { preset: "front" } },
+    u: 'E\xE9n camera ziet geen diepte. Ze schat de afstand uit de hoogte van het object in het beeld: hoe kleiner, hoe verder. Daarvoor neemt ze een hoogte aan per soort object: een persoon 1,75 m, een voertuig 1,5 m. <span class="f">afstand<sub>geschat</sub> = afstand \xB7 H<sub>aangenomen</sub> / H<sub>werkelijk</sub></span>.',
+    q: "Voor de wagen staat een kind van 1,1 m. Welke afstand schat de camera, en wat is de werkelijke afstand (<b>Meting</b> \u2192 Camera)? Kijk ook naar de bestelwagen rechts (2,5 m hoog). Bereken de verhouding met de formule.",
+    a: "Het kind: geschat \xB112 m, werkelijk 7,4 m. 1,75 / 1,1 = 1,6: de camera denkt dat het kind veel verder staat, en zou te laat remmen. De bestelwagen: geschat \xB16,3 m, werkelijk 11 m (1,5 / 2,5 = 0,6): die lijkt dichter. Daarom gebruikt men een stereocamera (twee camera's, zoals twee ogen) of combineert men de camera met radar of lidar voor de afstand."
+  },
+  {
+    t: "Tegenlicht en een vuile voorruit",
+    set: { world: "highway", layout: L4, view: "chase", ...B, cam: { preset: "front", light: "tegenlicht" } },
+    u: "Een laagstaande zon recht voor de wagen verblindt de camera: het beeld wordt bleek, het contrast verdwijnt. Een vuile voorruit of lens maakt het beeld wazig en verlaagt het contrast nog verder.",
+    q: "Welke lijnen en objecten vindt de camera bij tegenlicht? Zet het licht op <b>Dag</b> en de <b>vuile lens</b> op ongeveer 60 %. Wat verandert er tegenover een propere lens?",
+    a: `Bij tegenlicht vindt de camera geen enkele lijn meer (kwaliteit 0); de auto's dichtbij herkent ze nog, met een lagere zekerheid. Met 60 % vuil worden de lijnen nog net gevonden maar "zwak", en daalt de zekerheid van de objecten. Radar en lidar hebben geen last van de zon: nog een reden voor sensorfusie.`
+  },
+  {
+    t: "Mist: camera tegenover radar",
+    set: { world: "highway", fog: 1, layout: ["world", "cam", "radar"], view: "chase", ...B, radar: { preset: "lrr" }, cam: { preset: "front" } },
+    u: "In mist ziet een camera ongeveer even ver als een mens: in dichte mist een zestigtal meter. Radar (golflengte 4 mm) kijkt door de mist heen. De vrachtwagen rijdt \xB173 m voor de wagen.",
+    q: 'Welke voertuigen herkent de camera in de dichte mist (<b>Meting</b> \u2192 Camera)? Ziet de radar de vrachtwagen? Zet de mist in het tabblad <b>Omgeving</b> op "geen" en vergelijk.',
+    a: "In dichte mist (zicht \xB167 m) herkent de camera de zwarte auto (15 m) en de auto voor ons (41 m), maar niet de vrachtwagen op 73 m. De radar ziet de vrachtwagen wel. Zonder mist herkent de camera ook de vrachtwagen, maar schat ze hem op \xB127 m: veel te dichtbij, want hij is 4 m hoog. De radar meet de afstand rechtstreeks."
+  },
+  {
+    t: "Nacht: wie zie je nog?",
+    set: { world: "street", ped: { x: 30, y: 1.2 }, layout: L4, view: "chase", ...B, cam: { preset: "front", light: "nacht" } },
+    u: "'s Nachts ziet de camera enkel wat de koplampen verlichten of wat zelf licht geeft. Een donker object geeft weinig licht terug. Een retroreflecterend verkeersbord kaatst het licht van de koplampen juist sterk terug.",
+    q: "Het is nacht. De voetganger staat op \xB130 m. Welke objecten herkent de camera (<b>Meting</b> \u2192 Camera)? Verplaats de voetganger met <b>Persoon plaatsen</b> naar \xB120 m. Wordt hij nu herkend? Hoe zeker is de camera van de zwarte auto?",
+    a: "Op 30 m wordt de voetganger niet herkend; op 20 m wel, met een lage zekerheid (\xB150 %). De zwarte auto op 27 m wordt net herkend (\xB140 %), de witte auto en het verkeersbord duidelijk. Een voetganger in donkere kleren is 's nachts het moeilijkste geval: daarom hebben nieuwe wagens een radar of een infraroodcamera naast de gewone camera."
+  }
+];
+var experiments_default6 = EXPS6;
+
+// src/sensors/cam/model.js
+var D2R6 = Math.PI / 180;
+var LIGHT = { dag: { label: "Dag", q: 1, obj: 1, range: 400 }, nacht: { label: "Nacht (koplampen)", q: 0.7, obj: 0.45, range: 60 }, tegenlicht: { label: "Tegenlicht (laagstaande zon)", q: 0.35, obj: 0.5, range: 400 } };
+var visibility = () => S.fog > 0 ? Math.min(400, 3 / (S.fog * 0.045)) : 400;
+function camPose() {
+  const P2 = mountPose(K), c = Math.cos(EGO.yaw), s = Math.sin(EGO.yaw);
+  return { x: S.vx + P2.x * c - P2.y * s, y: S.vy + P2.x * s + P2.y * c, h: K.mountH, yaw: EGO.yaw + P2.yaw };
+}
+var linesFor = null;
+var LINES = [];
+function laneLines() {
+  if (linesFor === W) return LINES;
+  linesFor = W;
+  const d = [], so = [], w = WORLDS[W.ground];
+  if (w && w.marks) w.marks(d, so, W);
+  const cnt = /* @__PURE__ */ new Map();
+  for (const q of d) if (q[2] > q[3]) {
+    const y = +q[1].toFixed(2);
+    cnt.set(y, (cnt.get(y) || 0) + 1);
+  }
+  const m2 = /* @__PURE__ */ new Map();
+  for (const [y, c] of cnt) if (c >= 3) m2.set(y, true);
+  for (const q of so) m2.set(+q[0].toFixed(2), false);
+  LINES = [...m2].map(([y, dashed]) => ({ y, dashed })).sort((a, b) => a.y - b.y);
+  return LINES;
+}
+function lensF() {
+  return (1 - 0.8 * K.dirt) * (1 - 0.4 * S.rain);
+}
+function segHit(ox, oy, dx, dy, len, p) {
+  if (p.k === 0) {
+    const ex = p.x2 - p.x1, ey = p.y2 - p.y1, den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-12) return -1;
+    const wx = p.x1 - ox, wy = p.y1 - oy, t2 = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+    return u < 0 || u > 1 || t2 < 0.3 || t2 > len ? -1 : t2;
+  }
+  const fx = ox - p.cx, fy = oy - p.cy, b = fx * dx + fy * dy, c = fx * fx + fy * fy - p.r * p.r, disc = b * b - c;
+  if (disc < 0) return -1;
+  const t = -b - Math.sqrt(disc);
+  return t < 0.3 || t > len ? -1 : t;
+}
+function detect2(rng) {
+  const cp = camPose(), L5 = LIGHT[K.light], V4 = visibility(), lf = lensF(), out = { cp, V: V4, lines: {}, objs: [], ldw: 0 };
+  const fwd = Math.abs(((cp.yaw - EGO.yaw) / D2R6 + 540) % 360 - 180) < 60;
+  if (K.lanes && fwd) {
+    const ls = laneLines(), left = ls.find((l) => l.y > cp.y), right = [...ls].reverse().find((l) => l.y < cp.y);
+    const contrast = S.wet ? K.light === "nacht" ? 0.3 : 0.55 : 1, reach = Math.min(V4, L5.range);
+    for (const [side, l] of [["links", left], ["rechts", right]]) {
+      if (!l) {
+        out.lines[side] = null;
+        continue;
+      }
+      let q = contrast * L5.q * lf * (l.dashed ? 0.85 : 1) * Math.min(1, reach / 40);
+      const ok = q >= 0.35, off = l.y - cp.y;
+      out.lines[side] = { q, ok, level: q > 0.75 ? 3 : q > 0.5 ? 2 : ok ? 1 : 0, off: ok ? off + gauss(rng) * 0.03 / Math.max(q, 0.2) : null, trueOff: off, dashed: l.dashed, reach: ok ? Math.min(60, reach) * q : 0 };
+    }
+    for (const side of ["links", "rechts"]) {
+      const l = out.lines[side];
+      if (l && l.ok && Math.abs(l.trueOff) < 1) out.ldw = side === "links" ? 1 : 2;
+    }
+    out.heading = -EGO.yaw / D2R6 + gauss(rng) * 0.1;
+  }
+  if (K.objects) {
+    const ch = Math.cos(cp.yaw), sh = Math.sin(cp.yaw), half = K.hfov / 2 * D2R6;
+    for (const o of W.objs) {
+      const cl = classify(o.name);
+      if (!cl) continue;
+      let sx = 0, sy = 0, n2 = 0, H3 = 0;
+      for (const p of o.parts) {
+        const cx = p.s === "wall" ? (p.x1 + p.x2) / 2 : p.cx, cy = p.s === "wall" ? (p.y1 + p.y2) / 2 : p.cy;
+        sx += cx;
+        sy += cy;
+        n2++;
+        H3 = Math.max(H3, p.z1);
+      }
+      if (!n2) continue;
+      const ox = sx / n2 + o.dx, oy = sy / n2, dx = ox - cp.x, dy = oy - cp.y, d = Math.hypot(dx, dy);
+      const fwdD = dx * ch + dy * sh, lat = -dx * sh + dy * ch;
+      if (fwdD < 1) continue;
+      if (Math.abs(Math.atan2(lat, fwdD)) > half) continue;
+      const base = { voertuig: 120, persoon: 60, dier: 40, motor: 90, verkeersbord: 80 }[cl.c];
+      let range = base * L5.obj * lf;
+      if (K.light === "nacht" && o.rho < 0.1 && cl.c !== "verkeersbord") range *= 0.5;
+      if (cl.c === "verkeersbord" && K.light === "nacht" && o.rho > 1) range = base;
+      range = Math.min(range, V4 * 0.9);
+      if (d > range) continue;
+      const ux = dx / d, uy = dy / d;
+      let hid = false;
+      for (const p of W.prims) {
+        if (p.o === o || p.z1 < 1 || p.z0 > cp.h + 1) continue;
+        const t = segHit(cp.x, cp.y, ux, uy, d - 0.8, p);
+        if (t > 0) {
+          hid = !p.o.glass;
+          if (hid) break;
+        }
+      }
+      if (hid) continue;
+      const conf = Math.max(0.3, Math.min(0.99, 1 - d / range * 0.6));
+      const est = cl.H ? fwdD * cl.H / H3 : fwdD;
+      out.objs.push({ o, cls: cl.c, d: fwdD, lat, est: est * (1 + gauss(rng) * 0.03), conf, H: H3 });
+    }
+    out.objs.sort((a, b) => a.d - b.d);
+  }
+  return out;
+}
+
+// src/sensors/cam/view.js
+import * as THREE10 from "three";
+var camStage = document.createElement("section");
+camStage.className = "stage sview";
+camStage.id = "camStage";
+camStage.dataset.pane = "cam";
+camStage.setAttribute("aria-label", "Camera");
+camStage.innerHTML = '<canvas id="camOv"></canvas><div id="camGlare"></div><div class="pcvhead" id="camHead"></div><div class="pcvtb" id="camTb"><button id="camFs" title="Volledig scherm (Esc = terug)">\u26F6</button></div><div class="pcvleg" id="camLeg"></div>';
+$("viewsBox").appendChild(camStage);
+var R2 = new THREE10.WebGLRenderer({ antialias: true });
+R2.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+camStage.prepend(R2.domElement);
+var camCam = new THREE10.PerspectiveCamera(40, 16 / 9, 0.1, 800);
+var ov = $("camOv");
+var ctx2 = ov.getContext("2d");
+var W3 = 300;
+var H2 = 200;
+var dpr2 = 1;
+var camR = { setSize(w, h) {
+  R2.setSize(w, h, false);
+  dpr2 = Math.min(window.devicePixelRatio || 1, 2);
+  W3 = w;
+  H2 = h;
+  ov.width = w * dpr2;
+  ov.height = h * dpr2;
+  ov.style.width = w + "px";
+  ov.style.height = h + "px";
+}, domElement: R2.domElement };
+$("camFs").addEventListener("click", () => {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else camStage.requestFullscreen().catch(() => toast("Volledig scherm is hier niet toegelaten"));
+  } catch {
+    toast("Volledig scherm is hier niet toegelaten");
+  }
+});
+function placeCam() {
+  const p = camPose();
+  camCam.position.set(p.x, p.h, -p.y);
+  camCam.up.set(0, 1, 0);
+  camCam.lookAt(p.x + Math.cos(p.yaw) * 10, p.h - 0.35, -(p.y + Math.sin(p.yaw) * 10));
+  const vf = 2 * Math.atan(Math.tan(K.hfov / 2 * Math.PI / 180) / Math.max(0.3, camCam.aspect)) * 180 / Math.PI;
+  camCam.fov = Math.min(150, vf);
+  camCam.updateProjectionMatrix();
+}
+var V3 = new THREE10.Vector3();
+function proj(x, y, z) {
+  V3.set(x, z, -y).project(camCam);
+  return V3.z > 1 ? null : [(V3.x + 1) / 2 * W3, (1 - V3.y) / 2 * H2];
+}
+function renderCam(res4) {
+  placeCam();
+  const hide = [veh, ...scene.children.filter((o) => o.userData.overlay)], was = hide.map((o) => o.visible);
+  hide.forEach((o) => o.visible = false);
+  R2.render(scene, camCam);
+  hide.forEach((o, i) => o.visible = was[i]);
+  const f = K.light === "nacht" ? "brightness(0.32) contrast(1.2)" : K.light === "tegenlicht" ? "brightness(1.25) contrast(0.6)" : "none";
+  R2.domElement.style.filter = (f === "none" ? "" : f + " ") + (K.dirt > 0 ? "blur(" + (K.dirt * 4).toFixed(1) + "px)" : "") || "none";
+  const g = $("camGlare");
+  g.style.opacity = K.light === "tegenlicht" ? "0.85" : K.light === "nacht" ? "0.6" : "0";
+  g.className = K.light;
+  drawOverlay(res4);
+}
+function drawOverlay(res4) {
+  ctx2.setTransform(dpr2, 0, 0, dpr2, 0, 0);
+  ctx2.clearRect(0, 0, W3, H2);
+  if (!res4) return;
+  const cp = res4.cp;
+  ctx2.lineWidth = 3;
+  ctx2.font = '12px "JetBrains Mono",monospace';
+  for (const side of ["links", "rechts"]) {
+    const l = res4.lines[side];
+    if (!l || !l.ok) continue;
+    ctx2.strokeStyle = l.level >= 2 ? "rgba(60,199,122,.9)" : "rgba(255,166,48,.9)";
+    ctx2.beginPath();
+    let first = true;
+    for (let d = 3; d <= Math.max(4, l.reach); d += 2) {
+      const x = cp.x + d * Math.cos(cp.yaw) - l.off * Math.sin(cp.yaw), y = cp.y + d * Math.sin(cp.yaw) + l.off * Math.cos(cp.yaw), q = proj(x, y, 0.02);
+      if (!q) continue;
+      first ? ctx2.moveTo(q[0], q[1]) : ctx2.lineTo(q[0], q[1]);
+      first = false;
+    }
+    ctx2.stroke();
+  }
+  if (!K.boxes) return;
+  for (const ob of res4.objs) {
+    const o = ob.o;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, any = false;
+    for (const p of o.parts) {
+      const pts = p.s === "wall" ? [[p.x1, p.y1], [p.x2, p.y2]] : p.s === "cyl" ? [[p.cx - p.r, p.cy], [p.cx + p.r, p.cy], [p.cx, p.cy - p.r], [p.cx, p.cy + p.r]] : [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => {
+        const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0);
+        return [p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c];
+      });
+      for (const [px, py] of pts) for (const z of [p.z0, p.z1]) {
+        const q = proj(px + o.dx, py, z);
+        if (!q) continue;
+        any = true;
+        x0 = Math.min(x0, q[0]);
+        y0 = Math.min(y0, q[1]);
+        x1 = Math.max(x1, q[0]);
+        y1 = Math.max(y1, q[1]);
+      }
+    }
+    if (!any || x1 < 0 || x0 > W3) continue;
+    const col2 = ob.cls === "persoon" ? "#ff5a8a" : ob.cls === "voertuig" ? "#5fb8ff" : ob.cls === "verkeersbord" ? "#ffd21f" : "#ffa630";
+    ctx2.strokeStyle = col2;
+    ctx2.lineWidth = 2;
+    ctx2.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    const t = ob.cls + " " + Math.round(ob.conf * 100) + " %" + (ob.cls !== "verkeersbord" ? " \xB7 " + nl(ob.est, 1) + " m" : "");
+    const tw = ctx2.measureText(t).width + 8;
+    ctx2.fillStyle = col2;
+    ctx2.fillRect(x0, Math.max(0, y0 - 17), tw, 17);
+    ctx2.fillStyle = "#05080a";
+    ctx2.fillText(t, x0 + 4, Math.max(12, y0 - 4));
+  }
+  if (res4.ldw) {
+    ctx2.fillStyle = "rgba(255,59,59,.85)";
+    ctx2.fillRect(W3 / 2 - 120, H2 - 44, 240, 28);
+    ctx2.fillStyle = "#fff";
+    ctx2.font = '600 14px "Barlow",sans-serif';
+    ctx2.fillText("\u26A0 rijstrook verlaten (" + (res4.ldw === 1 ? "links" : "rechts") + ")", W3 / 2 - 104, H2 - 25);
+  }
+}
+
+// src/sensors/cam/metrics.js
+function initMeas6() {
+  $("meas-cam").insertAdjacentHTML("beforeend", `
+  <section><h2>Rijstrook</h2><div id="camLane"></div></section>
+  <section><h2>Herkende objecten</h2><div id="camObj"></div><p class="hint">Geschatte afstand = uit de hoogte in het beeld en een aangenomen hoogte per klasse (persoon 1,75 m, voertuig 1,5 m). Werkelijk = afstand vooruit tot het object.</p></section>
+  <section><h2>Formules</h2><p class="hint">afstand \u2248 <span class="f">f \xB7 H / h</span> (f = brandpuntsafstand in pixels, H = werkelijke hoogte, h = hoogte in het beeld) \xB7 een kind van 1,1 m aangezien voor 1,75 m \u2192 <span class="f">1,59 \xD7</span> te ver \xB7 mist: zicht \u2248 <span class="f">3 / extinctie</span></p></section>`);
+}
+var lvl = ["niet gevonden", "zwak", "goed", "zeer goed"];
+function metrics6(r) {
+  if (!r) return;
+  const rows = [];
+  for (const side of ["links", "rechts"]) {
+    const l = r.lines[side];
+    rows.push(["Lijn " + side, l === void 0 ? "\u2014" : !l ? "geen markering" : l.ok ? nl(Math.abs(l.off), 2) + " m \xB7 " + lvl[l.level] + (l.dashed ? " (onderbroken)" : "") : '<b class="r">niet gevonden</b>', l && l.ok && l.level < 2 ? "w" : ""]);
+  }
+  if (r.heading !== void 0) rows.push(["Hoek t.o.v. de rijstrook", nl(r.heading, 1) + "\xB0"]);
+  rows.push(["Zicht (mist)", nl(r.V, 0) + " m", r.V < 80 ? "w" : ""]);
+  rows.push(["Licht", LIGHT[K.light].label]);
+  rows.push(["Contrast lens + regen", Math.round(lensF() * 100) + " %", lensF() < 0.6 ? "w" : ""]);
+  if (r.ldw) rows.push(["Waarschuwing", "rijstrook verlaten (" + (r.ldw === 1 ? "links" : "rechts") + ")", "r"]);
+  $("camLane").innerHTML = "<table>" + rows.map((x) => '<tr><td class="lbl">' + x[0] + '</td><td><b class="' + (x[2] || "") + '">' + x[1] + "</b></td></tr>").join("") + "</table>";
+  $("camObj").innerHTML = r.objs.length ? '<table><tr><td class="lbl"><b>Object</b></td><td><b>geschat \xB7 werkelijk</b></td></tr>' + r.objs.map((o) => '<tr><td class="lbl">' + o.o.name + '<br><span class="canlay2">' + o.cls + " \xB7 " + Math.round(o.conf * 100) + " %</span></td><td>" + (o.cls === "verkeersbord" ? "\u2014" : nl(o.est, 1) + " m") + " \xB7 " + nl(o.d, 1) + " m</td></tr>").join("") + "</table>" : '<p class="hint">Niets herkend.</p>';
+  const L5 = r.lines.links, Rr = r.lines.rechts, ln = (L5 && L5.ok ? 1 : 0) + (Rr && Rr.ok ? 1 : 0);
+  $("hud-cam").innerHTML = "camera \xB7 " + K.hfov + "\xB0 \xB7 lijnen " + ln + "/2 \xB7 " + r.objs.length + " objecten" + (r.ldw ? ' \xB7 <span class="r">rijstrook verlaten</span>' : "");
+  $("camHead").innerHTML = "<b>CAMERA</b>  " + LIGHT[K.light].label.toLowerCase() + " \xB7 " + K.hfov + "\xB0 \xB7 " + K.freq + " Hz";
+  $("camLeg").innerHTML = '<span><i style="background:#3cc77a"></i>lijn goed</span><span><i style="background:#ffa630"></i>lijn zwak</span><span><i style="background:#5fb8ff"></i>voertuig</span><span><i style="background:#ff5a8a"></i>persoon</span><span><i style="background:#ffd21f"></i>bord</span>';
+}
+
+// src/sensors/cam/can.js
+var CLS = { voertuig: 1, persoon: 2, dier: 3, motor: 4, verkeersbord: 5 };
+function makeCan5(getRes) {
+  return {
+    hz: 15,
+    label: "Camera",
+    rate: () => K.freq,
+    frames: [
+      { id: 352, name: "CAM_LKA", desc: "Rijstrook: afstand tot de lijn links en rechts, kwaliteit (0 niet gevonden \u2026 3 zeer goed), hoek t.o.v. de rijstrook", sig: [
+        { n: "links", label: "Afstand tot de lijn links", b: 0, len: 2, s: 0.01, signed: true, u: "m" },
+        { n: "rechts", label: "Afstand tot de lijn rechts", b: 2, len: 2, s: 0.01, signed: true, u: "m" },
+        { n: "qL", label: "Kwaliteit links", b: 4, len: 1, s: 1, u: "" },
+        { n: "qR", label: "Kwaliteit rechts", b: 5, len: 1, s: 1, u: "" },
+        { n: "hoek", label: "Hoek t.o.v. de rijstrook", b: 6, len: 2, s: 0.01, signed: true, u: "\xB0" }
+      ] },
+      { id: 353, name: "CAM_OBJ", desc: "Dichtste herkende object v\xF3\xF3r de wagen (klasse 1 voertuig, 2 persoon, 3 dier, 4 motor, 5 bord)", sig: [
+        { n: "klasse", label: "Klasse", b: 0, len: 1, s: 1, u: "" },
+        { n: "afstand", label: "Geschatte afstand", b: 1, len: 2, s: 0.01, u: "m" },
+        { n: "lateraal", label: "Zijdelingse positie (+ = links)", b: 3, len: 2, s: 0.01, signed: true, u: "m" },
+        { n: "zekerheid", label: "Zekerheid", b: 5, len: 1, s: 1, u: "%" },
+        { n: "aantal", label: "Aantal herkende objecten", b: 6, len: 1, s: 1, u: "" }
+      ] },
+      { id: 354, name: "CAM_STATUS", desc: "Licht (0 dag, 1 nacht, 2 tegenlicht), zicht en waarschuwing rijstrook verlaten (1 links, 2 rechts)", sig: [
+        { n: "licht", label: "Licht", b: 0, len: 1, s: 1, u: "" },
+        { n: "zicht", label: "Zicht", b: 1, len: 2, s: 1, u: "m" },
+        { n: "ldw", label: "Rijstrook verlaten", b: 3, len: 1, s: 1, u: "" }
+      ] }
+    ],
+    values() {
+      const r = getRes();
+      if (!r) return {};
+      const L5 = r.lines.links, R3 = r.lines.rechts, o = r.objs.find((x) => x.cls !== "verkeersbord");
+      return {
+        CAM_LKA: { links: L5 && L5.ok ? L5.off : null, rechts: R3 && R3.ok ? R3.off : null, qL: L5 ? L5.level : 0, qR: R3 ? R3.level : 0, hoek: r.heading ?? null },
+        CAM_OBJ: o ? { klasse: CLS[o.cls], afstand: o.est, lateraal: o.lat, zekerheid: Math.round(o.conf * 100), aantal: r.objs.length } : { klasse: 0, afstand: null, lateraal: null, zekerheid: 0, aantal: 0 },
+        CAM_STATUS: { licht: { dag: 0, nacht: 1, tegenlicht: 2 }[K.light], zicht: Math.round(r.V), ldw: r.ldw }
+      };
+    }
+  };
+}
+
+// src/sensors/cam/index.js
+var acc4 = 0;
+var lastMetrics6 = 0;
+var res3 = null;
+var n = 0;
+var cam_default = {
+  id: "cam",
+  label: "Camera",
+  state: K,
+  params: controls_default6,
+  presets: PRESETS6,
+  experiments: experiments_default6,
+  views: [{ id: "cam", label: "Camera", stage: camStage, renderer: camR, camera: camCam }],
+  onChange(k) {
+    if (k === "preset" && K.preset !== "custom") Object.assign(K, PRESETS6[K.preset]);
+    else if (SENSORKEYS6.includes(k)) K.preset = "custom";
+    if (k === "mount") K.mountYaw = 0;
+    if (["preset", "mount", "mountH"].includes(k)) fixMountH(K);
+  },
+  disabled() {
+    return false;
+  },
+  reset(o) {
+    const ns = JSON.parse(JSON.stringify(KBASE));
+    const pr = o.preset || "front";
+    Object.assign(ns, PRESETS6[pr]);
+    ns.preset = pr;
+    Object.assign(ns, o);
+    Object.assign(K, ns);
+    acc4 = 1e9;
+  },
+  eye() {
+    const P2 = mountPose(K);
+    return { x: P2.x, y: P2.y, yaw: P2.yaw, h: K.mountH };
+  },
+  init() {
+    initMeas6();
+  },
+  resetView() {
+  },
+  update3d() {
+  },
+  step(dt, now, force) {
+    acc4 += dt;
+    if (force || acc4 >= 1 / K.freq) {
+      acc4 = 0;
+      n++;
+      res3 = detect2(mulberry32(F.driving ? Math.random() * 4294967296 >>> 0 : 99 + n));
+    }
+    if (force || now - lastMetrics6 > 250) {
+      metrics6(res3);
+      lastMetrics6 = now;
+    }
+  },
+  animate() {
+  },
+  render(vis) {
+    if (vis.has("cam")) renderCam(res3);
+  },
+  can: makeCan5(() => res3),
+  stats: () => res3,
+  bench() {
+    const t = performance.now();
+    detect2(mulberry32(1));
+    return performance.now() - t;
+  }
+};
+
 // src/core/sensors.js
-var SENSORS = [lidar_default, radar_default, ultra_default, gnss_default, imu_default];
+var SENSORS = [lidar_default, radar_default, ultra_default, gnss_default, imu_default, cam_default];
 var SMAP = Object.fromEntries(SENSORS.map((s) => [s.id, s]));
 
 // src/core/camera.js
@@ -4352,11 +4834,11 @@ function buildLayoutButtons() {
   const seg = $("layoutSeg"), panes = [{ id: "world", label: "3D-wereld" }, ...sensorViews()];
   seg.innerHTML = panes.map((p) => '<button data-p="' + p.id + '" title="Venster tonen/verbergen">' + p.label + "</button>").join("");
   seg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-    const n = new Set(VIS);
-    if (n.has(b.dataset.p)) {
-      if (n.size > 1) n.delete(b.dataset.p);
-    } else n.add(b.dataset.p);
-    setLayout([...n]);
+    const n2 = new Set(VIS);
+    if (n2.has(b.dataset.p)) {
+      if (n2.size > 1) n2.delete(b.dataset.p);
+    } else n2.add(b.dataset.p);
+    setLayout([...n2]);
   }));
 }
 function setLayout(spec) {
@@ -4365,13 +4847,13 @@ function setLayout(spec) {
   VIS.clear();
   for (const i of ids) VIS.add(i);
   const box2 = $("viewsBox");
-  let n = 0;
+  let n2 = 0;
   for (const el of box2.querySelectorAll(":scope > [data-pane]")) {
     const on = VIS.has(el.dataset.pane);
     el.hidden = !on;
-    if (on) n++;
+    if (on) n2++;
   }
-  box2.style.setProperty("--n", Math.max(1, n));
+  box2.style.setProperty("--n", Math.max(1, n2));
   document.querySelectorAll("#layoutSeg button").forEach((b) => b.classList.toggle("on", VIS.has(b.dataset.p)));
   requestAnimationFrame(resize);
 }
@@ -4404,7 +4886,7 @@ function buildPanels() {
 }
 
 // src/core/ui.js
-import * as THREE10 from "three";
+import * as THREE11 from "three";
 var CTRL = { env: [] };
 CTRL.env = [
   { g: "Wereld", items: [
@@ -4602,8 +5084,8 @@ $("resetBtn").addEventListener("click", () => {
   F.dirty = true;
   resetCams();
 });
-var ray = new THREE10.Raycaster();
-var ndc = new THREE10.Vector2();
+var ray = new THREE11.Raycaster();
+var ndc = new THREE11.Vector2();
 var downXY = null;
 renderer.domElement.addEventListener("pointerdown", (e) => {
   downXY = [e.clientX, e.clientY];
@@ -4628,7 +5110,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
 });
 
 // src/core/experiments.js
-var EXPS6 = SENSORS.flatMap((s) => s.experiments);
+var EXPS7 = SENSORS.flatMap((s) => s.experiments);
 function applyState(over) {
   const ns = JSON.parse(JSON.stringify(BASE));
   const w = WORLDSTART[over.world || "street"];
@@ -4656,22 +5138,22 @@ function applyState(over) {
 }
 var expHtml = (e, i) => '<div class="exp" id="exp' + i + '"><div class="nr">EXPERIMENT ' + (i + 1) + "</div><h3>" + e.t + "</h3><p>" + e.u + '</p><p class="q">' + e.q + '</p><button class="act" data-i="' + i + '">Instellen</button><details><summary>Toon antwoord</summary><p>' + e.a + "</p></details></div>";
 function buildExps() {
-  let n = 0, h = "";
+  let n2 = 0, h = "";
   for (const s of SENSORS) {
     if (SENSORS.length > 1) h += '<h2 class="exph">' + s.label + "</h2>";
-    for (const e of s.experiments) h += expHtml(e, n++);
+    for (const e of s.experiments) h += expHtml(e, n2++);
   }
   $("exps").innerHTML = h;
   $("exps").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     const i = +b.dataset.i;
-    applyState(EXPS6[i].set);
+    applyState(EXPS7[i].set);
     markExp(i);
     toast("Experiment " + (i + 1) + " ingesteld");
   }));
 }
 
 // src/core/can.js
-var hex = (v, n) => (v >>> 0).toString(16).toUpperCase().padStart(n, "0");
+var hex = (v, n2) => (v >>> 0).toString(16).toUpperCase().padStart(n2, "0");
 var UMAX = [0, 254, 65534, 0, 4294967294];
 var UNA = [0, 255, 65535, 0, 4294967295];
 var SMAX = [0, 127, 32767, 0, 2147483647];
@@ -4894,20 +5376,20 @@ function renderPane() {
   $("canRx").innerHTML = r || '<p class="hint">Nog niets ontvangen.</p>';
 }
 function dbcText() {
-  const L4 = ['VERSION "sensorlab"', "", "NS_ :", "", "BS_:", "", "BU_: SENSORLAB DISPLAY", ""];
+  const L5 = ['VERSION "sensorlab"', "", "NS_ :", "", "BS_:", "", "BU_: SENSORLAB DISPLAY", ""];
   const sg = (g, node) => {
     if (g.bits) return " SG_ " + g.n + " : " + (g.b * 8 + g.bits[0]) + "|" + g.bits[1] + '@1+ (1,0) [0|1] "" ' + node;
-    const n = 8 * g.len, s = g.s, mx = g.signed ? SMAX[g.len] : UMAX[g.len], mn = g.signed ? -SMAX[g.len] : 0;
-    return " SG_ " + g.n + " : " + g.b * 8 + "|" + n + "@1" + (g.signed ? "-" : "+") + " (" + s + ",0) [" + +(mn * s).toFixed(4) + "|" + +(mx * s).toFixed(4) + '] "' + (g.u || "") + '" ' + node;
+    const n2 = 8 * g.len, s = g.s, mx = g.signed ? SMAX[g.len] : UMAX[g.len], mn = g.signed ? -SMAX[g.len] : 0;
+    return " SG_ " + g.n + " : " + g.b * 8 + "|" + n2 + "@1" + (g.signed ? "-" : "+") + " (" + s + ",0) [" + +(mn * s).toFixed(4) + "|" + +(mx * s).toFixed(4) + '] "' + (g.u || "") + '" ' + node;
   };
   const all = [...canSensors().flatMap((s) => s.can.frames.map((fr) => [fr, "SENSORLAB", "DISPLAY"])), [RX, "DISPLAY", "SENSORLAB"]];
   for (const [fr, tx, rx] of all) {
-    L4.push("BO_ " + fr.id + " " + fr.name + ": 8 " + tx);
-    for (const g of fr.sig) L4.push(sg(g, rx));
-    L4.push("");
+    L5.push("BO_ " + fr.id + " " + fr.name + ": 8 " + tx);
+    for (const g of fr.sig) L5.push(sg(g, rx));
+    L5.push("");
   }
-  for (const [fr] of all) L4.push("CM_ BO_ " + fr.id + ' "' + fr.desc + '";');
-  return L4.join("\n") + "\n";
+  for (const [fr] of all) L5.push("CM_ BO_ " + fr.id + ' "' + fr.desc + '";');
+  return L5.join("\n") + "\n";
 }
 function downloadDbc() {
   try {
@@ -5022,7 +5504,7 @@ function start() {
   initCan();
   setLayout(innerWidth < 860 ? ["world"] : ["world", ...SENSORS.map((s) => s.views[0].id)]);
   requestAnimationFrame(frame);
-  window.__sim = { EGO, S, F, SENSORS, sensors: SMAP, applyState, EXPS: EXPS6, stat: SENSORS[0].stats, setLayout, W: () => W, bench: SENSORS[0].bench, can: canDebug };
+  window.__sim = { EGO, S, F, SENSORS, sensors: SMAP, applyState, EXPS: EXPS7, stat: SENSORS[0].stats, setLayout, W: () => W, bench: SENSORS[0].bench, can: canDebug };
 }
 
 // src/main.js

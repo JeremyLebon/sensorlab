@@ -123,3 +123,10 @@ svg.sky .sk0{fill:rgba(13,20,24,.85);stroke:#2a3740}svg.sky .sk1{fill:none;strok
 svg.sky .sat.ok{fill:#3cc77a}svg.sky .sat.blocked{fill:#ff3b3b}svg.sky .sat.mask{fill:#56636b}
 svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 #imuCv{position:absolute;inset:0;display:block}
+/* camera */
+#camOv{position:absolute;inset:0;pointer-events:none}
+#camGlare{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+#camGlare.tegenlicht{background:radial-gradient(circle at 62% 38%,rgba(255,255,240,.95) 0,rgba(255,250,220,.55) 12%,rgba(255,245,210,.12) 40%,transparent 65%)}
+#camGlare.nacht{background:radial-gradient(ellipse 70% 45% at 50% 85%,transparent 0,transparent 45%,rgba(0,0,0,.75) 100%)}
+#sensorSel{flex-wrap:wrap}
+#camHead{background:rgba(13,20,24,.75);padding:4px 8px;border-radius:5px}

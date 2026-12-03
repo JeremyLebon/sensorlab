@@ -73,7 +73,7 @@ const fan=new THREE.Mesh(new THREE.CircleGeometry(1,8),new THREE.MeshBasicMateri
 fan.renderOrder=-1;veh.add(fan);
 const box=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.09,0.16),new THREE.MeshStandardMaterial({color:0x1b1f22,roughness:0.4}));veh.add(box);
 const pegs=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18,0.18,1.2,10),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85}),MAXD);
-pegs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);pegs.count=0;pegs.frustumCulled=false;scene.add(pegs);
+pegs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);pegs.count=0;pegs.frustumCulled=false;pegs.userData.overlay=true;scene.add(pegs);
 
 const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),SC=new THREE.Vector3(),P3=new THREE.Vector3();
 // detecties tonen (venster + wereld); gefilterde (stilstaand + ACC-filter) niet

@@ -1,0 +1,69 @@
+/* sensors/cam/model.js — camera met rijstrook- en objectdetectie (didactisch vereenvoudigd)
+
+   Het beeld zelf wordt echt gerenderd (view.js). De detectie is een model, geen beeldverwerking:
+   - Zicht: mist beperkt het zicht (zelfde mist als in de 3D-wereld), 's nachts reikt de verlichting ±60 m,
+     tegenlicht verblindt, een vuile lens en regen verlagen het contrast.
+   - Rijstrookmarkering: de dichtste lijn links en rechts van de camera. Kwaliteit = contrast (nat wegdek: veel
+     lager, zeker 's nachts) × zicht × lens; onderbroken lijnen iets minder dan doorlopende.
+   - Objecten: herkend binnen een bereik per klasse (voertuig verder dan persoon), korter bij nacht, mist, regen.
+     Een donker object 's nachts nog korter. Verborgen achter een ander object = niet gezien.
+   - Afstand: een monocamera ziet geen diepte. Ze schat de afstand uit de hoogte in het beeld en een aangenomen
+     hoogte per klasse (persoon 1,75 m, voertuig 1,5 m): afstand_geschat = afstand · H_aangenomen / H_werkelijk. */
+import {S,EGO} from '../../core/state.js';
+import {W,WORLDS} from '../../core/world.js';
+import {gauss} from '../../core/util.js';
+import {mountPose} from '../../core/vehicle.js';
+import {K} from './state.js';
+import {classify} from './presets.js';
+
+const D2R=Math.PI/180;
+export const LIGHT={dag:{label:'Dag',q:1,obj:1,range:400},nacht:{label:'Nacht (koplampen)',q:0.7,obj:0.45,range:60},tegenlicht:{label:'Tegenlicht (laagstaande zon)',q:0.35,obj:0.5,range:400}};
+export const visibility=()=>S.fog>0?Math.min(400,3/(S.fog*0.045)):400;      // zichtafstand (m) bij deze mist
+export function camPose(){const P=mountPose(K),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);return {x:S.vx+P.x*c-P.y*s,y:S.vy+P.x*s+P.y*c,h:K.mountH,yaw:EGO.yaw+P.yaw};}
+
+// lijnen van de rijstrookmarkering (y in de wereld) uit de wereld zelf
+let linesFor=null,LINES=[];
+function laneLines(){if(linesFor===W)return LINES;linesFor=W;const d=[],so=[],w=WORLDS[W.ground];if(w&&w.marks)w.marks(d,so,W);
+  // onderbroken lijn = dezelfde y komt telkens terug (een zebrapad niet)
+  const cnt=new Map();for(const q of d)if(q[2]>q[3]){const y=+q[1].toFixed(2);cnt.set(y,(cnt.get(y)||0)+1);}
+  const m=new Map();for(const [y,c] of cnt)if(c>=3)m.set(y,true);for(const q of so)m.set(+q[0].toFixed(2),false);
+  LINES=[...m].map(([y,dashed])=>({y,dashed})).sort((a,b)=>a.y-b.y);return LINES;}
+export function lensF(){return (1-0.8*K.dirt)*(1-0.4*S.rain);}
+
+function segHit(ox,oy,dx,dy,len,p){if(p.k===0){const ex=p.x2-p.x1,ey=p.y2-p.y1,den=dx*ey-dy*ex;if(Math.abs(den)<1e-12)return -1;const wx=p.x1-ox,wy=p.y1-oy,t=(wx*ey-wy*ex)/den,u=(wx*dy-wy*dx)/den;return u<0||u>1||t<0.3||t>len?-1:t;}
+  const fx=ox-p.cx,fy=oy-p.cy,b=fx*dx+fy*dy,c=fx*fx+fy*fy-p.r*p.r,disc=b*b-c;if(disc<0)return -1;const t=-b-Math.sqrt(disc);return t<0.3||t>len?-1:t;}
+
+export function detect(rng){
+  const cp=camPose(),L=LIGHT[K.light],V=visibility(),lf=lensF(),out={cp,V,lines:{},objs:[],ldw:0};
+  // --- rijstrookmarkering (enkel vooruitkijkende camera's) ---
+  const fwd=Math.abs(((cp.yaw-EGO.yaw)/D2R+540)%360-180)<60;
+  if(K.lanes&&fwd){const ls=laneLines(),left=ls.find(l=>l.y>cp.y),right=[...ls].reverse().find(l=>l.y<cp.y);
+    const contrast=S.wet?(K.light==='nacht'?0.3:0.55):1,reach=Math.min(V,L.range);
+    for(const [side,l] of [['links',left],['rechts',right]]){if(!l){out.lines[side]=null;continue;}
+      let q=contrast*L.q*lf*(l.dashed?0.85:1)*Math.min(1,reach/40);
+      const ok=q>=0.35,off=l.y-cp.y;
+      out.lines[side]={q,ok,level:q>0.75?3:q>0.5?2:ok?1:0,off:ok?off+gauss(rng)*0.03/Math.max(q,0.2):null,trueOff:off,dashed:l.dashed,reach:ok?Math.min(60,reach)*q:0};}
+    // waarschuwing (LDW): een gedetecteerde lijn ligt binnen 1 m van de camera = het wiel raakt de lijn
+    for(const side of ['links','rechts']){const l=out.lines[side];if(l&&l.ok&&Math.abs(l.trueOff)<1.0)out.ldw=side==='links'?1:2;}
+    out.heading=-(EGO.yaw)/D2R+gauss(rng)*0.1;}
+  // --- objecten ---
+  if(K.objects){const ch=Math.cos(cp.yaw),sh=Math.sin(cp.yaw),half=K.hfov/2*D2R;
+    for(const o of W.objs){const cl=classify(o.name);if(!cl)continue;
+      // middelpunt en hoogte uit de onderdelen
+      let sx=0,sy=0,n=0,H=0;for(const p of o.parts){const cx=p.s==='wall'?(p.x1+p.x2)/2:p.cx,cy=p.s==='wall'?(p.y1+p.y2)/2:p.cy;sx+=cx;sy+=cy;n++;H=Math.max(H,p.z1);}
+      if(!n)continue;const ox=sx/n+o.dx,oy=sy/n,dx=ox-cp.x,dy=oy-cp.y,d=Math.hypot(dx,dy);
+      const fwdD=dx*ch+dy*sh,lat=-dx*sh+dy*ch;if(fwdD<1)continue;if(Math.abs(Math.atan2(lat,fwdD))>half)continue;
+      const base={voertuig:120,persoon:60,dier:40,motor:90,verkeersbord:80}[cl.c];
+      let range=base*L.obj*lf;if(K.light==='nacht'&&o.rho<0.1&&cl.c!=='verkeersbord')range*=0.5;if(cl.c==='verkeersbord'&&K.light==='nacht'&&o.rho>1)range=base;
+      range=Math.min(range,V*0.9);if(d>range)continue;
+      // verborgen achter een ander (hoger dan 1 m) object?
+      const ux=dx/d,uy=dy/d;let hid=false;
+      for(const p of W.prims){if(p.o===o||p.z1<1.0||p.z0>cp.h+1)continue;const t=segHit(cp.x,cp.y,ux,uy,d-0.8,p);if(t>0){hid=!p.o.glass;if(hid)break;}}
+      if(hid)continue;
+      const conf=Math.max(0.3,Math.min(0.99,1-d/range*0.6));
+      const est=cl.H?fwdD*cl.H/H:fwdD;
+      out.objs.push({o,cls:cl.c,d:fwdD,lat,est:est*(1+gauss(rng)*0.03),conf,H});
+    }
+    out.objs.sort((a,b)=>a.d-b.d);}
+  return out;
+}

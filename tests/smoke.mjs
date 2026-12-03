@@ -90,6 +90,19 @@ ok(Math.abs(im.ax - 0.342) < 0.02, `IMU: 2° scheef → a_x ${im.ax.toFixed(3)} 
 im = await imu({world: 'street', lidar: {live: false}, imu: {preset: 'cheap', gyroNoise: 0}}, 2000);
 ok(im.hErr > 0.7, `IMU: bias 0,5 °/s → koersfout groeit (${im.hErr.toFixed(2)}° na 2 s)`);
 
+// camera: kernuitspraken (zie src/sensors/cam/experiments.js)
+const cam = set => page.evaluate(async s => { const sim = window.__sim; sim.applyState(s); await new Promise(r => setTimeout(r, 700));
+  const r = sim.sensors.cam.stats(); return {L: r.lines.links, R: r.lines.rechts, objs: r.objs.map(o => ({n: o.o.name, d: o.d, est: o.est}))}; }, set);
+let c = await cam({world: 'highway', lidar: {preset: 'lds', live: false}, cam: {preset: 'front'}});
+ok(c.L.level === 3 && c.R.level === 3, 'camera: droog overdag beide lijnen zeer goed');
+c = await cam({world: 'highway', wet: true, lidar: {preset: 'lds', live: false}, cam: {preset: 'front', light: 'nacht'}});
+ok(!c.L.ok && !c.R.ok, 'camera: nat en nacht geen lijnen');
+c = await cam({world: 'parking', ped: {x: 6, y: 0.3}, lidar: {preset: 'lds', live: false}, cam: {preset: 'front'}});
+const kid = c.objs.find(o => o.n.startsWith('Kind'));
+ok(kid && kid.est / kid.d > 1.45, `camera: kind te ver geschat (${kid && kid.est.toFixed(1)} m i.p.v. ${kid && kid.d.toFixed(1)} m)`);
+c = await cam({world: 'highway', fog: 1, lidar: {preset: 'lds', live: false}, cam: {preset: 'front'}});
+ok(!c.objs.some(o => o.n.startsWith('Vrachtwagen')), 'camera: vrachtwagen op 73 m niet herkend in dichte mist');
+
 // worker en main thread moeten exact dezelfde puntenwolk geven (zelfde seed per kolom)
 const nW = await page.evaluate(() => window.__sim.SENSORS[0].workerCount());
 console.log(`  info workers: ${nW}`);

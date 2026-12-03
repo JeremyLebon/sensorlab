@@ -9,7 +9,7 @@ import {layerEls,selfBlock,measure,lidarOrigin} from './model.js';
 import {PB} from './scan.js';
 export let ptsGeo=new THREE.BufferGeometry();   // enkel hier toewijzen (resizePoints)
 export const ptsMat=new THREE.PointsMaterial({size:0.07,vertexColors:true,sizeAttenuation:true});
-const ptsObj=new THREE.Points(ptsGeo,ptsMat);ptsObj.frustumCulled=false;ptsObj.renderOrder=2;scene.add(ptsObj);
+const ptsObj=new THREE.Points(ptsGeo,ptsMat);ptsObj.frustumCulled=false;ptsObj.renderOrder=2;ptsObj.userData.overlay=true;scene.add(ptsObj);
 export const pointUsers=[ptsObj];             // alle Points-objecten die ptsGeo tonen (ook het puntenwolkvenster)
 export const pointMats=[[ptsMat,1]];          // [materiaal, factor puntgrootte]
 export function resizePoints(N){
@@ -33,9 +33,9 @@ export function colorSlot(k){const ca=ptsGeo.attributes.color.array,mode=L.color
 /* stralen: vertraagde sweep (roterend) of FOV-kegel (statisch) */
 const beamGeo=new THREE.BufferGeometry();beamGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(300*2*3),3));
 const beamMat=new THREE.LineBasicMaterial({color:0xd26a00,transparent:true,opacity:0.75});
-const beams=new THREE.LineSegments(beamGeo,beamMat);beams.frustumCulled=false;scene.add(beams);
+const beams=new THREE.LineSegments(beamGeo,beamMat);beams.frustumCulled=false;beams.userData.overlay=true;scene.add(beams);
 const hitGeo=new THREE.BufferGeometry();hitGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(300*3),3));
-const hits=new THREE.Points(hitGeo,new THREE.PointsMaterial({color:0xd26a00,size:0.16}));hits.frustumCulled=false;scene.add(hits);
+const hits=new THREE.Points(hitGeo,new THREE.PointsMaterial({color:0xd26a00,size:0.16}));hits.frustumCulled=false;hits.userData.overlay=true;scene.add(hits);
 let sweep=0;
 export function updateBeams(dt){
   beams.visible=hits.visible=L.beams;if(!L.beams)return;

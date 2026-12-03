@@ -28,7 +28,7 @@ simulator vraagt geen wijziging op de Pi.
 4. Controle:
    ```bash
    ip -details link show can0          # state UP, bitrate 250000
-   candump can0                        # 110, 111, 112 (lidar), 120…124 (radar)
+   candump can0                        # 110… lidar, 120… radar, 130… ultrasoon, 140… GNSS, 150… IMU, 160… camera
    journalctl -u sensorlab-bridge -f
    ```
 
