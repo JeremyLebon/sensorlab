@@ -36,6 +36,9 @@ export default {
   animate(){ultCtl.update();},
   render(vis){if(vis.has('ultra'))ultR.render(ultScene,ultCam);},
   can:makeCan(()=>res),
+  // autonome modus: echo's van de voorsensoren (op de as van de sensor getekend)
+  obstacles(inPath){return (res?res.res:[]).filter(r=>r.d!==null&&r.kind!=='verstoord'&&Math.cos(r.sp.yaw*Math.PI/180)>0.5)
+    .map(r=>({x:r.sp.x+r.d*Math.cos(r.sp.yaw*Math.PI/180),y:r.sp.y+r.d*Math.sin(r.sp.yaw*Math.PI/180),name:(r.obj||'echo')+' (ultrasoon)'})).filter(o=>inPath(o.x,o.y));},
   stats:()=>res,
   bench(){const t=performance.now();scan();return performance.now()-t;}
 };

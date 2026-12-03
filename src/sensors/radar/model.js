@@ -16,6 +16,7 @@ import {W} from '../../core/world.js';
 import {R} from './state.js';
 import {mountPose} from '../../core/vehicle.js';
 import {rcsOf} from './rcs.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 
 const BW=0.1,BWR=BW*D2R,TWO_PI=2*Math.PI,PI=Math.PI;
 export const thr=()=>10/Math.pow(R.rmax,4);
@@ -28,8 +29,9 @@ export function rangeFor(rcs){const a=alphaRain(),d=dirtF(),th=thr();let lo=0.5,
 // radarpositie en kijkrichting in de wereld
 export function radarPose(){const m=mountPose(R),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);
   return {ox:S.vx+m.x*c-m.y*s,oy:S.vy+m.x*s+m.y*c,head:EGO.yaw+m.yaw,h:R.mountH};}
-const egoVel=()=>F.driving?[S.speed,EGO.vyRate]:[0,0];
+const egoVel=()=>egoVelW();
 const objVel=o=>F.driving?(o.v||0):0;
+const objVy=o=>F.driving?(o.vyNow||0):0;   // overstekende voetganger
 function segDist(ox,oy,p){const ex=p.x2-p.x1,ey=p.y2-p.y1,l2=ex*ex+ey*ey;let t=l2>0?((ox-p.x1)*ex+(oy-p.y1)*ey)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x1+t*ex-ox,p.y1+t*ey-oy);}
 function hit(p,ox,oy,dx,dy){
   if(p.k===0){const ex=p.x2-p.x1,ey=p.y2-p.y1,den=dx*ey-dy*ex;if(Math.abs(den)<1e-12)return -1;
@@ -75,7 +77,7 @@ export function detect(rng){
   for(const r of rets){
     const w=r.info.mode==='ext'?r.info.rcs*r.t*BWR:r.info.rcs/counts.get(r.key);
     const sig=w*r.T*Math.exp(-2*a*r.t)*dF/Math.pow(r.t,4);
-    const az=a0+(r.b+0.5)*BWR,vo=objVel(r.o),it={t:r.t,az,sig,vr:(vo-ve[0])*Math.cos(az)-ve[1]*Math.sin(az),r};
+    const az=a0+(r.b+0.5)*BWR,vo=objVel(r.o),it={t:r.t,az,sig,vr:(vo-ve[0])*Math.cos(az)+(objVy(r.o)-ve[1])*Math.sin(az),r};
     if(r.info.mode==='ext'){if(sig>=th*0.02)items.push(it);continue;}
     (perKey.get(r.key)||perKey.set(r.key,[]).get(r.key)).push(it);
   }
@@ -110,7 +112,7 @@ export function detect(rng){
         const tg=Math.hypot(gx-P.ox,gy-P.oy),azg=Math.atan2(gy-P.oy,gx-P.ox);
         if(Math.abs(fmod(azg-P.head+PI,TWO_PI)-PI)>R.hfov/2*D2R||tg>rc)continue;
         const Pg=d.P*0.25*Math.pow(d.t/tg,4);if(Pg<th)continue;
-        const vo=objVel(d.o),vr=Math.round(((vo-ve[0])*Math.cos(azg)-ve[1]*Math.sin(azg))/R.vRes)*R.vRes;
+        const vo=objVel(d.o),vr=Math.round(((vo-ve[0])*Math.cos(azg)+(objVy(d.o)-ve[1])*Math.sin(azg))/R.vRes)*R.vRes;
         dets.push(mk(tg,azg,vr,Pg,d.o,'ghost',d.info));}}}
   for(const d of dets)d.filtered=R.statFilter&&d.stat;
   return {dets,pose:P};

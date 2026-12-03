@@ -17,5 +17,8 @@ export function followCams(){
   if(view==='sensor'){const sn=SENSORS.find(q=>q.id===F.sensor&&q.eye)||SENSORS[0],e=sn.eye(),ey=e.y||0,ew=EGO.yaw+(e.yaw||0);
     const c=Math.cos(EGO.yaw),s2=Math.sin(EGO.yaw),fx=Math.cos(ew),fy=Math.sin(ew),lx=e.x+0.12*Math.cos(e.yaw||0),ly=ey+0.12*Math.sin(e.yaw||0);
     const px=S.vx+lx*c-ly*s2,py=S.vy+lx*s2+ly*c;camera.position.set(px,e.h+0.05,-py);camera.lookAt(px+20*fx,e.h-1.0,-(py+20*fy));}
+  else if(view==='chase'&&EGO.mode!=='cruise'){   // achter de wagen, draait mee met de koers
+    const c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw),bx=S.vx-2.33-9*c,by=S.vy-9*s;
+    camera.position.lerp({x:bx,y:4.2,z:-by},0.15);controls.target.set(S.vx+12*c,1,-(S.vy+12*s));}
   else if(d!==0||dz!==0){camera.position.x+=d;controls.target.x+=d;camera.position.z+=dz;controls.target.z+=dz;}
 }

@@ -2,6 +2,7 @@
 import {S,F,EGO} from '../../core/state.js';
 import {G} from './state.js';
 import {st,toLatLon} from './model.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 export function makeCan(){
   return {
     hz:10,label:'GNSS',rate:()=>G.freq,
@@ -22,7 +23,7 @@ export function makeCan(){
         {n:'zonderFix',label:'Tijd zonder fix',b:5,len:2,s:0.1,u:'s'}]}
     ],
     values(){
-      const m=st.last,e=st.est,fixed=m&&m.fix,ll=fixed?toLatLon(m.x,m.y):null,v=F.driving?S.speed:0;
+      const m=st.last,e=st.est,fixed=m&&m.fix,ll=fixed?toLatLon(m.x,m.y):null,v=Math.abs(egoSpeed());
       return {
         GNSS_POS:{lat:ll?ll.lat:null,lon:ll?ll.lon:null},
         GNSS_STATUS:{fix:m?m.fix:0,sats:m?m.vis:0,hdop:m&&m.hdop?m.hdop:null,snelheid:fixed?v:null,koers:fixed&&v>0.5?EGO.yaw*180/Math.PI:null},

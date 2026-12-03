@@ -4,6 +4,7 @@ import {S,F} from '../../core/state.js';
 import {U} from './state.js';
 import {sound,envF,DEAD} from './model.js';
 import {legendHtml} from './view.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 
 export function initMeas(){$('meas-ultra').insertAdjacentHTML('beforeend',`
   <section><h2>Wat meet elke sensor?</h2><div id="ultTab"></div><p class="hint">Gemeten = wat de ECU berekent uit de looptijd van de eerste echo. Werkelijk = afstand tot het punt dat de echo gaf. Soort echo: <i>vlak</i> (loodrecht op een muur), <i>hoek</i> (rand of hoek, zwak), <i>rond</i> (paal, persoon).</p></section>
@@ -17,7 +18,7 @@ export function metrics(m){
   for(const r of res){const g=r.d===null?(r.blind?'<b class="r">dode zone</b>':r.kind==='verstoord'?'<b class="w">verstoord</b>':'—'):'<b>'+nl(r.d,2)+' m</b>';
     t+='<tr><td class="lbl">'+r.sp.label+(r.obj?'<br><span class="canlay2">'+r.obj+(r.kind?' · '+r.kind:'')+'</span>':'')+'</td><td>'+g+(r.trueD!==null&&r.kind!=='regen'?' · '+nl(r.trueD,2)+' m':'')+'</td></tr>';}
   $('ultTab').innerHTML=t+'</table>';
-  const c=sound(U.temp),c20=sound(20),err=U.tempComp?0:(c20/c-1),v=F.driving?S.speed:0,rows=[];
+  const c=sound(U.temp),c20=sound(20),err=U.tempComp?0:(c20/c-1),v=Math.abs(egoSpeed()),rows=[];
   rows.push(['Geluidssnelheid bij '+U.temp+' °C',nl(c,1)+' m/s']);
   rows.push(['Fout door temperatuur op 1 m',U.tempComp?'gecompenseerd':(err>=0?'+':'')+nl(err*100,1)+' cm',!U.tempComp&&Math.abs(err)>0.02?'w':'']);
   rows.push(['Looptijd heen en terug voor 1 m',nl(2/c*1000,2)+' ms']);

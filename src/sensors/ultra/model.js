@@ -18,6 +18,7 @@ import {W} from '../../core/world.js';
 import {gauss} from '../../core/util.js';
 import {U} from './state.js';
 import {SPOTS,SETS} from './presets.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 
 const D2R=Math.PI/180;
 export const DEAD=0.2;
@@ -57,7 +58,7 @@ function measureOne(sp,rng){
   const out={sp,ox,oy,head,blind,trueD:best?best.d:null,obj:best?best.o.name:null,kind:best?best.kind:null,d:null,ex:null,ey:null};
   if(best){out.d=best.d*sound(U.tempComp?S_T():20)/sound(S_T())+(U.noise>0?gauss(rng)*U.noise:0);}
   if(S.rain>0&&rng()<S.rain*0.12){const fd=0.3+rng()*0.9;if(out.d===null||fd<out.d){out.d=fd;out.kind='regen';out.obj='valse echo (regen)';}}
-  const v=F.driving?S.speed:0;
+  const v=Math.abs(egoSpeed());
   if(v>3&&rng()<Math.min(0.9,(v-3)/5)){out.d=null;out.kind='verstoord';}
   if(out.d!==null){const vx=Math.cos(sp.yaw*D2R),vy=Math.sin(sp.yaw*D2R);out.ex=sp.x+out.d*vx;out.ey=sp.y+out.d*vy;}  // op de as getekend
   return out;

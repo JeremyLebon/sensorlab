@@ -16,6 +16,7 @@ import {gauss,mulberry32} from '../../core/util.js';
 import {mountPose} from '../../core/vehicle.js';
 import {G} from './state.js';
 import {MODES,SATS,REF} from './presets.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 
 const D2R=Math.PI/180;
 export const FIX=['geen fix','GNSS','SBAS','RTK float','RTK fix'];
@@ -62,7 +63,7 @@ export function measure(dt){
 
 // elke frame: dead reckoning met odometrie + gyro; bij een fix (fusie aan) de schatting terugzetten
 export function propagate(dt,m){
-  const a=antenna(),v=F.driving?S.speed:0;
+  const a=antenna(),v=egoSpeed();
   if(st.est&&st.lastX!==undefined&&a.x<st.lastX-10)resetTrack((Math.random()*1e9)|0);   // wereld opnieuw begonnen
   st.lastX=a.x;
   const yawRate=dt>0?(EGO.yaw-st.lastYaw)/dt:0;st.lastYaw=EGO.yaw;

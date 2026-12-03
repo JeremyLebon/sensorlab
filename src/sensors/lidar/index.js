@@ -11,12 +11,13 @@ import EXPS from './experiments.js';
 import {PRESETS,SENSORKEYS} from './presets.js';
 import {lidarPose} from './model.js';
 import {fullScan,sweepStep,moveDynamicPoints,computeStats,updateRate,STAT,PB,scanIdle,whenIdle,setWorkers,workerCount,debugColMs} from './scan.js';
-import {updateBeams} from './pointcloud.js';
+import {updateBeams,ptsGeo} from './pointcloud.js';
 import {updateSensorMesh} from './mount3d.js';
 import {metrics,initMeas} from './metrics.js';
 import can from './can.js';
 import {$} from '../../core/util.js';
 import {pcvStage,pcvR,pcvScene,pcvCam,pcvCtl,pcvWorld,pcvEgo,pcvSensor,YAX,pcvView,setPcvView} from './pcview.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 
 let scanAcc=0,liveAcc=0,lastMetrics=0,needMetrics=false;
 // minimale montagehoogte boven de carrosserie
@@ -55,7 +56,7 @@ export default {
   // meten: force = instelling of wereld gewijzigd → volledige scan
   step(dt,now,force){
     scanAcc+=dt;liveAcc+=dt;
-    if(force){fullScan(F.driving?S.speed:0);scanAcc=0;liveAcc=0;needMetrics=true;}
+    if(force){fullScan(egoSpeed());scanAcc=0;liveAcc=0;needMetrics=true;}
     else if(F.driving){moveDynamicPoints(dt);if(L.type==='rot')sweepStep(dt);else if(scanAcc>=1/L.freq){fullScan(0);scanAcc=0;}updateRate(dt);}
     else if(L.live&&liveAcc>0.3){fullScan(0);liveAcc=0;}
     // meettabellen: na een volledige scan zodra alle resultaten binnen zijn (workers), anders max. 4× per seconde
@@ -69,6 +70,11 @@ export default {
   // vis = set zichtbare vensters; de legende in de 3D-wereld enkel als het puntenwolkvenster verborgen is
   render(vis){if(vis.has('lidar'))pcvR.render(pcvScene,pcvCam);$('legend').style.display=vis.has('lidar')?'none':'';},
   can,
+  // autonome modus: dichtste punt in het rijpad (0,3–2,2 m boven de grond), voertuigframe t.o.v. de voorbumper
+  obstacles(inPath){if(!PB)return [];const pa=ptsGeo.attributes.position.array,c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);let best=null;
+    for(let k=0;k<PB.N;k++){if(PB.OID[k]===-2||PB.BL[k])continue;const z=PB.Z[k];if(z<0.3||z>2.2)continue;
+      const wx=pa[k*3]-S.vx,wy=-pa[k*3+2]-S.vy,x=wx*c+wy*s,y=-wx*s+wy*c;if(!inPath(x,y))continue;if(!best||x<best.x)best={x,y,k};}
+    return best?[{x:best.x,y:best.y,name:'punt van de lidar'}]:[];},
   stats:()=>STAT,
   async bench(){await whenIdle();const t=performance.now();fullScan(0);await whenIdle();computeStats();return performance.now()-t;},
   setWorkers, workerCount, whenIdle,

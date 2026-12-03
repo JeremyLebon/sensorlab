@@ -5,7 +5,8 @@ import {S,EGO,F,BASE,WORLDSTART} from './state.js';
 import {TDX} from './world.js';
 import {applyObjMode} from './scene.js';
 import {updateFog} from './weather.js';
-import {setDriving,syncControls,markExp} from './ui.js';
+import {setDriving,syncControls,markExp,setMode} from './ui.js';
+import {resetDrive} from './drive.js';
 import {setLayout} from './layout.js';
 import {SENSORS} from './sensors.js';
 // alle experimenten van alle sensoren; set = {wereld/voertuig…, drive, view, layout, <sensor-id>:{…}}
@@ -14,7 +15,8 @@ export function applyState(over){
   const ns=JSON.parse(JSON.stringify(BASE));
   const w=WORLDSTART[over.world||'street'];ns.ped={...w.ped};ns.dog={...w.dog};ns.speed=w.speed;
   for(const k in over){if(!['drive','view','layout'].includes(k)&&!SENSORS.some(s=>s.id===k))ns[k]=over[k];}
-  for(const k in ns)S[k]=(k==='ped'||k==='dog')?Object.assign({},ns[k]):ns[k];
+  for(const k in ns)S[k]=(k==='ped'||k==='dog'||k==='ause')?JSON.parse(JSON.stringify(ns[k])):ns[k];
+  if(EGO.mode!=='cruise')setMode('cruise');resetDrive();
   for(const s of SENSORS)s.reset(over[s.id]||{});
   TDX.clear();S.vy=0;EGO.yaw=0;EGO.vyRate=0;EGO.target=0;setDriving(!!over.drive);
   F.worldDirty=true;F.dirty=true;applyObjMode();updateFog();syncControls();

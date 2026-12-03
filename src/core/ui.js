@@ -8,11 +8,21 @@ import {renderer,camera,ground,applyObjMode,themeColors} from './scene.js';
 import {updateFog} from './weather.js';
 import {view,setView} from './camera.js';
 import {SENSORS,SMAP} from './sensors.js';
+import {INP,resetDrive} from './drive.js';
+import {CONFIGS,resetAutonomy} from './autonomy.js';
 const CTRL={env:[]};   // tabblad Sensor komt uit sensor.params (sleutels met prefix "<id>.")
 CTRL.env=[
   {g:'Wereld',items:[
    {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein']]},
-   {k:'speed',label:'Rijsnelheid',min:1,max:40,step:1,fmt:v=>v+' m/s ('+Math.round(v*3.6)+' km/h)'}]},
+   {k:'speed',label:'Rijsnelheid (cruise / autonoom)',min:1,max:40,step:1,fmt:v=>v+' m/s ('+Math.round(v*3.6)+' km/h)'}]},
+  {g:'Autonoom rijden',note:'Rijmodus <b>Autonoom</b> (knoppen onderaan): de wagen rijdt en remt op basis van de sensoren die hier meetellen. De noodrem werkt ook in de manuele modus.',items:[
+   {k:'acfg',t:'sel',label:'Sensorconfiguratie',opts:Object.entries(CONFIGS).map(([k,c])=>[k,c.label])},
+   {k:'ause.lidar',t:'chk',label:'Lidar telt mee'},
+   {k:'ause.radar',t:'chk',label:'Radar telt mee'},
+   {k:'ause.ultra',t:'chk',label:'Ultrasoon telt mee'},
+   {k:'ause.cam',t:'chk',label:'Camera telt mee'},
+   {k:'ause.gnss',t:'chk',label:'GNSS (positie in de rijstrook) telt mee'},
+   {k:'aeb',t:'chk',label:'Noodrem (AEB)'}]},
   {g:'Weer en ondergrond',items:[
    {k:'rain',label:'Regen',min:0,max:1,step:0.05,fmt:v=>v==0?'droog':v<0.35?'lichte regen':v<0.7?'matige regen':'stortbui'},
    {k:'fog',label:'Mist',min:0,max:1,step:0.05,fmt:v=>v==0?'geen':v<0.35?'nevel':v<0.7?'mist':'dichte mist'},
@@ -64,7 +74,9 @@ export function syncControls(){for(const k in ctrlEls){const c=ctrlEls[k],v=getK
 function onChange(k){
   const p=k.split('.'),s=SMAP[p[0]];
   if(s&&s.onChange)s.onChange(p.slice(1).join('.'));
-  if(k==='world'){const w=WORLDSTART[S.world];S.ped={...w.ped};S.dog={...w.dog};S.speed=w.speed;S.vx=0;S.vy=0;EGO.yaw=0;EGO.vyRate=0;EGO.target=0;TDX.clear();F.worldDirty=true;resetCams();}
+  if(k==='world'){const w=WORLDSTART[S.world];S.ped={...w.ped};S.dog={...w.dog};S.speed=w.speed;S.vx=0;S.vy=0;EGO.yaw=0;EGO.vyRate=0;EGO.target=0;resetDrive();TDX.clear();F.worldDirty=true;resetCams();}
+  if(k==='acfg'&&CONFIGS[S.acfg].use){Object.assign(S.ause,CONFIGS[S.acfg].use);applyConfigPresets();}
+  if(k.startsWith('ause.'))S.acfg='custom';
   if(k==='objects')applyObjMode();
   if(k==='fog')updateFog();
   if(k==='wet')themeColors();
@@ -79,13 +91,31 @@ let mode='orbit';
 document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;
   document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));if(mode!=='orbit')toast('Klik op de grond om te plaatsen');}));
 export function setDriving(on){F.driving=on;$('driveBtn').classList.toggle('on',on);$('driveBtn').textContent=on?'❚❚ Stoppen':'▶ Rijden';F.dirty=true;}
+// sensorpresets van de gekozen configuratie (Waymo/Tesla) toepassen
+export function applyConfigPresets(){const c=CONFIGS[S.acfg];if(!c||!c.presets)return;for(const [id,pr] of Object.entries(c.presets)){const s=SMAP[id];if(!s)continue;s.state.preset=pr;s.onChange('preset');}syncControls();F.dirty=true;}
+// rijmodus: cruise (vaste snelheid), manueel (gas/rem/sturen), autonoom (op de sensoren)
+export function setMode(m){EGO.mode=m;document.querySelectorAll('#dmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('pad').hidden=m!=='manual';$('laneL').hidden=$('laneR').hidden=m==='manual';$('driveBtn').hidden=m!=='cruise';
+  if(m==='cruise'){EGO.steer=0;EGO.w=0;EGO.yaw=0;EGO.target=Math.round(S.vy/3.5)*3.5;setDriving(false);}
+  else{EGO.vyRate=0;EGO.target=(W.lanes||[0]).reduce((b,y)=>Math.abs(y-S.vy)<Math.abs(b-S.vy)?y:b,(W.lanes||[0])[0]);setDriving(true);if(m==='auto')resetAutonomy();}
+  F.dirty=true;}
+document.querySelectorAll('#dmode button').forEach(b=>b.addEventListener('click',()=>{setMode(b.dataset.m);b.blur();}));
+// knoppen op het scherm (touchscreen in het labo): vasthouden = ingedrukt
+document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k,on=v=>e=>{INP[k]=v;b.classList.toggle('on',v);e.preventDefault();};
+  b.addEventListener('pointerdown',on(true));for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,on(false));});
 $('driveBtn').addEventListener('click',()=>setDriving(!F.driving));
 export function resetCams(){setView(view==='sensor'?'free':view);for(const s of SENSORS)if(s.resetView)s.resetView();}
 function changeLane(dir){const ls=W.lanes||[0];let i=ls.reduce((b,y,k)=>Math.abs(y-EGO.target)<Math.abs(ls[b]-EGO.target)?k:b,0);const ni=i+dir;
   if(ni<0||ni>=ls.length){toast(ls.length<2?'Hier is maar één rijstrook':'Geen rijstrook meer aan die kant');return;}EGO.target=ls[ni];}
 $('laneL').addEventListener('click',()=>changeLane(1));$('laneR').addEventListener('click',()=>changeLane(-1));
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.key==='ArrowLeft'){changeLane(1);e.preventDefault();}else if(e.key==='ArrowRight'){changeLane(-1);e.preventDefault();}});
-$('resetBtn').addEventListener('click',()=>{S.vx=0;S.vy=0;EGO.yaw=0;EGO.vyRate=0;EGO.target=0;TDX.clear();F.worldDirty=true;F.dirty=true;resetCams();});
+// toetsen: in manueel = gas (↑/W), rem en achteruit (↓/S), sturen (←→/AD), spatie = noodstop; anders ←/→ = rijstrook
+const KEYS={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'stop'};
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+  if(EGO.mode==='manual'&&KEYS[e.code]){INP[KEYS[e.code]]=true;e.preventDefault();return;}
+  if(e.key==='ArrowLeft'){changeLane(1);e.preventDefault();}else if(e.key==='ArrowRight'){changeLane(-1);e.preventDefault();}});
+addEventListener('keyup',e=>{if(KEYS[e.code])INP[KEYS[e.code]]=false;});
+addEventListener('blur',()=>{for(const k in INP)INP[k]=false;});
+$('resetBtn').addEventListener('click',()=>{S.vx=0;S.vy=0;EGO.yaw=0;EGO.vyRate=0;EGO.target=0;resetDrive();resetAutonomy();TDX.clear();F.worldDirty=true;F.dirty=true;resetCams();});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let downXY=null;
 renderer.domElement.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY];});
 renderer.domElement.addEventListener('pointerup',e=>{if(mode==='orbit'||!downXY)return;if(Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>5)return;

@@ -23,7 +23,7 @@ export function computeColumns(j,out){
     const azN=j.az0+(i+0.5)*j.step,azNr=azN*D2R,azR=azNr+yawE+myw,dxR=Math.cos(azR),dyR=Math.sin(azR),cA=Math.cos(azNr),azV=azNr+myw,cV=Math.cos(azV),sV=Math.sin(azV);
     // verplaatsing tijdens de omwenteling (enkel volledige scan in beweging): werkelijk altijd, geplot enkel met deskew
     const sh=j.v&&rot?j.v*fmod(azN+180,360)/360/L.freq:0;
-    const vx=j.ax+sh,ox=vx+mx*cy-my*sy,oy=j.ay+mx*sy+my*cy,qx=j.qx+(j.shiftQ?sh:0),qy=j.qy;
+    const vx=j.ax+sh*cy,vyy=j.ay+sh*sy,ox=vx+mx*cy-my*sy,oy=vyy+mx*sy+my*cy,qx=j.qx+(j.shiftQ?sh*cy:0),qy=j.qy+(j.shiftQ?sh*sy:0);
     for(let jj=0;jj<nL;jj++){const k=(i-j.i0)*nL+jj,elR=els[jj]+pitE*cA;let ok=false;out.BL[k]=0;
       if(selfBlock(mx,my,H,dxR,dyR,Math.tan(elR)))out.BL[k]=1;
       else{const m=measure(rng,ox,oy,H,azR+j.ayaw,elR);

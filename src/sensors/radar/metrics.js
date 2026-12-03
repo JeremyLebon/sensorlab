@@ -5,6 +5,7 @@ import {W} from '../../core/world.js';
 import {R} from './state.js';
 import {rangeFor,alphaRain} from './model.js';
 import {legendHtml} from './view.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 
 export function initMeas(){$('meas-radar').insertAdjacentHTML('beforeend',`
   <section><h2>Wat ziet de radar?</h2><div id="radObj"></div><p class="hint">Aantal detecties per object in de laatste meting, met de radiale snelheid van de sterkste detectie (negatief = naderend). Spookdoelen (multipath) apart.</p></section>
@@ -53,6 +54,6 @@ export function metrics(res){
   const name={lrr:'lange afstand',mrr:'middellange afstand',srr:'hoekradar',img:'4D-beeldradar',custom:'eigen'}[R.preset];
   $('hud-radar').innerHTML='radar '+name+' · ±'+nl(R.hfov/2,0)+'° · '+nl(R.angRes,1)+'° · '+R.freq+' Hz · '+shown.length+' detecties'+
     (ghosts?' · <span class="w">'+ghosts+' spook</span>':'')+(filt?' · <span class="w">'+filt+' stilstaand weggefilterd</span>':'');
-  $('radHead').innerHTML='<b>RADAR 77 GHz</b>  '+shown.length+' detecties · '+R.freq+' Hz'+(F.driving?' · eigen snelheid '+Math.round(S.speed*3.6)+' km/h':'')+'\nbogen om de '+(R.rmax>120?50:R.rmax>50?20:10)+' m · vector = vr × 0,5 s';
+  $('radHead').innerHTML='<b>RADAR 77 GHz</b>  '+shown.length+' detecties · '+R.freq+' Hz'+(Math.abs(egoSpeed())>0.1?' · eigen snelheid '+Math.round(egoSpeed()*3.6)+' km/h':'')+'\nbogen om de '+(R.rmax>120?50:R.rmax>50?20:10)+' m · vector = vr × 0,5 s';
   $('radLeg').innerHTML=legendHtml();
 }

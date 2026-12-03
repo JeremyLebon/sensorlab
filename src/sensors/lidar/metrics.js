@@ -6,6 +6,7 @@ import {W} from '../../core/world.js';
 import {effRange,lidarOrigin} from './model.js';
 import {STAT,effHz,workerCount} from './scan.js';
 import {SRCCOL,SRCNAME} from './pointcloud.js';
+import {egoSpeed,egoVelW} from '../../core/drive.js';
 // statische inhoud van het meetblok (tabblad Meting); core/panels.js maakt #meas-lidar aan
 export function initMeas(){$('meas-lidar').insertAdjacentHTML('beforeend',`
       <section><h2>Wat ziet de sensor?</h2><div id="objtab"></div><p class="hint">Aantal punten van de laatste scan dat werkelijk op het object valt.</p></section>
@@ -41,8 +42,8 @@ export function metrics(){
   rows.push(['Eerste grondpunt vooraan',elMin<0?nl(L.mountH/Math.tan(-elMin*D2R),1)+' m voor de sensor':'grond nooit gezien',elMin<0?'':'r']);
   const rw=effRange(0.8),rb=effRange(0.05);
   rows.push(['Bereik wit object (80 %)',nl(rw,0)+' m']);rows.push(['Bereik zwart object (5 %)',nl(rb,0)+' m',rb<L.rmax*0.5?'w':'']);
-  const v=S.speed,stop=v*1+v*v/(2*7);rows.push(['Stopafstand bij '+Math.round(v*3.6)+' km/h (1 s + 7 m/s²)',nl(stop,0)+' m',stop>rb?'w':'']);
-  if(L.type==='rot')rows.push(['Verplaatsing tijdens 1 scan',F.driving?nl(S.speed/L.freq,2)+' m':'stilstand',F.driving&&S.speed/L.freq>0.3&&!L.deskew?'w':'']);
+  const v=Math.max(S.speed,Math.abs(egoSpeed())),stop=v*1+v*v/(2*7);rows.push(['Stopafstand bij '+Math.round(v*3.6)+' km/h (1 s + 7 m/s²)',nl(stop,0)+' m',stop>rb?'w':'']);
+  if(L.type==='rot')rows.push(['Verplaatsing tijdens 1 scan',Math.abs(egoSpeed())>0.1?nl(Math.abs(egoSpeed())/L.freq,2)+' m':'stilstand',Math.abs(egoSpeed())/L.freq>0.3&&!L.deskew?'w':'']);
   if(L.err.yaw)rows.push(['Zijdelingse fout op 30 m (yaw)',nl(30*Math.tan(Math.abs(L.err.yaw)*D2R),2)+' m','w']);
   if(L.err.pitch)rows.push(['Hoogtefout op 20 m (pitch)',nl(20*Math.tan(Math.abs(L.err.pitch)*D2R),2)+' m','w']);
   $('metrics').innerHTML='<table>'+rows.map(r=>'<tr><td class="lbl">'+r[0]+'</td><td><b class="'+(r[2]||'')+'">'+r[1]+'</b></td></tr>').join('')+'</table>';
@@ -55,7 +56,7 @@ export function metrics(){
   const items=W.hud.map(([name,lab])=>{const o=W.objs.find(q=>q.name===name);const n=st.cnt.get(name)||0;const d=o&&o.hx!==undefined?Math.hypot(o.hx+o.dx-sx,o.hy-sy0):0;
     return lab+' ('+nl(d,0)+' m): <span class="'+cl(n)+'">'+n+'</span>';});
   const hud=(L.type==='rot'?'roterend':'solid-state')+' · '+L.layers+' lagen · '+L.hfov+'° · '+String(L.hres).replace('.',',')+'° · '+L.freq+' Hz\n'+
-    pps.toLocaleString('nl-BE')+' stralen/s · '+st.n.toLocaleString('nl-BE')+' punten'+(F.driving?' · '+Math.round(S.speed*3.6)+' km/h':'')+(F.driving&&L.type==='rot'&&effHz>0&&effHz<L.freq*0.9?' · <span class="w">pc haalt '+nl(effHz,0)+' van '+L.freq+' Hz</span>':'')+'\n'+items.join(' · ');
+    pps.toLocaleString('nl-BE')+' stralen/s · '+st.n.toLocaleString('nl-BE')+' punten'+(Math.abs(egoSpeed())>0.1?' · '+Math.round(egoSpeed()*3.6)+' km/h':'')+(F.driving&&L.type==='rot'&&effHz>0&&effHz<L.freq*0.9?' · <span class="w">pc haalt '+nl(effHz,0)+' van '+L.freq+' Hz</span>':'')+'\n'+items.join(' · ');
   $('hud-lidar').innerHTML=hud+(workerCount()?' · <span class="g">worker ×'+workerCount()+'</span>':'');
   $('pcvHead').innerHTML='<b>PUNTENWOLK</b>  /points · '+st.n.toLocaleString('nl-BE')+' punten · '+L.freq+' Hz\nringen 10 · 20 · 30 · 50 · 100 m';
   const lg=legendHtml();$('legend').innerHTML=lg;$('pcvLeg').innerHTML=lg;

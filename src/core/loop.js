@@ -7,31 +7,43 @@ import {updateRain,updateDust,updateFog} from './weather.js';
 import {view,setView,followCams,camSync,camSyncX} from './camera.js';
 import {resize,setLayout,buildLayoutButtons,VIS} from './layout.js';
 import {buildPanels} from './panels.js';
-import {buildControls,syncControls} from './ui.js';
+import {buildControls,syncControls,setMode} from './ui.js';
 import {applyState,buildExps,EXPS} from './experiments.js';
 import {SENSORS,SMAP} from './sensors.js';
 import {canTick,initCan,canDebug} from './can.js';
+import {stepDrive,egoSpeed,INP} from './drive.js';
+import {autonomy,A} from './autonomy.js';
 
-let last=performance.now();
+let last=performance.now(),dashT=0;
+// dashboard rechtsboven in de 3D-wereld: snelheid, pedalen, stuur, beslissing van de autonome modus
+function dash(){const now=performance.now();if(now-dashT<120)return;dashT=now;const el=$('dash');
+  if(EGO.mode==='cruise'){el.hidden=true;return;}el.hidden=false;
+  const v=egoSpeed(),bar=(f,c)=>'<span class="bar" style="width:'+Math.round(60*Math.min(1,f))+'px;background:'+c+'"></span>';
+  let h='<div class="spd">'+Math.round(v*3.6)+' km/h'+(v<-0.05?' (achteruit)':'')+'</div>gas '+bar(EGO.gas||0,'var(--ok)')+'<br>rem '+bar(EGO.brake||0,'var(--bad)')+'<br>stuur '+(EGO.steer*180/Math.PI).toFixed(0)+'°';
+  if(A.state!=='uit'){h+='<br>'+(A.state==='NOODREM'?'<span class="ns">NOODREM</span>':'<b>'+A.state+'</b>')+(A.obst?'<br>'+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'');
+    if(EGO.mode==='auto')h+='<br>rijstrook: '+A.lat;}
+  el.innerHTML=h;}
 function frame(now){
   const dt=Math.min(0.1,(now-last)/1000);last=now;
   camSync();
-  // eigen wagen: rijstrookwissel met kritisch gedempte laterale beweging
-  if(Math.abs(EGO.target-S.vy)>0.005||Math.abs(EGO.vyRate)>0.005){
-    if(F.driving){const k=1.1,c=2.1;EGO.vyRate+=(k*(EGO.target-S.vy)-c*EGO.vyRate)*dt;EGO.vyRate=Math.max(-1.6,Math.min(1.6,EGO.vyRate));S.vy+=EGO.vyRate*dt;
-      EGO.yaw=Math.atan2(EGO.vyRate,Math.max(S.speed,2));}
-    else{S.vy=EGO.target;EGO.vyRate=0;EGO.yaw=0;F.dirty=true;}}
-  else if(EGO.yaw!==0){EGO.yaw=0;S.vy=EGO.target;EGO.vyRate=0;}
-  // rijden + rijdend verkeer
-  if(F.driving){S.vx+=S.speed*dt;
+  // eigen wagen (core/drive.js): cruise, manueel of autonoom. Noodrem: autonoom altijd, manueel als AEB aanstaat.
+  let cmd=EGO.mode==='auto'?A.cmd:null;
+  if(EGO.mode==='manual'&&S.aeb&&A.state==='NOODREM'&&EGO.v>0.5){INP.stop=true;A.override=true;}else if(A.override){INP.stop=false;A.override=false;}
+  stepDrive(dt,cmd);
+  // rijdend verkeer
+  if(F.driving){
     if(W.dynamic)for(const o of W.objs)if(o.v){o.dx+=o.v*dt;const x=(o.hx??0)+o.dx;if(x-S.vx>380)o.dx-=600;else if(x-S.vx<-220)o.dx+=600;TDX.set(o.uid,o.dx);if(o.group)o.group.position.x=o.dx;}
     if(!F.worldDirty&&S.vx>W.end){S.vx=W.start;TDX.clear();F.worldDirty=true;const sh=W.end-W.start;camera.position.x-=sh;controls.target.x-=sh;camSyncX();}}
   if(F.worldDirty){buildWorld();buildWorldMeshes();F.worldDirty=false;F.dirty=true;}
   if(F.pendingCam){setView(F.pendingCam);for(const s of SENSORS)if(s.resetView)s.resetView();F.pendingCam=null;camSync();}
   veh.position.set(S.vx,0,-S.vy);veh.rotation.y=EGO.yaw;
+  // voorwielen draaien mee met het stuur (enkel zichtbaar in manueel/autonoom)
+  if(veh.userData.frontWheels)for(const w of veh.userData.frontWheels)w.rotation.y=EGO.steer;
   for(const s of SENSORS)s.update3d();
   const force=F.dirty;F.dirty=false;
   for(const s of SENSORS)s.step(dt,now,force);
+  if(EGO.mode==='auto'||(EGO.mode==='manual'&&S.aeb))autonomy(dt);else A.state='uit';
+  dash();
   canTick(now);
   followCams();if(view!=='sensor')controls.update();
   for(const s of SENSORS)s.animate(dt);
@@ -47,8 +59,8 @@ export function start(){
   buildPanels();buildLayoutButtons();buildControls();buildExps();syncControls();
   buildWorld();buildWorldMeshes();F.worldDirty=false;resize();setView('free');for(const s of SENSORS)if(s.init)s.init();
   initCan();
-  setLayout(innerWidth<860?['world']:['world',...SENSORS.map(s=>s.views[0].id)]);
+  setLayout(innerWidth<860?['world']:['world','lidar']);   // meer vensters via de knoppen bovenaan
   requestAnimationFrame(frame);
   // testhaak (tests/smoke.mjs)
-  window.__sim={EGO,S,F,SENSORS,sensors:SMAP,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench,can:canDebug};
+  window.__sim={EGO,S,F,SENSORS,sensors:SMAP,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench,can:canDebug,INP,A,setMode};
 }

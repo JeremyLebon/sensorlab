@@ -38,6 +38,8 @@ export default {
   animate(){radCtl.update();},
   render(vis){if(vis.has('radar'))radR.render(radScene,radCam);},
   can:makeCan(()=>res),
+  // autonome modus: detecties in het rijpad (gefilterde niet, spookdoelen wel), met de gemeten radiale snelheid
+  obstacles(inPath){return (res?res.dets:[]).filter(d=>!d.filtered&&inPath(d.vx,d.vy)).map(d=>({x:d.vx,y:d.vy,vr:d.vr,name:d.src==='ghost'?'spookdoel (radar)':(d.o&&d.o.name)||'radardetectie'}));},
   stats:()=>res,
   bench(){const t=performance.now();scan();return performance.now()-t;}
 };
