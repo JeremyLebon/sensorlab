@@ -22,6 +22,7 @@ function bicycle(dt,acc,steerTarget){
   const maxS=30*D2R/(1+Math.abs(EGO.v)/12);steerTarget=Math.max(-maxS,Math.min(maxS,steerTarget));
   const ds=steerTarget-EGO.steer,rate=50*D2R*dt;EGO.steer+=Math.max(-rate,Math.min(rate,ds));
   // remmen of uitbollen keert de rijrichting nooit om (achteruit enkel via de achteruitlogica)
+  if(EGO.mode!=='cruise'&&EGO.pitch&&!(Math.abs(EGO.v)<0.05&&EGO.brake>0))acc-=9.81*Math.sin(EGO.pitch);   // helling
   const nv=EGO.v+acc*dt;EGO.v=(EGO.v>0&&nv<0)||(EGO.v<0&&nv>0)?0:nv;if(EGO.v>45)EGO.v=45;if(EGO.v<-5)EGO.v=-5;
   EGO.acc=acc;
   const c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);

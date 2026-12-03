@@ -5,6 +5,7 @@
 import {toast,nl} from '../../core/util.js';
 import {S,EGO,F} from '../../core/state.js';
 import {fixMountH} from '../../core/vehicle.js';
+import {W,groundH} from '../../core/world.js';
 import {L,LBASE} from './state.js';
 import params from './controls.js';
 import EXPS from './experiments.js';
@@ -50,7 +51,7 @@ export default {
   resetView(){setPcvView(pcvView);},
   // 3D-model op de wagen en het voertuigframe van het puntenwolkvenster bijwerken
   update3d(){
-    pcvEgo.position.set(0,0,0);pcvWorld.rotation.y=-EGO.yaw;pcvWorld.position.set(-S.vx,0,S.vy).applyAxisAngle(YAX,-EGO.yaw);
+    pcvEgo.position.set(0,0,0);pcvWorld.rotation.y=-EGO.yaw;pcvWorld.position.set(-S.vx,-(EGO.z||0),S.vy).applyAxisAngle(YAX,-EGO.yaw);
     {const P=lidarPose();pcvSensor.position.set(P.x,L.mountH,-P.y);}updateSensorMesh();
   },
   // meten: force = instelling of wereld gewijzigd → volledige scan
@@ -72,7 +73,9 @@ export default {
   can,
   // autonome modus: dichtste punt in het rijpad (0,3–2,2 m boven de grond), voertuigframe t.o.v. de voorbumper
   obstacles(inPath){if(!PB)return [];const pa=ptsGeo.attributes.position.array,c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);let best=null;
-    for(let k=0;k<PB.N;k++){if(PB.OID[k]===-2||PB.BL[k])continue;const z=PB.Z[k];if(z<0.3||z>2.2)continue;
+    // grondschatting aan: hoogte boven de grond onder het punt (helling = geen obstakel); uit: t.o.v. het vlak van de wagen
+    const gs=S.groundSeg&&W.profile;
+    for(let k=0;k<PB.N;k++){if(PB.OID[k]===-2||PB.BL[k])continue;const z=gs?pa[k*3+1]-groundH(pa[k*3]):PB.Z[k];if(z<0.3||z>2.2)continue;
       const wx=pa[k*3]-S.vx,wy=-pa[k*3+2]-S.vy,x=wx*c+wy*s,y=-wx*s+wy*c;if(!inPath(x,y))continue;if(!best||x<best.x)best={x,y,k};}
     return best?[{x:best.x,y:best.y,name:'punt van de lidar'}]:[];},
   stats:()=>STAT,

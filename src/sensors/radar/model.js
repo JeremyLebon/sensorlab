@@ -12,7 +12,7 @@
    5. Multipath: een doel naast een vlakke wand (vangrail, middenberm, muur) verschijnt ook gespiegeld achter de wand. */
 import {D2R,fmod,gauss} from '../../core/util.js';
 import {S,EGO,F} from '../../core/state.js';
-import {W} from '../../core/world.js';
+import {W,groundH,terrainClear} from '../../core/world.js';
 import {R} from './state.js';
 import {mountPose} from '../../core/vehicle.js';
 import {rcsOf} from './rcs.js';
@@ -28,7 +28,8 @@ export function rangeFor(rcs){const a=alphaRain(),d=dirtF(),th=thr();let lo=0.5,
   for(let i=0;i<60;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m;}return lo;}
 // radarpositie en kijkrichting in de wereld
 export function radarPose(){const m=mountPose(R),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);
-  return {ox:S.vx+m.x*c-m.y*s,oy:S.vy+m.x*s+m.y*c,head:EGO.yaw+m.yaw,h:R.mountH};}
+  // h = hoogte in de wereld (helling: grond onder de wagen + kanteling)
+  return {ox:S.vx+m.x*c-m.y*s,oy:S.vy+m.x*s+m.y*c,head:EGO.yaw+m.yaw,h:(EGO.z||0)+m.x*Math.tan(EGO.pitch||0)+R.mountH,hr:R.mountH};}
 const egoVel=()=>egoVelW();
 const objVel=o=>F.driving?(o.v||0):0;
 const objVy=o=>F.driving?(o.vyNow||0):0;   // overstekende voetganger
@@ -57,7 +58,10 @@ export function detect(rng){
     const rel=fmod(aS-a0+PI,TWO_PI)-PI;let b0=Math.floor(rel/BWR),b1=Math.floor((rel+span)/BWR);
     if(b1<0||b0>=nb)continue;b0=Math.max(0,b0);b1=Math.min(nb-1,b1);
     for(let b=b0;b<=b1;b++){const a=a0+(b+0.5)*BWR,t=hit(p,P.ox,P.oy,Math.cos(a),Math.sin(a));
-      if(t<0.3||t>rc)continue;const zv=t*tv,lo=Math.max(0,P.h-zv),hi=P.h+zv;if(p.z1<lo||p.z0>hi)continue;
+      if(t<0.3||t>rc)continue;
+      // bundel kantelt mee met de wagen; over een heuveltop kijkt de radar niet
+      const hx=P.ox+t*Math.cos(a),zc=P.h+t*Math.tan((EGO.pitch||0)*Math.cos(a-EGO.yaw)),zv=t*tv,lo=Math.max(groundH(hx),zc-zv),hi=zc+zv;if(p.z1<lo||p.z0>hi)continue;
+      if(W.profile&&!terrainClear(P.ox,P.h,hx,(Math.max(p.z0,lo)+Math.min(p.z1,hi))/2))continue;
       bins[b].push({t,p,cov:(Math.min(p.z1,hi)-Math.max(p.z0,lo))/(hi-lo)});}}
   /* afscherming en doorlaatbaarheid per vakje */
   const rets=[],counts=new Map();

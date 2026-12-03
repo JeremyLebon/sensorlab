@@ -47,9 +47,10 @@ export function updateBeams(dt){
   else{const as=[-L.hfov/2,-L.hfov/4,0,L.hfov/4,L.hfov/2];const js=els.length>1?[0,Math.floor(els.length/2),els.length-1]:[0];for(const a of as)for(const j of js)rays.push([a,j]);}
   for(const [azN,j] of rays){const azR=(azN+L.err.yaw)*D2R+myw,elR=els[j]+L.err.pitch*D2R*Math.cos(azN*D2R);
     const dx=Math.cos(azR),dy=Math.sin(azR);let len,hit=false;
-    if(selfBlock(mx,my,H,dx,dy,Math.tan(elR)))len=0.35;else{const m=measure(rng,ox,oy,H,azR+yw,elR);if(m){len=m.R;hit=true;}else len=Math.min(L.rmax,60);}
-    const ce=Math.cos(elR),wx=Math.cos(azR+yw),wy=Math.sin(azR+yw);const ex=ox+len*ce*wx,ey=oy+len*ce*wy,ez=H+len*Math.sin(elR);
-    pa[k++]=ox;pa[k++]=H;pa[k++]=-oy;pa[k++]=ex;pa[k++]=ez;pa[k++]=-ey;
+    const pit=EGO.pitch||0,ozW=(EGO.z||0)+mx*Math.tan(pit)+H,elW=elR+pit*Math.cos(azR);
+    if(selfBlock(mx,my,H,dx,dy,Math.tan(elR)))len=0.35;else{const m=measure(rng,ox,oy,ozW,azR+yw,elW);if(m){len=m.R;hit=true;}else len=Math.min(L.rmax,60);}
+    const ce=Math.cos(elW),wx=Math.cos(azR+yw),wy=Math.sin(azR+yw);const ex=ox+len*ce*wx,ey=oy+len*ce*wy,ez=ozW+len*Math.sin(elW);
+    pa[k++]=ox;pa[k++]=ozW;pa[k++]=-oy;pa[k++]=ex;pa[k++]=ez;pa[k++]=-ey;
     if(hit){ha[h++]=ex;ha[h++]=ez;ha[h++]=-ey;}}
   beamGeo.setDrawRange(0,k/3);beamGeo.attributes.position.needsUpdate=true;
   hitGeo.setDrawRange(0,h/3);hitGeo.attributes.position.needsUpdate=true;

@@ -9,8 +9,16 @@ import farm from '../worlds/farm.js';
 import parking from '../worlds/parking.js';
 import city from '../worlds/city.js';
 import tunnel from '../worlds/tunnel.js';
-export const WORLDS={street,highway,farm,parking,city,tunnel};
-export let W=null;                             // enkel in dit bestand toewijzen (live binding voor importeurs)
+import hill from '../worlds/hill.js';
+export const WORLDS={street,highway,farm,parking,city,tunnel,hill};
+export let W=null;
+/* hoogte van de grond (hoogteprofiel langs x, W.profile = [[x, h], …]); zonder profiel overal 0 */
+export function profileH(P,x){if(!P)return 0;if(x<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(x<=P[i][0]){const [a,ha]=P[i-1],[b,hb]=P[i];return ha+(hb-ha)*(x-a)/(b-a);}return P[P.length-1][1];}
+export const groundH=x=>W&&W.profile?profileH(W.profile,x):0;
+export const groundSlope=x=>W&&W.profile?(profileH(W.profile,x+0.5)-profileH(W.profile,x-0.5)):0;
+// zicht tussen twee punten over het terrein heen (enkel het profiel; objecten niet)
+export function terrainClear(x0,z0,x1,z1){const P=W&&W.profile;if(!P)return true;const lo=Math.min(x0,x1),hi=Math.max(x0,x1);
+  for(const [x,h] of P){if(x<=lo||x>=hi)continue;const z=z0+(z1-z0)*(x-x0)/(x1-x0);if(h>z+0.05)return false;}return true;}                             // enkel in dit bestand toewijzen (live binding voor importeurs)
 export const TDX=new Map();                    // verplaatsing van rijdend verkeer (blijft bij herbouw)
 export const onPrims=[];                       // callbacks na het herbouwen van de botsvormen (bv. lidar-hoekvakken)
 export function buildWorld(){
@@ -40,7 +48,10 @@ export function walkPos(o){const w=o.walk,T=Math.abs(w.d)/w.v,P=2*(T+w.pause),t=
 export function buildPrims(){
   const P=[];
   // pi = index van het onderdeel binnen het object (een box levert 4 segmenten met dezelfde pi)
-  for(const ob of W.objs){const dx=ob.dx,dy=ob.dy||0;ob.parts.forEach((p,pi)=>{
+  const gp=W.profile;
+  for(const ob of W.objs){const dx=ob.dx,dy=ob.dy||0;ob.parts.forEach((p0,pi)=>{
+    // op een helling staat elk onderdeel op de grond onder zijn midden
+    const zo=gp?profileH(gp,dx+(p0.s==='wall'?(p0.x1+p0.x2)/2:p0.cx)):0,p=zo?{...p0,z0:p0.z0+zo,z1:p0.z1+zo}:p0;
     if(p.s==='box'){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),pts=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>[dx+p.cx+(a*p.lx/2)*c-(b*p.ly/2)*s,dy+p.cy+(a*p.lx/2)*s+(b*p.ly/2)*c]);
       for(let i=0;i<4;i++){const A=pts[i],B=pts[(i+1)%4];P.push({k:0,o:ob,pi,x1:A[0],y1:A[1],x2:B[0],y2:B[1],z0:p.z0,z1:p.z1});}}
     else if(p.s==='cyl')P.push({k:1,o:ob,pi,cx:dx+p.cx,cy:dy+p.cy,r:p.r,z0:p.z0,z1:p.z1});

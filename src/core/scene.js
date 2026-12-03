@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {$} from './util.js';
 import {S} from './state.js';
 import {CARC} from './vehicle.js';
-import {W,WORLDS} from './world.js';
+import {W,WORLDS,groundH,groundSlope} from './world.js';
 import {V,css,M,buildCar,buildTruck,buildMoto} from './models3d.js';
 export const stage=$('stage');
 export const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -33,21 +33,27 @@ export const worldMats=new Set();
 export function mat(col,glass){const m=new THREE.MeshStandardMaterial({color:col,roughness:glass?0.1:0.75,metalness:0,transparent:true,opacity:glass?0.22:1,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:6});m.userData.glass=glass;worldMats.add(m);return m;}
 export function buildRoads(){
   scene.remove(roadGroup);roadGroup=new THREE.Group();scene.add(roadGroup);
-  for(const q of [...W.roads,...(W.rects||[])]){const [x0,x1,y0,y1]=q.length===4?q:[W.x0,W.x1,q[0],q[1]];const r=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),roadMat);r.rotation.x=-Math.PI/2;r.position.set((x0+x1)/2,-0.008,-(y0+y1)/2);r.renderOrder=-2;roadGroup.add(r);}
+  // met een hoogteprofiel: terrein en wegen als strook die het profiel volgt (vlak grondvlak en raster verborgen)
+  const prof=!!W.profile;ground.visible=grid.visible=!prof;
+  const strip=(x0,x1,y0,y1,smat,dz,ro)=>{const n=prof?Math.max(1,Math.round((x1-x0)/2)):1,g=new THREE.PlaneGeometry(x1-x0,y1-y0,n,1);g.rotateX(-Math.PI/2);
+    const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i)+(x0+x1)/2;pa.setY(i,groundH(x)+dz);}g.computeVertexNormals();
+    const r=new THREE.Mesh(g,smat);r.position.set((x0+x1)/2,0,-(y0+y1)/2);r.renderOrder=ro;roadGroup.add(r);};
+  if(prof)strip(W.x0,W.x1,-200,200,groundMat,-0.012,-3);
+  for(const q of [...W.roads,...(W.rects||[])]){const [x0,x1,y0,y1]=q.length===4?q:[W.x0,W.x1,q[0],q[1]];strip(x0,x1,y0,y1,roadMat,-0.008,-2);}
   // markeringen tekenen (dezelfde definitie als het lidarmodel, als strepen) — zie worlds/*.js marks()
   const pl=new THREE.PlaneGeometry(1,1);pl.rotateX(-Math.PI/2);
   const dashes=[],solids=[];
   const wd=WORLDS[W.ground];if(wd&&wd.marks)wd.marks(dashes,solids,W);
   if(dashes.length){const im=new THREE.InstancedMesh(pl,markMat,dashes.length);const m4=new THREE.Matrix4();
-    dashes.forEach((d,i)=>{m4.makeScale(d[2],1,d[3]);m4.setPosition(d[0],-0.004,-d[1]);im.setMatrixAt(i,m4);});im.renderOrder=-1;roadGroup.add(im);}
-  for(const [y,w,xa,xb] of solids){const x0=xa??W.x0,x1=xb??W.x1,s=new THREE.Mesh(pl,markMat);s.scale.set(x1-x0,1,w);s.position.set((x0+x1)/2,-0.004,-y);s.renderOrder=-1;roadGroup.add(s);}
+    dashes.forEach((d,i)=>{m4.makeScale(d[2],1,d[3]);if(prof)m4.premultiply(new THREE.Matrix4().makeRotationZ(Math.atan(groundSlope(d[0]))));m4.setPosition(d[0],groundH(d[0])-0.004,-d[1]);im.setMatrixAt(i,m4);});im.renderOrder=-1;roadGroup.add(im);}
+  for(const [y,w,xa,xb] of solids){const x0=xa??W.x0,x1=xb??W.x1;if(prof){strip(x0,x1,y-w/2,y+w/2,markMat,-0.004,-1);continue;}const s=new THREE.Mesh(pl,markMat);s.scale.set(x1-x0,1,w);s.position.set((x0+x1)/2,-0.004,-y);s.renderOrder=-1;roadGroup.add(s);}
 }
 export function buildWorldMeshes(){
   scene.remove(worldGroup);worldMats.clear();
   worldGroup=new THREE.Group();scene.add(worldGroup);
   for(const ob of W.objs){const og=new THREE.Group();ob.group=og;worldGroup.add(og);const m=mat(ob.col,ob.glass);
     for(const md of ob.models){let g;
-      if(md.k==='car'){g=buildCar(md.col);worldMats.add(g.userData.paint);g.position.copy(V(md.cx,md.cy,0));g.rotation.y=md.yaw;}
+      if(md.k==='car'){g=buildCar(md.col);worldMats.add(g.userData.paint);g.position.copy(V(md.cx,md.cy,groundH(md.cx)));g.rotation.set(0,md.yaw,Math.atan(groundSlope(md.cx))*Math.cos(md.yaw),'YZX');}
       else if(md.k==='truck'){g=buildTruck(md.col);g.traverse(c=>{if(c.material&&c.material.transparent!==undefined&&c.material!==M.tire&&c.material!==M.glass)worldMats.add(c.material);});g.position.copy(V(md.cx,md.cy,0));}
       else if(md.k==='moto'){g=buildMoto();g.position.copy(V(md.cx,md.cy,0));}
       og.add(g);}
@@ -57,7 +63,7 @@ export function buildWorldMeshes(){
     for(const [key,arr] of groups){if(arr.length<8)continue;const q=arr[0];
       const geo=q.s==='box'?new THREE.BoxGeometry(q.lx,q.z1-q.z0,q.ly):new THREE.CylinderGeometry(q.r,q.r,q.z1-q.z0,q.r>1?32:10);
       const im=new THREE.InstancedMesh(geo,m,arr.length),m4=new THREE.Matrix4(),qt=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),q.yaw||0),one=new THREE.Vector3(1,1,1);
-      arr.forEach((p,i)=>{m4.compose(V(p.cx,p.cy,(p.z0+p.z1)/2),qt,one);im.setMatrixAt(i,m4);inst.add(p);});og.add(im);}
+      arr.forEach((p,i)=>{m4.compose(V(p.cx,p.cy,(p.z0+p.z1)/2+groundH(p.cx)),qt,one);im.setMatrixAt(i,m4);inst.add(p);});og.add(im);}
     for(const p of ob.parts){if(p.vis===false||inst.has(p))continue;let mesh;
       if(p.vis==='person'){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.2,p.z1-0.25,14),m);body.position.y=(p.z1-0.25)/2;
         const head=new THREE.Mesh(new THREE.SphereGeometry(0.12,14,10),m);head.position.y=p.z1-0.12;g.add(body,head);g.position.copy(V(p.cx,p.cy,0));mesh=g;}
@@ -72,6 +78,7 @@ export function buildWorldMeshes(){
       else if(p.s==='cyl'){mesh=new THREE.Mesh(new THREE.CylinderGeometry(p.r,p.r,p.z1-p.z0,p.r>1?32:14),m);mesh.position.copy(V(p.cx,p.cy,(p.z0+p.z1)/2));}
       else{const dx=p.x2-p.x1,dy=p.y2-p.y1,len=Math.hypot(dx,dy);mesh=new THREE.Mesh(new THREE.BoxGeometry(len,p.z1-p.z0,Math.max(p.t,0.015)),m);
         mesh.position.copy(V((p.x1+p.x2)/2,(p.y1+p.y2)/2,(p.z0+p.z1)/2));mesh.rotation.y=Math.atan2(dy,dx);}
+      if(W.profile)mesh.position.y+=groundH(mesh.position.x);   // op de helling
       og.add(mesh);}
     og.position.x=ob.dx;og.position.z=-(ob.dy||0);
   }

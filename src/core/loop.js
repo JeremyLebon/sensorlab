@@ -1,7 +1,7 @@
 /* core/loop.js — hoofdlus en opstart */
 import {$} from './util.js';
 import {S,EGO,F} from './state.js';
-import {W,TDX,buildWorld,walkPos} from './world.js';
+import {W,TDX,buildWorld,walkPos,groundH} from './world.js';
 import {renderer,scene,camera,controls,veh,buildWorldMeshes,themeColors} from './scene.js';
 import {updateRain,updateDust,updateFog} from './weather.js';
 import {view,setView,followCams,camSync,camSyncX} from './camera.js';
@@ -37,7 +37,9 @@ function frame(now){
     if(!F.worldDirty&&S.vx>W.end){S.vx=W.start;TDX.clear();F.worldDirty=true;const sh=W.end-W.start;camera.position.x-=sh;controls.target.x-=sh;camSyncX();}}
   if(F.worldDirty){buildWorld();buildWorldMeshes();F.worldDirty=false;F.dirty=true;}
   if(F.pendingCam){setView(F.pendingCam);for(const s of SENSORS)if(s.resetView)s.resetView();F.pendingCam=null;camSync();}
-  veh.position.set(S.vx,0,-S.vy);veh.rotation.y=EGO.yaw;
+  // helling: hoogte en kanteling (pitch) uit de grond onder de voor- en achteras; EGO.z = grond onder de voorbumper
+  {const c=Math.cos(EGO.yaw),hf=groundH(S.vx-0.91*c),hr=groundH(S.vx-3.75*c);EGO.pitch=Math.atan((hf-hr)/2.84)*1;EGO.z=hr+3.75*Math.tan(EGO.pitch);}
+  veh.position.set(S.vx,EGO.z,-S.vy);veh.rotation.set(0,EGO.yaw,EGO.pitch,'YZX');
   // voorwielen draaien mee met het stuur (enkel zichtbaar in manueel/autonoom)
   if(veh.userData.frontWheels)for(const w of veh.userData.frontWheels)w.rotation.y=EGO.steer;
   for(const s of SENSORS)s.update3d();

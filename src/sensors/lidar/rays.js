@@ -14,7 +14,7 @@ export function allocOut(n){return {pos:new Float32Array(n*3),Z:new Float32Array
 export const outBuffers=o=>[o.pos.buffer,o.Z.buffer,o.SG.buffer,o.LY.buffer,o.SRC.buffer,o.OID.buffer,o.BL.buffer];
 
 export function computeColumns(j,out){
-  const P=lidarPose(),nL=j.nL,els=j.els,H=L.mountH,mx=P.x,my=P.y,myw=P.yaw,yawE=L.err.yaw*D2R,pitE=L.err.pitch*D2R,th=sTh();
+  const P=lidarPose(),pit=j.pitch||0,tp=Math.tan(pit),ez=j.ez||0,nL=j.nL,els=j.els,H=L.mountH,mx=P.x,my=P.y,myw=P.yaw,yawE=L.err.yaw*D2R,pitE=L.err.pitch*D2R,th=sTh();
   const cy=Math.cos(j.ayaw),sy=Math.sin(j.ayaw),cq=Math.cos(j.qyaw),sq=Math.sin(j.qyaw),rot=L.type==='rot';
   const pa=out.pos;
   for(let i=j.i0;i<=j.i1;i++){
@@ -26,11 +26,13 @@ export function computeColumns(j,out){
     const vx=j.ax+sh*cy,vyy=j.ay+sh*sy,ox=vx+mx*cy-my*sy,oy=vyy+mx*sy+my*cy,qx=j.qx+(j.shiftQ?sh*cy:0),qy=j.qy+(j.shiftQ?sh*sy:0);
     for(let jj=0;jj<nL;jj++){const k=(i-j.i0)*nL+jj,elR=els[jj]+pitE*cA;let ok=false;out.BL[k]=0;
       if(selfBlock(mx,my,H,dxR,dyR,Math.tan(elR)))out.BL[k]=1;
-      else{const m=measure(rng,ox,oy,H,azR+j.ayaw,elR);
+      // helling: sensorhoogte in de wereld en kanteling van de wagen (selfBlock blijft in het voertuigframe)
+      else{const ozW=ez+mx*tp+H,m=measure(rng,ox,oy,ozW,azR+j.ayaw,elR+pit*cV);
         if(m){const R=m.R+(L.noise>0?gauss(rng)*L.noise:0);
-          if(R>=0.3){const elN=els[jj],hz=R*Math.cos(elN),z=H+L.err.h+R*Math.sin(elN);
+          if(R>=0.3){const elN=els[jj]+pit*cV,hz=R*Math.cos(elN),z=ozW+L.err.h+R*Math.sin(elN);
             const hx=mx+L.err.x+hz*cV,hy=my+hz*sV;pa[k*3]=qx+hx*cq-hy*sq;pa[k*3+1]=z;pa[k*3+2]=-(qy+hx*sq+hy*cq);
-            out.Z[k]=z;out.SG[k]=Math.log10(Math.max(m.sig/th,1));out.LY[k]=jj;out.SRC[k]=m.src;out.OID[k]=m.o&&m.o.idx!==undefined?m.o.idx:-1;ok=true;}}}
+            out.Z[k]=z-(ez+hx*tp);   // hoogte t.o.v. het vlak van de wagen (op een vlakke weg = boven de grond)
+            out.SG[k]=Math.log10(Math.max(m.sig/th,1));out.LY[k]=jj;out.SRC[k]=m.src;out.OID[k]=m.o&&m.o.idx!==undefined?m.o.idx:-1;ok=true;}}}
       if(!ok){pa[k*3]=0;pa[k*3+1]=-1e5;pa[k*3+2]=0;out.OID[k]=-2;}}
   }
 }

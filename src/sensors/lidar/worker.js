@@ -21,7 +21,7 @@ self.onmessage=e=>{
   const m=e.data,t0=performance.now();
   Object.assign(S,m.S);Object.assign(L,m.L);
   if(m.world.prims)cur=unpackWorld(m.world);   // enkel meegestuurd als de botsvormen veranderden
-  cur.dustC=m.world.dustC;setWorld(cur);
+  cur.dustC=m.world.dustC;cur.profile=m.world.profile;setWorld(cur);
   if(m.bin)buildBins(m.bin.ox,m.bin.oy,m.bin.margin,m.bin.rc);
   const n=(m.job.i1-m.job.i0+1)*m.job.nL,out=allocOut(n);
   computeColumns(m.job,out);

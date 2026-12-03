@@ -42,7 +42,8 @@ export function autonomy(dt){
   // eerst de rijstrooklijnen van de camera (zoals in een echte wagen), anders de GNSS-positie t.o.v. de rijstrook
   const c=SENSORS.find(q=>q.id==='cam'),r=c&&S.ause.cam?c.stats():null;
   if(r&&r.lines){const L=r.lines.links,R=r.lines.rechts;let ctr=null;
-    if(L&&L.ok&&R&&R.ok)ctr=(L.off+R.off)/2;else if(L&&L.ok)ctr=L.off-1.75;else if(R&&R.ok)ctr=R.off+1.75;
+    // twee lijnen op een normale rijstrookbreedte: het midden; anders de dichtste lijn ± een halve rijstrook
+    if(L&&L.ok&&R&&R.ok&&L.off-R.off<4.5)ctr=(L.off+R.off)/2;else if(L&&L.ok&&(!R||!R.ok||L.off<-R.off))ctr=L.off-1.75;else if(R&&R.ok)ctr=R.off+1.75;
     // camera kent enkel de huidige rijstrook: bij een gevraagde rijstrookwissel (◀/▶) neemt GNSS over
     if(ctr!==null&&Math.abs(EGO.target-S.vy)<1.2){ey=-ctr;if(r.heading!==undefined)eh=-r.heading*Math.PI/180;A.lat='camera (rijstrooklijnen)';}}
   const g=SENSORS.find(q=>q.id==='gnss'),gs=g&&S.ause.gnss?g.stats():null;

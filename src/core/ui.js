@@ -13,7 +13,7 @@ import {CONFIGS,resetAutonomy} from './autonomy.js';
 const CTRL={env:[]};   // tabblad Sensor komt uit sensor.params (sleutels met prefix "<id>.")
 CTRL.env=[
   {g:'Wereld',items:[
-   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein'],['city','Stad'],['tunnel','Tunnel']]},
+   {k:'world',t:'sel',label:'Omgeving',opts:[['street','Straat'],['highway','Snelweg'],['farm','Erf en akker'],['parking','Parkeerterrein'],['city','Stad'],['tunnel','Tunnel'],['hill','Heuvel (8 %)']]},
    {k:'speed',label:'Rijsnelheid (cruise / autonoom)',min:1,max:40,step:1,fmt:v=>v+' m/s ('+Math.round(v*3.6)+' km/h)'}]},
   {g:'Autonoom rijden',note:'Rijmodus <b>Autonoom</b> (knoppen onderaan): de wagen rijdt en remt op basis van de sensoren die hier meetellen. De noodrem werkt ook in de manuele modus.',items:[
    {k:'acfg',t:'sel',label:'Sensorconfiguratie',opts:Object.entries(CONFIGS).map(([k,c])=>[k,c.label])},
@@ -22,7 +22,8 @@ CTRL.env=[
    {k:'ause.ultra',t:'chk',label:'Ultrasoon telt mee'},
    {k:'ause.cam',t:'chk',label:'Camera telt mee'},
    {k:'ause.gnss',t:'chk',label:'GNSS (positie in de rijstrook) telt mee'},
-   {k:'aeb',t:'chk',label:'Noodrem (AEB)'}]},
+   {k:'aeb',t:'chk',label:'Noodrem (AEB)'},
+   {k:'groundSeg',t:'chk',label:'Lidar: grond schatten (helling is geen obstakel)'}]},
   {g:'Weer en ondergrond',items:[
    {k:'rain',label:'Regen',min:0,max:1,step:0.05,fmt:v=>v==0?'droog':v<0.35?'lichte regen':v<0.7?'matige regen':'stortbui'},
    {k:'fog',label:'Mist',min:0,max:1,step:0.05,fmt:v=>v==0?'geen':v<0.35?'nevel':v<0.7?'mist':'dichte mist'},

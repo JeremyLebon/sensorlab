@@ -10,7 +10,7 @@
    - Afstand: een monocamera ziet geen diepte. Ze schat de afstand uit de hoogte in het beeld en een aangenomen
      hoogte per klasse (persoon 1,75 m, voertuig 1,5 m): afstand_geschat = afstand · H_aangenomen / H_werkelijk. */
 import {S,EGO} from '../../core/state.js';
-import {W,WORLDS} from '../../core/world.js';
+import {W,WORLDS,groundH,terrainClear} from '../../core/world.js';
 import {gauss} from '../../core/util.js';
 import {mountPose} from '../../core/vehicle.js';
 import {K} from './state.js';
@@ -19,7 +19,8 @@ import {classify} from './presets.js';
 const D2R=Math.PI/180;
 export const LIGHT={dag:{label:'Dag',q:1,obj:1,range:400},nacht:{label:'Nacht (koplampen)',q:0.7,obj:0.45,range:60},tegenlicht:{label:'Tegenlicht (laagstaande zon)',q:0.35,obj:0.5,range:400}};
 export const visibility=()=>S.fog>0?Math.min(400,3/(S.fog*0.045)):400;      // zichtafstand (m) bij deze mist
-export function camPose(){const P=mountPose(K),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);return {x:S.vx+P.x*c-P.y*s,y:S.vy+P.x*s+P.y*c,h:K.mountH,yaw:EGO.yaw+P.yaw};}
+export function camPose(){const P=mountPose(K),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw),pt=EGO.pitch||0;
+  return {x:S.vx+P.x*c-P.y*s,y:S.vy+P.x*s+P.y*c,h:(EGO.z||0)+P.x*Math.tan(pt)+K.mountH,yaw:EGO.yaw+P.yaw,pitch:pt*Math.cos(P.yaw)};}
 
 // lijnen van de rijstrookmarkering (y in de wereld) uit de wereld zelf
 let linesFor=null,LINES=[];
@@ -33,7 +34,7 @@ export function lensF(){return (1-0.8*K.dirt)*(1-0.4*S.rain);}
    van de camera, die zich traag aanpast (±1,5 s). b = licht / belichting: < 1 te donker (zwart gat aan de
    tunnelingang), > 1 overbelicht (verblinding aan de uitgang). */
 export const EXP={scene:1,exp:1,b:1,inside:false};
-function roofAbove(x,y,h){for(const o of W.objs)for(const q of o.parts)if(q.s==='box'&&q.z0>h&&q.z0<h+12){const px=x-(q.cx+o.dx),py=y-q.cy,c=Math.cos(q.yaw||0),s=Math.sin(q.yaw||0);
+function roofAbove(x,y,h){for(const o of W.objs)for(const q of o.parts)if(q.s==='box'&&q.z0+groundH(q.cx)>h&&q.z0+groundH(q.cx)<h+12){const px=x-(q.cx+o.dx),py=y-q.cy,c=Math.cos(q.yaw||0),s=Math.sin(q.yaw||0);
   if(Math.abs(px*c+py*s)<=q.lx/2&&Math.abs(-px*s+py*c)<=q.ly/2)return true;}return false;}
 export function updateExposure(dt){const cp=camPose();EXP.inside=roofAbove(cp.x,cp.y,cp.h);
   const out=K.light==='nacht'?0.25:1,inn=K.light==='nacht'?0.35:0.3;EXP.scene=EXP.inside?inn:out;
@@ -49,7 +50,9 @@ export function detect(rng){
   // --- rijstrookmarkering (enkel vooruitkijkende camera's) ---
   const fwd=Math.abs(((cp.yaw-EGO.yaw)/D2R+540)%360-180)<60;
   if(K.lanes&&fwd){const ls=laneLines(),left=ls.find(l=>l.y>cp.y),right=[...ls].reverse().find(l=>l.y<cp.y);
-    const contrast=S.wet?(K.light==='nacht'?0.3:0.55):1,reach=Math.min(V,L.range);
+    // heuvel: de weg verdwijnt achter de top
+    let tr=400;if(W.profile)for(let d=5;d<120;d+=2.5){const x=cp.x+d*Math.cos(cp.yaw);if(!terrainClear(cp.x,cp.h,x,groundH(x))){tr=d;break;}}
+    const contrast=S.wet?(K.light==='nacht'?0.3:0.55):1,reach=Math.min(V,L.range,tr);
     for(const [side,l] of [['links',left],['rechts',right]]){if(!l){out.lines[side]=null;continue;}
       let q=contrast*L.q*lf*(l.dashed?0.85:1)*Math.min(1,reach/40);
       const ok=q>=0.35,off=l.y-cp.y;
@@ -70,6 +73,7 @@ export function detect(rng){
       // verborgen achter een ander (hoger dan 1 m) object?
       const ux=dx/d,uy=dy/d;let hid=false;
       for(const p of W.prims){if(p.o===o||p.z1<1.0||p.z0>cp.h+1)continue;const t=segHit(cp.x,cp.y,ux,uy,d-0.8,p);if(t>0){hid=!p.o.glass;if(hid)break;}}
+      if(!hid&&W.profile&&!terrainClear(cp.x,cp.h,ox,groundH(ox)+H*0.6))hid=true;   // achter de heuveltop
       if(hid)continue;
       const conf=Math.max(0.3,Math.min(0.99,1-d/range*0.6));
       const est=cl.H?fwdD*cl.H/H:fwdD;

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {$,toast,D2R} from '../../core/util.js';
 import {CARL,CARC} from '../../core/vehicle.js';
+import {groundH} from '../../core/world.js';
 import {scene,veh} from '../../core/scene.js';
 import {R} from './state.js';
 import {mountPose} from '../../core/vehicle.js';
@@ -84,7 +85,7 @@ export function showDets(dets){
     P3.copy(V(d.vx,d.vy,R.mountH));SC.set(s,s,s);M4.compose(P3,Q,SC);dots.setMatrixAt(i,M4);detColor(d,R.color,C);dots.setColorAt(i,C);
     const L=R.vectors&&!d.stat?d.vr*0.5:0,ex=d.vx+L*Math.cos(d.azv),ey=d.vy+L*Math.sin(d.azv),o=i*6;
     pa[o]=d.vx;pa[o+1]=R.mountH;pa[o+2]=-d.vy;pa[o+3]=ex;pa[o+4]=R.mountH;pa[o+5]=-ey;for(let k=0;k<6;k+=3){ca[o+k]=C.r;ca[o+k+1]=C.g;ca[o+k+2]=C.b;}
-    const ps=d.stat?0.5:1;P3.copy(V(d.x,d.y,0.6*ps));SC.set(ps,ps,ps);M4.compose(P3,Q,SC);pegs.setMatrixAt(i,M4);pegs.setColorAt(i,C);});
+    const ps=d.stat?0.5:1;P3.copy(V(d.x,d.y,0.6*ps+groundH(d.x)));SC.set(ps,ps,ps);M4.compose(P3,Q,SC);pegs.setMatrixAt(i,M4);pegs.setColorAt(i,C);});
   dots.count=shown.length;pegs.count=R.show3d?shown.length:0;
   dots.instanceMatrix.needsUpdate=true;if(dots.instanceColor)dots.instanceColor.needsUpdate=true;
   pegs.instanceMatrix.needsUpdate=true;if(pegs.instanceColor)pegs.instanceColor.needsUpdate=true;

@@ -97,13 +97,13 @@ function dispatch(base,i0,i1,bin,parts){
   for(let p=0;p<np;p++){
     const a=i0+Math.floor(cnt*p/np),b=i0+Math.floor(cnt*(p+1)/np)-1;if(b<a)continue;
     const w=pool.reduce((m,x)=>x.busy<m.busy?x:m,pool[0]);
-    const world={ground:W.ground,dustC:W.dustC};
+    const world={ground:W.ground,dustC:W.dustC,profile:W.profile||null};
     if(w.ver!==primVer){packed=packed||packPrims();Object.assign(world,packed);w.ver=primVer;}
     w.busy++;inflight++;
     w.postMessage({job:{...base,i0:a,i1:b,gen,t0},S:{rain:S.rain,fog:S.fog,dust:S.dust,dustD:S.dustD,wet:S.wet,interf:S.interf},L,world,bin});
   }
 }
-const jobBase=()=>({nL:PB.L,az0:PB.az0,step:PB.step,els:PB.els});
+const jobBase=()=>({nL:PB.L,az0:PB.az0,step:PB.step,els:PB.els,pitch:EGO.pitch||0,ez:EGO.z||0});
 
 /* ---------- scans ---------- */
 // volledige scan in één keer (stilstand, na een wijziging, of een statische flash-lidar)

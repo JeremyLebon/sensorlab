@@ -14,7 +14,7 @@
    - Regen: soms een valse echo dichtbij. Vuil/ijs dempt. Boven ±10 km/h verstoren wind en rijgeluid de meting.
    Bereik: echo ~ sterkte / afstand², dus bereik = rmax·√(sterkte). */
 import {S,EGO,F} from '../../core/state.js';
-import {W} from '../../core/world.js';
+import {W,groundH} from '../../core/world.js';
 import {gauss} from '../../core/util.js';
 import {U} from './state.js';
 import {SPOTS,SETS} from './presets.js';
@@ -38,6 +38,7 @@ function measureOne(sp,rng){
   const consider=(px,py,z0,z1,str,o,kind)=>{
     const dx=px-ox,dy=py-oy,d=Math.hypot(dx,dy);if(d>rm+0.5)return;
     const ang=wrap(Math.atan2(dy,dx)-head);if(Math.abs(ang)>a)return;
+    const g=groundH(px);z0-=g;z1-=g;   // hoogte t.o.v. de grond (helling)
     if(z1<Math.max(0,h-d*tb)||z0>h+d*tb)return;                       // buiten de verticale kegel
     const eff=str*matF(o)*(1-0.6*(ang/a)**2)*env;if(eff<=0||d>rm*Math.sqrt(eff))return;
     if(d<DEAD){blind=true;return;}

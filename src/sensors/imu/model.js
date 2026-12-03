@@ -36,7 +36,8 @@ export function stepImu(dt){
   st.hTrue=yaw;st.t+=dt;
   st.acc+=dt;if(st.acc<1/I.freq&&st.out)return st.out;const dts=st.acc;st.acc=0;
   const r=st.rng,va=Math.abs(v),vibS=I.vib?0.25*va/30:0,an=()=>(I.accNoise+vibS)*gauss(r);
-  const fx=tax+G0*Math.sin(I.pitchErr*D2R)+an(),fy=tay-G0*Math.sin(I.rollErr*D2R)+an(),fz=G0*Math.cos(I.pitchErr*D2R)*Math.cos(I.rollErr*D2R)+an();
+  const pt=I.pitchErr*D2R+(EGO.pitch||0);   // scheve montage + helling van de weg
+  const fx=tax+G0*Math.sin(pt)+an(),fy=tay-G0*Math.sin(I.rollErr*D2R)+an(),fz=G0*Math.cos(pt)*Math.cos(I.rollErr*D2R)+an();
   const wm=st.w+I.gyroBias*D2R+(I.gyroNoise+(I.vib?0.05*va/30:0))*D2R*gauss(r);
   // stilstand: bias schatten (ZUPT); anders koers integreren met de gecorrigeerde gyro
   if(Math.abs(v)<1e-3&&Math.abs(EGO.vyRate)<1e-3&&Math.abs(st.w)<1e-4){st.still+=dts;if(I.zupt)st.bEst+=(wm-st.bEst)*Math.min(1,dts/2);}else st.still=0;

@@ -30,7 +30,8 @@ const nExp = await page.evaluate(() => window.__sim.EXPS.length);
 for (let i = 0; i < nExp; i++) {
   await page.evaluate(i => window.__sim.applyState(window.__sim.EXPS[i].set), i);
   await settle();
-  const n = await page.evaluate(() => window.__sim.stat().n);
+  let n = await page.evaluate(() => window.__sim.stat().n);
+  for (let k = 0; k < 10 && n <= 50; k++) { await settle(); n = await page.evaluate(() => window.__sim.stat().n); }   // rijdend: eerste omwenteling afwachten
   ok(n > 50, `experiment ${i + 1}: ${n} punten`);
 }
 // rijden: verkeer en voertuig moeten bewegen
@@ -102,6 +103,15 @@ const kid = c.objs.find(o => o.n.startsWith('Kind'));
 ok(kid && kid.est / kid.d > 1.45, `camera: kind te ver geschat (${kid && kid.est.toFixed(1)} m i.p.v. ${kid && kid.d.toFixed(1)} m)`);
 c = await cam({world: 'highway', fog: 1, lidar: {preset: 'lds', live: false}, cam: {preset: 'front'}});
 ok(!c.objs.some(o => o.n.startsWith('Vrachtwagen')), 'camera: vrachtwagen op 73 m niet herkend in dichte mist');
+
+// autonoom: de wagen stopt voor een voetganger; helling: zonder grondschatting fantoomremming
+const drive = (set, ms) => page.evaluate(async ([s, ms]) => { const sim = window.__sim; sim.applyState(s); let ns = false;
+  const t0 = performance.now(); while (performance.now() - t0 < ms) { await new Promise(r => setTimeout(r, 100)); if (sim.A.state === 'NOODREM') ns = true; }
+  return {vx: sim.S.vx, v: sim.EGO.v, ns, x: sim.S.vx}; }, [set, ms]);
+let dr = await drive({world: 'city', ped: {x: 45, y: 0.3}, mode: 'auto', acfg: 'waymo', lidar: {preset: 'vlp16'}}, 9000);
+ok(dr.vx < 44 && dr.vx > 25, `autonoom: wagen stopt voor de voetganger (voorbumper op ${dr.vx.toFixed(1)} m, voetganger op 45 m)`);
+dr = await drive({world: 'hill', speed: 22, drive: true, mode: 'auto', acfg: 'waymo', groundSeg: false, lidar: {preset: 'os64'}}, 3500);
+ok(dr.ns && dr.x < 90, `helling zonder grondschatting: noodrem bij het begin van de helling (x = ${dr.x.toFixed(0)} m)`);
 
 // worker en main thread moeten exact dezelfde puntenwolk geven (zelfde seed per kolom)
 const nW = await page.evaluate(() => window.__sim.SENSORS[0].workerCount());

@@ -11,7 +11,7 @@
    Dead reckoning (fusie): tussen twee fixen rekent de ECU verder met de wielsnelheid (odometrie, met een
    schaalfout door bandenslijtage of -druk) en de gierhoeksnelheid van de gyro (met een bias). */
 import {S,EGO,F} from '../../core/state.js';
-import {W} from '../../core/world.js';
+import {W,groundH} from '../../core/world.js';
 import {gauss,mulberry32} from '../../core/util.js';
 import {mountPose} from '../../core/vehicle.js';
 import {G} from './state.js';
@@ -22,14 +22,14 @@ const D2R=Math.PI/180;
 export const FIX=['geen fix','GNSS','SBAS','RTK float','RTK fix'];
 export const st={convT:0,ex:null,ey:null,mx:0,my:0,est:null,lastYaw:0,sinceFix:0,distDR:0,last:null,hist:[],rng:Math.random};
 
-export function antenna(){const P=mountPose(G),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);return {x:S.vx+P.x*c-P.y*s,y:S.vy+P.x*s+P.y*c,h:G.mountH};}
+export function antenna(){const P=mountPose(G),c=Math.cos(EGO.yaw),s=Math.sin(EGO.yaw);return {x:S.vx+P.x*c-P.y*s,y:S.vy+P.x*s+P.y*c,h:(EGO.z||0)+G.mountH};}
 export const toLatLon=(x,y)=>({lat:REF.lat+y/111320,lon:REF.lon+x/(111320*Math.cos(REF.lat*D2R))});
 
 function segDist(ox,oy,p){const ex=p.x2-p.x1,ey=p.y2-p.y1,l2=ex*ex+ey*ey;let t=l2>0?((ox-p.x1)*ex+(oy-p.y1)*ey)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x1+t*ex-ox,p.y1+t*ey-oy);}
 // welke satellieten zijn zichtbaar vanaf de antenne?
 export function skyView(a){
   const near=W.prims.filter(p=>p.z1>a.h&&(p.k===0?segDist(a.x,a.y,p):Math.hypot(p.cx-a.x,p.cy-a.y)-p.r)<80);
-  const roofs=[];for(const o of W.objs)for(const q of o.parts)if(q.s==='box'&&q.z0>a.h)roofs.push({o,q,cx:q.cx+o.dx});
+  const roofs=[];for(const o of W.objs)for(const q of o.parts){const gz=groundH(q.cx+o.dx);if(q.s==='box'&&q.z0+gz>a.h)roofs.push({o,q:{...q,z0:q.z0+gz},cx:q.cx+o.dx});}
   return SATS.map(sat=>{
     if(sat.el<G.mask)return {sat,state:'mask'};
     const dx=Math.cos(sat.az*D2R),dy=Math.sin(sat.az*D2R),te=Math.tan(sat.el*D2R);let by=null;
