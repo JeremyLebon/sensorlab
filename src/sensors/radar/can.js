@@ -1,4 +1,4 @@
-/* sensors/radar/can.js — wat de radar op de CAN-bus zet (J1939-stijl, zie core/can.js en docs/can.md)
+/* sensors/radar/can.js — wat de radar op de CAN-bus zet (gewone CAN, 11-bit ID's 0x120–0x124; zie core/can.js en docs/can.md)
    Zoals een ACC-radar: een doel in de eigen rijstrook plus een objectlijst (de 4 dichtste detecties).
    Gefilterde detecties (stilstandfilter) worden niet verstuurd. Spookdoelen wel: de radar weet niet dat
    ze vals zijn. Dat is net het leerpunt. */
@@ -8,23 +8,23 @@ import {fmod} from '../../core/util.js';
 export const LANE=1.75;   // halve rijstrookbreedte voor het ACC-doel (m)
 const D2=180/Math.PI;
 
-const objFrame=i=>({pgn:0xFF21+i,name:'RADAR_OBJ_'+(i+1),desc:'Detectie '+(i+1)+' (gesorteerd op afstand, dichtste eerst)',sig:[
-  {n:'afstand',label:'Afstand',b:0,len:2,s:0.01,o:0,u:'m'},
-  {n:'hoek',label:'Hoek (0° = vooruit, + = links)',b:2,len:2,s:0.01,o:-180,u:'°'},
-  {n:'vr',label:'Radiale snelheid (− = naderend)',b:4,len:2,s:0.01,o:-320,u:'m/s'},
-  {n:'snr',label:'Signaal-ruisverhouding',b:6,len:1,s:0.5,o:0,u:'dB'},
-  {n:'stil',label:'Stilstaand object (0/1)',b:7,len:1,s:1,o:0,u:''}]});
+const objFrame=i=>({id:0x121+i,name:'RADAR_OBJ_'+(i+1),desc:'Detectie '+(i+1)+' (gesorteerd op afstand, dichtste eerst)',sig:[
+  {n:'afstand',label:'Afstand',b:0,len:2,s:0.01,u:'m'},
+  {n:'hoek',label:'Hoek (0° = vooruit, + = links)',b:2,len:2,s:0.01,signed:true,u:'°'},
+  {n:'vr',label:'Radiale snelheid (− = naderend)',b:4,len:2,s:0.01,signed:true,u:'m/s'},
+  {n:'snr',label:'Signaal-ruisverhouding',b:6,len:1,s:0.5,u:'dB'},
+  {n:'stil',label:'Stilstaand object (0/1)',b:7,len:1,s:1,u:''}]});
 
 export function makeCan(getRes){
   return {
-    sa:0x41, hz:20, label:'Radar',
+    hz:20, label:'Radar',
     frames:[
-      {pgn:0xFF20,name:'RADAR_ACC',desc:'Dichtste doel in de eigen rijstrook (ACC-doel)',sig:[
-        {n:'afstand',label:'Afstand tot het doel',b:0,len:2,s:0.01,o:0,u:'m'},
-        {n:'vr',label:'Relatieve snelheid (− = naderend)',b:2,len:2,s:0.01,o:-320,u:'m/s'},
-        {n:'lateraal',label:'Zijdelingse positie (+ = links)',b:4,len:2,s:0.01,o:-320,u:'m'},
-        {n:'geldig',label:'Doel aanwezig (0/1)',b:6,len:1,s:1,o:0,u:''},
-        {n:'aantal',label:'Aantal detecties',b:7,len:1,s:1,o:0,u:''}]},
+      {id:0x120,name:'RADAR_ACC',desc:'Dichtste doel in de eigen rijstrook (ACC-doel)',sig:[
+        {n:'afstand',label:'Afstand tot het doel',b:0,len:2,s:0.01,u:'m'},
+        {n:'vr',label:'Relatieve snelheid (− = naderend)',b:2,len:2,s:0.01,signed:true,u:'m/s'},
+        {n:'lateraal',label:'Zijdelingse positie (+ = links)',b:4,len:2,s:0.01,signed:true,u:'m'},
+        {n:'geldig',label:'Doel aanwezig (0/1)',b:6,len:1,s:1,u:''},
+        {n:'aantal',label:'Aantal detecties',b:7,len:1,s:1,u:''}]},
       ...[0,1,2,3].map(objFrame)
     ],
     values(){

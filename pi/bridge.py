@@ -9,7 +9,7 @@ De brug is bewust "dom": de simulator bouwt de frames zelf op (ID + 8 bytes). Ee
 simulator vraagt dus geen wijziging hier.
 
 Berichten over de WebSocket (één JSON-object per bericht):
-  simulator → brug   {"id": 419369024, "ext": true, "data": [44, 1, 255, 255, 255, 255, 255, 255]}
+  simulator → brug   {"id": 272, "ext": false, "data": [165, 3, 181, 5, 140, 5, 242, 7]}   (ID 0x110, gewone CAN)
   brug → simulator   hetzelfde formaat voor elk ontvangen frame, plus {"type": "status", "text": "..."}
 
 Pakketten op Raspberry Pi OS:  sudo apt install python3-can python3-websockets
@@ -51,7 +51,7 @@ class Bridge:
     def send(self, msg):
         try:
             arb = int(msg["id"])
-            ext = bool(msg.get("ext", True))
+            ext = bool(msg.get("ext", False))
             data = [int(b) & 0xFF for b in msg["data"]][:8]
         except (KeyError, TypeError, ValueError):
             return

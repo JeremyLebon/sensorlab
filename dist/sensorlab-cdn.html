@@ -1831,7 +1831,7 @@ function metrics() {
 var SECTORS = ["vooruit", "linksvoor", "links", "linksachter", "achter", "rechtsachter", "rechts", "rechtsvoor"];
 var ZMIN = 0.2;
 var ZMAX = 2.5;
-var d16 = (n, label) => ({ n, label, b: 0, len: 2, s: 0.01, o: 0, u: "m" });
+var d16 = (n, label) => ({ n, label, b: 0, len: 2, s: 0.01, u: "m" });
 var sect = (i0) => SECTORS.slice(i0, i0 + 4).map((s, k) => ({ ...d16("sector_" + (i0 + k), "Sector " + (i0 + k) + " \u2014 " + s), b: k * 2 }));
 function sectors() {
   const d = new Array(8).fill(null);
@@ -1856,17 +1856,16 @@ function sectors() {
   return { d, near, nearAz };
 }
 var can_default = {
-  sa: 64,
   hz: 10,
   label: "Lidar",
   frames: [
-    { pgn: 65296, name: "LIDAR_SECT_1", desc: "Kleinste afstand per sector, sectoren 0\u20133 (vooruit \u2192 linksachter)", sig: sect(0) },
-    { pgn: 65297, name: "LIDAR_SECT_2", desc: "Kleinste afstand per sector, sectoren 4\u20137 (achter \u2192 rechtsvoor)", sig: sect(4) },
-    { pgn: 65298, name: "LIDAR_STATUS", desc: "Dichtste punt over alle sectoren en status van de scan", sig: [
-      { n: "dichtst", label: "Dichtste afstand", b: 0, len: 2, s: 0.01, o: 0, u: "m" },
-      { n: "richting", label: "Richting dichtste punt (0\xB0 = vooruit, + = links)", b: 2, len: 2, s: 0.1, o: -180, u: "\xB0" },
-      { n: "punten", label: "Aantal punten in de laatste scan", b: 4, len: 2, s: 10, o: 0, u: "" },
-      { n: "freq", label: "Gehaalde scanfrequentie", b: 6, len: 1, s: 0.5, o: 0, u: "Hz" }
+    { id: 272, name: "LIDAR_SECT_1", desc: "Kleinste afstand per sector, sectoren 0\u20133 (vooruit \u2192 linksachter)", sig: sect(0) },
+    { id: 273, name: "LIDAR_SECT_2", desc: "Kleinste afstand per sector, sectoren 4\u20137 (achter \u2192 rechtsvoor)", sig: sect(4) },
+    { id: 274, name: "LIDAR_STATUS", desc: "Dichtste punt over alle sectoren en status van de scan", sig: [
+      { n: "dichtst", label: "Dichtste afstand", b: 0, len: 2, s: 0.01, u: "m" },
+      { n: "richting", label: "Richting dichtste punt (0\xB0 = vooruit, + = links)", b: 2, len: 2, s: 0.1, signed: true, u: "\xB0" },
+      { n: "punten", label: "Aantal punten in de laatste scan", b: 4, len: 2, s: 10, u: "" },
+      { n: "freq", label: "Gehaalde scanfrequentie", b: 6, len: 1, s: 0.5, u: "Hz" }
     ] }
   ],
   values() {
@@ -2662,25 +2661,24 @@ function metrics2(res2) {
 // src/sensors/radar/can.js
 var LANE = 1.75;
 var D2 = 180 / Math.PI;
-var objFrame = (i) => ({ pgn: 65313 + i, name: "RADAR_OBJ_" + (i + 1), desc: "Detectie " + (i + 1) + " (gesorteerd op afstand, dichtste eerst)", sig: [
-  { n: "afstand", label: "Afstand", b: 0, len: 2, s: 0.01, o: 0, u: "m" },
-  { n: "hoek", label: "Hoek (0\xB0 = vooruit, + = links)", b: 2, len: 2, s: 0.01, o: -180, u: "\xB0" },
-  { n: "vr", label: "Radiale snelheid (\u2212 = naderend)", b: 4, len: 2, s: 0.01, o: -320, u: "m/s" },
-  { n: "snr", label: "Signaal-ruisverhouding", b: 6, len: 1, s: 0.5, o: 0, u: "dB" },
-  { n: "stil", label: "Stilstaand object (0/1)", b: 7, len: 1, s: 1, o: 0, u: "" }
+var objFrame = (i) => ({ id: 289 + i, name: "RADAR_OBJ_" + (i + 1), desc: "Detectie " + (i + 1) + " (gesorteerd op afstand, dichtste eerst)", sig: [
+  { n: "afstand", label: "Afstand", b: 0, len: 2, s: 0.01, u: "m" },
+  { n: "hoek", label: "Hoek (0\xB0 = vooruit, + = links)", b: 2, len: 2, s: 0.01, signed: true, u: "\xB0" },
+  { n: "vr", label: "Radiale snelheid (\u2212 = naderend)", b: 4, len: 2, s: 0.01, signed: true, u: "m/s" },
+  { n: "snr", label: "Signaal-ruisverhouding", b: 6, len: 1, s: 0.5, u: "dB" },
+  { n: "stil", label: "Stilstaand object (0/1)", b: 7, len: 1, s: 1, u: "" }
 ] });
 function makeCan(getRes) {
   return {
-    sa: 65,
     hz: 20,
     label: "Radar",
     frames: [
-      { pgn: 65312, name: "RADAR_ACC", desc: "Dichtste doel in de eigen rijstrook (ACC-doel)", sig: [
-        { n: "afstand", label: "Afstand tot het doel", b: 0, len: 2, s: 0.01, o: 0, u: "m" },
-        { n: "vr", label: "Relatieve snelheid (\u2212 = naderend)", b: 2, len: 2, s: 0.01, o: -320, u: "m/s" },
-        { n: "lateraal", label: "Zijdelingse positie (+ = links)", b: 4, len: 2, s: 0.01, o: -320, u: "m" },
-        { n: "geldig", label: "Doel aanwezig (0/1)", b: 6, len: 1, s: 1, o: 0, u: "" },
-        { n: "aantal", label: "Aantal detecties", b: 7, len: 1, s: 1, o: 0, u: "" }
+      { id: 288, name: "RADAR_ACC", desc: "Dichtste doel in de eigen rijstrook (ACC-doel)", sig: [
+        { n: "afstand", label: "Afstand tot het doel", b: 0, len: 2, s: 0.01, u: "m" },
+        { n: "vr", label: "Relatieve snelheid (\u2212 = naderend)", b: 2, len: 2, s: 0.01, signed: true, u: "m/s" },
+        { n: "lateraal", label: "Zijdelingse positie (+ = links)", b: 4, len: 2, s: 0.01, signed: true, u: "m" },
+        { n: "geldig", label: "Doel aanwezig (0/1)", b: 6, len: 1, s: 1, u: "" },
+        { n: "aantal", label: "Aantal detecties", b: 7, len: 1, s: 1, u: "" }
       ] },
       ...[0, 1, 2, 3].map(objFrame)
     ],
@@ -3149,18 +3147,25 @@ function buildExps() {
 }
 
 // src/core/can.js
-var PRIO = 6;
-var canId = (pgn, sa) => (PRIO << 26 | pgn << 8 | sa) >>> 0;
 var hex = (v, n) => v.toString(16).toUpperCase().padStart(n, "0");
-var MAXV = [0, 250, 64255];
-var NA = [0, 255, 65535];
+var UMAX = [0, 254, 65534];
+var UNA = [0, 255, 65535];
+var SMAX = [0, 127, 32767];
+var SNA = [0, 128, 32768];
+var hex3 = (v) => "0x" + hex(v, 3);
 function encode(fr, vals) {
-  const d = new Array(8).fill(255), raw = {};
+  const d = new Array(8).fill(0), raw = {};
   for (const g of fr.sig) {
     const v = vals ? vals[g.n] : null;
     let r;
-    if (v === null || v === void 0 || !Number.isFinite(v)) r = NA[g.len];
-    else r = Math.max(0, Math.min(MAXV[g.len], Math.round((v - (g.o || 0)) / g.s)));
+    if (v === null || v === void 0 || !Number.isFinite(v)) r = g.signed ? SNA[g.len] : UNA[g.len];
+    else {
+      r = Math.round(v / g.s);
+      if (g.signed) {
+        r = Math.max(-SMAX[g.len], Math.min(SMAX[g.len], r));
+        if (r < 0) r += 1 << 8 * g.len;
+      } else r = Math.max(0, Math.min(UMAX[g.len], r));
+    }
     raw[g.n] = r;
     for (let i = 0; i < g.len; i++) d[g.b + i] = r >> 8 * i & 255;
   }
@@ -3169,47 +3174,47 @@ function encode(fr, vals) {
 function decode(g, data) {
   let r = 0;
   for (let i = 0; i < g.len; i++) r |= data[g.b + i] << 8 * i;
-  return r > MAXV[g.len] ? null : r * g.s + (g.o || 0);
+  if (g.signed) {
+    if (r === SNA[g.len]) return null;
+    if (r & SNA[g.len]) r -= 1 << 8 * g.len;
+  } else if (r === UNA[g.len]) return null;
+  return r * g.s;
 }
-var RX = { pgn: 65280, name: "SIM_BESTURING", desc: "Van het display naar de simulator (elke SA). Enkel een gewijzigde waarde wordt toegepast.", sig: [
-  { n: "rijden", label: "Rijden (bit 0\u20131: 00 stop, 01 rijden, 11 niet wijzigen)", b: 0, bits: [0, 2] },
-  { n: "nat", label: "Nat wegdek (bit 2\u20133)", b: 0, bits: [2, 2] },
-  { n: "stof", label: "Stofwolk (bit 4\u20135)", b: 0, bits: [4, 2] },
-  { n: "regen", label: "Regen (0\u2013100 %, 0xFF = niet wijzigen)", b: 1, len: 1, s: 1, o: 0, u: "%" },
-  { n: "mist", label: "Mist (0\u2013100 %, 0xFF = niet wijzigen)", b: 2, len: 1, s: 1, o: 0, u: "%" },
-  { n: "snelheid", label: "Rijsnelheid (km/h, 0xFF = niet wijzigen)", b: 3, len: 1, s: 1, o: 0, u: "km/h" }
+var RX = { id: 256, name: "SIM_BESTURING", desc: "Van het display naar de simulator. Enkel een gewijzigde waarde wordt toegepast, zodat je in de simulator ook zelf nog kunt bijsturen.", sig: [
+  { n: "rijden", label: "Rijden (bit 0: 0 stop, 1 rijden)", b: 0, bits: [0, 1] },
+  { n: "nat", label: "Nat wegdek (bit 1)", b: 0, bits: [1, 1] },
+  { n: "stof", label: "Stofwolk (bit 2)", b: 0, bits: [2, 1] },
+  { n: "regen", label: "Regen (0\u2013100 %)", b: 1, len: 1, s: 1, u: "%" },
+  { n: "mist", label: "Mist (0\u2013100 %)", b: 2, len: 1, s: 1, u: "%" },
+  { n: "snelheid", label: "Rijsnelheid (5\u2013144 km/h)", b: 3, len: 1, s: 1, u: "km/h" }
 ] };
 var lastRx = null;
 function applyControl(data) {
-  const prev = lastRx;
-  lastRx = data.slice();
-  const changed = (b) => !prev || prev[b] !== data[b];
-  const bit2 = (b, sh) => data[b] >> sh & 3;
+  const d = data.concat([0, 0, 0, 0, 0, 0, 0, 0]).slice(0, 8), prev = lastRx;
+  lastRx = d;
+  const bit = (x, i) => x >> i & 1, chg = (b) => !prev || prev[b] !== d[b];
   let dirty = false;
-  if (changed(0)) {
-    const r = bit2(0, 0), w = bit2(0, 2), st = bit2(0, 4);
-    if (r < 2 && (!prev || (prev[0] >> 0 & 3) !== r)) setDriving(r === 1);
-    if (w < 2 && (!prev || (prev[0] >> 2 & 3) !== w)) {
-      S.wet = w === 1;
-      themeColors();
-      dirty = true;
-    }
-    if (st < 2 && (!prev || (prev[0] >> 4 & 3) !== st)) {
-      S.dust = st === 1;
-      dirty = true;
-    }
-  }
-  if (changed(1) && data[1] <= 100) {
-    S.rain = data[1] / 100;
+  if (!prev || bit(prev[0], 0) !== bit(d[0], 0)) setDriving(bit(d[0], 0) === 1);
+  if (!prev || bit(prev[0], 1) !== bit(d[0], 1)) {
+    S.wet = bit(d[0], 1) === 1;
+    themeColors();
     dirty = true;
   }
-  if (changed(2) && data[2] <= 100) {
-    S.fog = data[2] / 100;
+  if (!prev || bit(prev[0], 2) !== bit(d[0], 2)) {
+    S.dust = bit(d[0], 2) === 1;
+    dirty = true;
+  }
+  if (chg(1)) {
+    S.rain = Math.min(100, d[1]) / 100;
+    dirty = true;
+  }
+  if (chg(2)) {
+    S.fog = Math.min(100, d[2]) / 100;
     updateFog();
     dirty = true;
   }
-  if (changed(3) && data[3] <= 250) {
-    S.speed = Math.max(1, Math.min(40, Math.round(data[3] / 3.6)));
+  if (chg(3) && d[3] > 0) {
+    S.speed = Math.max(1, Math.min(40, Math.round(d[3] / 3.6)));
     dirty = true;
   }
   if (dirty) {
@@ -3266,7 +3271,7 @@ function connect(url) {
     C2.rx++;
     const id = m.id >>> 0;
     rxSeen.set(id, { id, ext: !!m.ext, data: m.data.slice(0, 8), t: performance.now() });
-    if (m.ext && (id >> 8 & 65535) === RX.pgn) applyControl(m.data);
+    if (!m.ext && id === RX.id) applyControl(m.data);
   };
 }
 function disconnect() {
@@ -3281,7 +3286,7 @@ function disconnect() {
 }
 function send(id, data) {
   if (C2.ws && C2.ws.readyState === 1) {
-    C2.ws.send(JSON.stringify({ id, ext: true, data }));
+    C2.ws.send(JSON.stringify({ id, ext: false, data }));
     C2.tx++;
   }
 }
@@ -3296,7 +3301,7 @@ function canTick(now) {
     last.set(s.id, now);
     const vals = s.can.values();
     for (const fr of s.can.frames) {
-      const id = canId(fr.pgn, s.can.sa), { data, raw } = encode(fr, vals[fr.name]);
+      const id = fr.id, { data, raw } = encode(fr, vals[fr.name]);
       latest.set(id, { fr, s, data, raw, vals: vals[fr.name] || {}, hz });
       send(id, data);
     }
@@ -3310,7 +3315,7 @@ var lastUi = 0;
 var txEls = /* @__PURE__ */ new Map();
 var fmtV2 = (g, v) => v === null || v === void 0 || !Number.isFinite(v) ? "n.b." : nl(v, g.s >= 1 ? 0 : g.s >= 0.1 ? 1 : 2) + (g.u ? " " + g.u : "");
 function layoutRows(fr) {
-  return fr.sig.map((g) => '<tr><td class="lbl">' + g.label + "</td><td>" + (g.bits ? "byte " + g.b + " bit " + g.bits[0] + "\u2013" + (g.bits[0] + g.bits[1] - 1) : "byte " + g.b + (g.len > 1 ? "\u2013" + (g.b + g.len - 1) : "") + " \xB7 " + String(g.s).replace(".", ",") + (g.u ? " " + g.u : "") + "/bit" + (g.o ? " \xB7 offset " + String(g.o).replace(".", ",") : "")) + "</td></tr>").join("");
+  return fr.sig.map((g) => '<tr><td class="lbl">' + g.label + "</td><td>" + (g.bits ? "byte " + g.b + " bit " + g.bits[0] : "byte " + g.b + (g.len > 1 ? "\u2013" + (g.b + g.len - 1) : "") + " \xB7 " + String(g.s).replace(".", ",") + (g.u ? " " + g.u : "") + "/bit") + "</td></tr>").join("");
 }
 function buildCanPane() {
   const p = $("pane-can");
@@ -3318,13 +3323,13 @@ function buildCanPane() {
   txEls.clear();
   p.innerHTML = `
   <section><h2>CAN-bus</h2>
-    <p class="hint">Zo zet een sensor-ECU zijn metingen op de bus: geen puntenwolk, maar een paar getallen per frame. Elk frame heeft een 29-bit ID (J1939): <span class="f">prioriteit 6 \xB7 PGN \xB7 source address</span>. Waarden staan little-endian (laagste byte eerst): <span class="f">fysisch = raw \xD7 schaal + offset</span>. 0xFF of 0xFFFF betekent <i>niet beschikbaar</i>.</p>
+    <p class="hint">Zo zet een sensor-ECU zijn metingen op de bus: geen puntenwolk, maar een paar getallen per frame. Gewone CAN met een 11-bit ID per frame. Een waarde van 2 bytes staat met de laagste byte eerst (Intel): <span class="f">raw = byte0 + 256\xB7byte1</span>, <span class="f">fysisch = raw \xD7 schaal</span>. Signed waarden zijn two's complement (0xFFFF = \u22121). 0xFFFF (of 0x8000 bij signed) betekent <i>geen meting</i>.</p>
     <div class="canbar"><span id="canState" class="pill"></span><button class="act" id="canBtn"></button><button class="act sec" id="dbcBtn" title="Frame-beschrijving voor PCAN-View, CANalyzer, Busmaster \u2026">DBC downloaden</button></div>
     <p class="hint" id="canInfo"></p>
   </section>
-  <section><h2>Verzonden frames</h2><p class="hint">Klik op een frame voor de indeling: welke bytes, schaal en offset.</p><div id="canTx"><p class="hint">Nog geen frames.</p></div></section>
+  <section><h2>Verzonden frames</h2><p class="hint">Klik op een frame voor de indeling: welke bytes, schaal en of de waarde signed is.</p><div id="canTx"><p class="hint">Nog geen frames.</p></div></section>
   <section><h2>Ontvangen frames</h2><div id="canRx"></div>
-    <details class="canlay"><summary>${RX.name} \xB7 ID 18FF00xx \u2014 ${RX.desc}</summary><table>${layoutRows(RX)}</table></details>
+    <details class="canlay"><summary>${RX.name} \xB7 ID 0x100 \u2014 ${RX.desc}</summary><table>${layoutRows(RX)}</table></details>
   </section>`;
   $("canBtn").addEventListener("click", () => {
     if (C2.url) disconnect();
@@ -3348,7 +3353,7 @@ function renderPane() {
       if (!txEls.size) tx.innerHTML = "";
       const d = document.createElement("details");
       d.className = "canfr";
-      d.innerHTML = "<summary><b>" + hex(id, 8) + "</b> " + f.fr.name + ' <span class="canhz"></span><br><span class="candata"></span></summary><p class="hint">' + f.fr.desc + " \xB7 " + f.s.can.label + ", SA 0x" + hex(f.s.can.sa, 2) + ", PGN 0x" + hex(f.fr.pgn, 4) + "</p><table>" + f.fr.sig.map((g) => '<tr><td class="lbl">' + g.label + '<br><span class="canlay2">byte ' + g.b + (g.len > 1 ? "\u2013" + (g.b + g.len - 1) : "") + " \xB7 \xD7" + String(g.s).replace(".", ",") + (g.o ? " + (" + String(g.o).replace(".", ",") + ")" : "") + '</span></td><td><span class="raw"></span><br><b class="phys"></b></td></tr>').join("") + "</table>";
+      d.innerHTML = "<summary><b>" + hex3(id) + "</b> " + f.fr.name + ' <span class="canhz"></span><br><span class="candata"></span></summary><p class="hint">' + f.fr.desc + " \xB7 " + f.s.can.label + "</p><table>" + f.fr.sig.map((g) => '<tr><td class="lbl">' + g.label + '<br><span class="canlay2">byte ' + g.b + (g.len > 1 ? "\u2013" + (g.b + g.len - 1) : "") + " \xB7 \xD7" + String(g.s).replace(".", ",") + (g.signed ? " \xB7 signed" : "") + '</span></td><td><span class="raw"></span><br><b class="phys"></b></td></tr>').join("") + "</table>";
       tx.appendChild(d);
       el = { hz: d.querySelector(".canhz"), data: d.querySelector(".candata"), raw: [...d.querySelectorAll(".raw")], phys: [...d.querySelectorAll(".phys")] };
       txEls.set(id, el);
@@ -3361,25 +3366,23 @@ function renderPane() {
     });
   }
   let r = "";
-  for (const [id, m] of rxSeen) r += '<div class="canfr"><b>' + hex(id, 8) + '</b> <span class="candata">' + m.data.map((b) => hex(b, 2)).join(" ") + "</span></div>";
+  for (const [id, m] of rxSeen) r += '<div class="canfr"><b>' + (m.ext ? hex(id, 8) : hex3(id)) + '</b> <span class="candata">' + m.data.map((b) => hex(b, 2)).join(" ") + "</span></div>";
   $("canRx").innerHTML = r || '<p class="hint">Nog niets ontvangen.</p>';
 }
 function dbcText() {
   const L2 = ['VERSION "sensorlab"', "", "NS_ :", "", "BS_:", "", "BU_: SENSORLAB DISPLAY", ""];
   const sg = (g, node) => {
-    const sb = g.bits ? g.b * 8 + g.bits[0] : g.b * 8, len = g.bits ? g.bits[1] : g.len * 8, s = g.s ?? 1, o = g.o ?? 0;
-    const max = g.bits ? 3 : +(MAXV[g.len] * s + o).toFixed(4);
-    return " SG_ " + g.n + " : " + sb + "|" + len + "@1+ (" + s + "," + o + ") [" + (g.bits ? 0 : o) + "|" + max + '] "' + (g.u || "") + '" ' + node;
+    if (g.bits) return " SG_ " + g.n + " : " + (g.b * 8 + g.bits[0]) + "|" + g.bits[1] + '@1+ (1,0) [0|1] "" ' + node;
+    const n = 8 * g.len, s = g.s, mx = g.signed ? SMAX[g.len] : UMAX[g.len], mn = g.signed ? -SMAX[g.len] : 0;
+    return " SG_ " + g.n + " : " + g.b * 8 + "|" + n + "@1" + (g.signed ? "-" : "+") + " (" + s + ",0) [" + +(mn * s).toFixed(4) + "|" + +(mx * s).toFixed(4) + '] "' + (g.u || "") + '" ' + node;
   };
-  for (const s of canSensors()) for (const fr of s.can.frames) {
-    L2.push("BO_ " + ((canId(fr.pgn, s.can.sa) | 2147483648) >>> 0) + " " + fr.name + ": 8 SENSORLAB");
-    for (const g of fr.sig) L2.push(sg(g, "DISPLAY"));
+  const all = [...canSensors().flatMap((s) => s.can.frames.map((fr) => [fr, "SENSORLAB", "DISPLAY"])), [RX, "DISPLAY", "SENSORLAB"]];
+  for (const [fr, tx, rx] of all) {
+    L2.push("BO_ " + fr.id + " " + fr.name + ": 8 " + tx);
+    for (const g of fr.sig) L2.push(sg(g, rx));
     L2.push("");
   }
-  L2.push("BO_ " + ((canId(RX.pgn, 32) | 2147483648) >>> 0) + " " + RX.name + ": 8 DISPLAY");
-  for (const g of RX.sig) L2.push(sg(g, "SENSORLAB"));
-  L2.push("");
-  for (const s of canSensors()) for (const fr of s.can.frames) L2.push("CM_ BO_ " + ((canId(fr.pgn, s.can.sa) | 2147483648) >>> 0) + ' "' + fr.desc + '";');
+  for (const [fr] of all) L2.push("CM_ BO_ " + fr.id + ' "' + fr.desc + '";');
   return L2.join("\n") + "\n";
 }
 function downloadDbc() {
@@ -3398,7 +3401,7 @@ function initCan() {
   const u = wantedUrl();
   if (u) connect(u);
 }
-var canLayout = () => [...canSensors().flatMap((s) => s.can.frames.map((fr) => ({ sensor: s.can.label, sa: s.can.sa, hz: s.can.hz, id: canId(fr.pgn, s.can.sa), ...fr }))), { sensor: "Display \u2192 simulator", sa: null, hz: null, id: canId(RX.pgn, 0), ...RX }];
+var canLayout = () => [...canSensors().flatMap((s) => s.can.frames.map((fr) => ({ sensor: s.can.label, hz: s.can.hz, ...fr }))), { sensor: "Display \u2192 simulator", hz: null, ...RX }];
 var canDebug = () => ({ C: { ...C2, ws: !!C2.ws }, layout: canLayout(), latest: [...latest].map(([id, f]) => ({ id, name: f.fr.name, data: f.data, vals: f.vals })), dbc: dbcText() });
 
 // src/core/loop.js

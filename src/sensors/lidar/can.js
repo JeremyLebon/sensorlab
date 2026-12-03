@@ -1,4 +1,4 @@
-/* sensors/lidar/can.js — wat de lidar op de CAN-bus zet (J1939-stijl, zie core/can.js en docs/can.md)
+/* sensors/lidar/can.js — wat de lidar op de CAN-bus zet (gewone CAN, 11-bit ID's 0x110–0x112; zie core/can.js en docs/can.md)
    Zoals een echte sensor-ECU: niet de hele puntenwolk, maar een samenvatting.
    8 sectoren van 45° rond het voertuig: per sector de kleinste horizontale afstand tot een punt
    tussen 0,2 m en 2,5 m hoogte (grond en bruggen tellen niet mee; regen, stof en storing wel). */
@@ -12,7 +12,7 @@ import {mountX} from './model.js';
 export const SECTORS=['vooruit','linksvoor','links','linksachter','achter','rechtsachter','rechts','rechtsvoor'];
 export const ZMIN=0.2,ZMAX=2.5;
 
-const d16=(n,label)=>({n,label,b:0,len:2,s:0.01,o:0,u:'m'});
+const d16=(n,label)=>({n,label,b:0,len:2,s:0.01,u:'m'});
 const sect=(i0)=>SECTORS.slice(i0,i0+4).map((s,k)=>({...d16('sector_'+(i0+k),'Sector '+(i0+k)+' — '+s),b:k*2}));
 
 // samenvatting van de laatste scan (in het voertuigframe)
@@ -35,15 +35,15 @@ export function sectors(){
 }
 
 export default {
-  sa:0x40, hz:10, label:'Lidar',
+  hz:10, label:'Lidar',
   frames:[
-    {pgn:0xFF10,name:'LIDAR_SECT_1',desc:'Kleinste afstand per sector, sectoren 0–3 (vooruit → linksachter)',sig:sect(0)},
-    {pgn:0xFF11,name:'LIDAR_SECT_2',desc:'Kleinste afstand per sector, sectoren 4–7 (achter → rechtsvoor)',sig:sect(4)},
-    {pgn:0xFF12,name:'LIDAR_STATUS',desc:'Dichtste punt over alle sectoren en status van de scan',sig:[
-      {n:'dichtst',label:'Dichtste afstand',b:0,len:2,s:0.01,o:0,u:'m'},
-      {n:'richting',label:'Richting dichtste punt (0° = vooruit, + = links)',b:2,len:2,s:0.1,o:-180,u:'°'},
-      {n:'punten',label:'Aantal punten in de laatste scan',b:4,len:2,s:10,o:0,u:''},
-      {n:'freq',label:'Gehaalde scanfrequentie',b:6,len:1,s:0.5,o:0,u:'Hz'}]}
+    {id:0x110,name:'LIDAR_SECT_1',desc:'Kleinste afstand per sector, sectoren 0–3 (vooruit → linksachter)',sig:sect(0)},
+    {id:0x111,name:'LIDAR_SECT_2',desc:'Kleinste afstand per sector, sectoren 4–7 (achter → rechtsvoor)',sig:sect(4)},
+    {id:0x112,name:'LIDAR_STATUS',desc:'Dichtste punt over alle sectoren en status van de scan',sig:[
+      {n:'dichtst',label:'Dichtste afstand',b:0,len:2,s:0.01,u:'m'},
+      {n:'richting',label:'Richting dichtste punt (0° = vooruit, + = links)',b:2,len:2,s:0.1,signed:true,u:'°'},
+      {n:'punten',label:'Aantal punten in de laatste scan',b:4,len:2,s:10,u:''},
+      {n:'freq',label:'Gehaalde scanfrequentie',b:6,len:1,s:0.5,u:'Hz'}]}
   ],
   values(){
     const {d,near,nearAz}=sectors(),v1={},v2={};

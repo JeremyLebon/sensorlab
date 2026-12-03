@@ -10,9 +10,9 @@ while time.time() - t0 < secs:
     if m and not m.is_error_frame:
         e = seen.setdefault(m.arbitration_id, {"n": 0})
         e["n"] += 1; e["data"] = list(m.data)
-# rijden aan (01), nat wegdek aan (01 << 2), stof ongewijzigd (11 << 4); regen 80 %, mist ongewijzigd, snelheid 72 km/h
+# SIM_BESTURING (0x100): bit0 rijden, bit1 nat wegdek, bit2 stof uit; regen 80 %, mist 0 %, snelheid 72 km/h
 if send:
-    bus.send(can.Message(arbitration_id=0x18FF0020, is_extended_id=True, data=[0b110101, 80, 0xFF, 72, 0xFF, 0xFF, 0xFF, 0xFF]))
+    bus.send(can.Message(arbitration_id=0x100, is_extended_id=False, data=[0b011, 80, 0, 72, 0, 0, 0, 0]))
     time.sleep(0.5)
 print(json.dumps({hex(k): v for k, v in seen.items()}))
 bus.shutdown()

@@ -4,14 +4,17 @@ De simulator zet per sensor een samenvatting op de bus, zoals een echte sensor-E
 paar getallen per frame. Dezelfde frames staan live in het tabblad **CAN** van de simulator (ook zonder hardware),
 en als DBC via de knop **DBC downloaden**.
 
-## Afspraken (J1939-stijl)
+## Afspraken
 
-- **29-bit ID** = prioriteit 6 · PGN · source address. Bv. `18FF1040` = prioriteit 6, PGN `0xFF10` (proprietary B), SA `0x40`.
-- **Source addresses:** lidar `0x40`, radar `0x41`. Voorzien: ultrasoon `0x42`, GNSS `0x43`, IMU `0x44`, camera `0x45`.
-- **Byte-volgorde:** Intel (little-endian), laagste byte eerst.
-- **Waarde:** `fysisch = raw × schaal + offset`. Geldig 0…`0xFA` (1 byte) of 0…`0xFAFF` (2 bytes).
-- **Niet beschikbaar:** `0xFF` / `0xFFFF` (bv. geen obstakel in die sector, of geen ACC-doel). Ongebruikte bytes `0xFF`.
+- **Gewone CAN** (CAN 2.0A): 11-bit ID's, altijd 8 databytes. Geen J1939.
+- **ID-blokken:** `0x100` display → simulator, `0x110` lidar, `0x120` radar. Voorzien: `0x130` ultrasoon, `0x140` GNSS, `0x150` IMU, `0x160` camera.
+- **Byte-volgorde:** Intel, laagste byte eerst: `raw = byte0 + 256 · byte1`.
+- **Waarde:** `fysisch = raw × schaal`. `uint` = zonder teken, `int` = met teken (two's complement: `0xFFFF` = −1).
+- **Geen meting:** `0xFFFF` bij uint16 (bv. geen obstakel in die sector), `0x8000` bij int16, `0xFF` bij uint8. Ongebruikte bytes `0x00`.
 - **Assen:** zoals ROS: x vooruit, y links. Hoek 0° = vooruit, positief = links.
+
+Voorbeeld: `0x110` met data `A5 03 …` → sector 0 = `0x03A5` = 933 × 0,01 m = **9,33 m**.
+Voorbeeld signed: lateraal `57 FF` → `0xFF57` = 65367 − 65536 = −169 × 0,01 m = **−1,69 m** (rechts).
 
 ## Lidar: 8 sectoren
 
@@ -34,112 +37,117 @@ Een solid-state lidar (120°) vult enkel sectoren 0, 1 en 7; de rest blijft `0xF
 - `RADAR_OBJ_1…4`: de 4 dichtste detecties, gesorteerd op afstand.
 - Detecties die het stilstandfilter verwijdert, worden niet verstuurd. **Spookdoelen wel**: de radar weet niet dat ze vals zijn.
 
+## Display → simulator
+
+`SIM_BESTURING` (`0x100`): de CR1140 kan de simulator bedienen. Enkel een gewijzigde waarde wordt toegepast; zo kan
+je in de simulator ook zelf nog bijsturen zolang het display hetzelfde frame blijft sturen.
+
 ## Frames
 
-### LIDAR_SECT_1 — ID `18FF1040` · 10 Hz
+### 0x110 LIDAR_SECT_1 · 10 Hz
 
-Kleinste afstand per sector, sectoren 0–3 (vooruit → linksachter) (Lidar, SA 0x40, PGN 0xFF10)
+Kleinste afstand per sector, sectoren 0–3 (vooruit → linksachter) (Lidar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Sector 0 — vooruit (`sector_0`) | 0,01 | 0 | m |
-| 2–3 | Sector 1 — linksvoor (`sector_1`) | 0,01 | 0 | m |
-| 4–5 | Sector 2 — links (`sector_2`) | 0,01 | 0 | m |
-| 6–7 | Sector 3 — linksachter (`sector_3`) | 0,01 | 0 | m |
+| 0–1 | Sector 0 — vooruit (`sector_0`) | uint16 | 0,01 | m |
+| 2–3 | Sector 1 — linksvoor (`sector_1`) | uint16 | 0,01 | m |
+| 4–5 | Sector 2 — links (`sector_2`) | uint16 | 0,01 | m |
+| 6–7 | Sector 3 — linksachter (`sector_3`) | uint16 | 0,01 | m |
 
-### LIDAR_SECT_2 — ID `18FF1140` · 10 Hz
+### 0x111 LIDAR_SECT_2 · 10 Hz
 
-Kleinste afstand per sector, sectoren 4–7 (achter → rechtsvoor) (Lidar, SA 0x40, PGN 0xFF11)
+Kleinste afstand per sector, sectoren 4–7 (achter → rechtsvoor) (Lidar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Sector 4 — achter (`sector_4`) | 0,01 | 0 | m |
-| 2–3 | Sector 5 — rechtsachter (`sector_5`) | 0,01 | 0 | m |
-| 4–5 | Sector 6 — rechts (`sector_6`) | 0,01 | 0 | m |
-| 6–7 | Sector 7 — rechtsvoor (`sector_7`) | 0,01 | 0 | m |
+| 0–1 | Sector 4 — achter (`sector_4`) | uint16 | 0,01 | m |
+| 2–3 | Sector 5 — rechtsachter (`sector_5`) | uint16 | 0,01 | m |
+| 4–5 | Sector 6 — rechts (`sector_6`) | uint16 | 0,01 | m |
+| 6–7 | Sector 7 — rechtsvoor (`sector_7`) | uint16 | 0,01 | m |
 
-### LIDAR_STATUS — ID `18FF1240` · 10 Hz
+### 0x112 LIDAR_STATUS · 10 Hz
 
-Dichtste punt over alle sectoren en status van de scan (Lidar, SA 0x40, PGN 0xFF12)
+Dichtste punt over alle sectoren en status van de scan (Lidar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Dichtste afstand (`dichtst`) | 0,01 | 0 | m |
-| 2–3 | Richting dichtste punt (0° = vooruit, + = links) (`richting`) | 0,1 | -180 | ° |
-| 4–5 | Aantal punten in de laatste scan (`punten`) | 10 | 0 |  |
-| 6 | Gehaalde scanfrequentie (`freq`) | 0,5 | 0 | Hz |
+| 0–1 | Dichtste afstand (`dichtst`) | uint16 | 0,01 | m |
+| 2–3 | Richting dichtste punt (0° = vooruit, + = links) (`richting`) | int16 | 0,1 | ° |
+| 4–5 | Aantal punten in de laatste scan (`punten`) | uint16 | 10 |  |
+| 6 | Gehaalde scanfrequentie (`freq`) | uint8 | 0,5 | Hz |
 
-### RADAR_ACC — ID `18FF2041` · 20 Hz
+### 0x120 RADAR_ACC · 20 Hz
 
-Dichtste doel in de eigen rijstrook (ACC-doel) (Radar, SA 0x41, PGN 0xFF20)
+Dichtste doel in de eigen rijstrook (ACC-doel) (Radar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Afstand tot het doel (`afstand`) | 0,01 | 0 | m |
-| 2–3 | Relatieve snelheid (− = naderend) (`vr`) | 0,01 | -320 | m/s |
-| 4–5 | Zijdelingse positie (+ = links) (`lateraal`) | 0,01 | -320 | m |
-| 6 | Doel aanwezig (0/1) (`geldig`) | 1 | 0 |  |
-| 7 | Aantal detecties (`aantal`) | 1 | 0 |  |
+| 0–1 | Afstand tot het doel (`afstand`) | uint16 | 0,01 | m |
+| 2–3 | Relatieve snelheid (− = naderend) (`vr`) | int16 | 0,01 | m/s |
+| 4–5 | Zijdelingse positie (+ = links) (`lateraal`) | int16 | 0,01 | m |
+| 6 | Doel aanwezig (0/1) (`geldig`) | uint8 | 1 |  |
+| 7 | Aantal detecties (`aantal`) | uint8 | 1 |  |
 
-### RADAR_OBJ_1 — ID `18FF2141` · 20 Hz
+### 0x121 RADAR_OBJ_1 · 20 Hz
 
-Detectie 1 (gesorteerd op afstand, dichtste eerst) (Radar, SA 0x41, PGN 0xFF21)
+Detectie 1 (gesorteerd op afstand, dichtste eerst) (Radar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Afstand (`afstand`) | 0,01 | 0 | m |
-| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | 0,01 | -180 | ° |
-| 4–5 | Radiale snelheid (− = naderend) (`vr`) | 0,01 | -320 | m/s |
-| 6 | Signaal-ruisverhouding (`snr`) | 0,5 | 0 | dB |
-| 7 | Stilstaand object (0/1) (`stil`) | 1 | 0 |  |
+| 0–1 | Afstand (`afstand`) | uint16 | 0,01 | m |
+| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | int16 | 0,01 | ° |
+| 4–5 | Radiale snelheid (− = naderend) (`vr`) | int16 | 0,01 | m/s |
+| 6 | Signaal-ruisverhouding (`snr`) | uint8 | 0,5 | dB |
+| 7 | Stilstaand object (0/1) (`stil`) | uint8 | 1 |  |
 
-### RADAR_OBJ_2 — ID `18FF2241` · 20 Hz
+### 0x122 RADAR_OBJ_2 · 20 Hz
 
-Detectie 2 (gesorteerd op afstand, dichtste eerst) (Radar, SA 0x41, PGN 0xFF22)
+Detectie 2 (gesorteerd op afstand, dichtste eerst) (Radar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Afstand (`afstand`) | 0,01 | 0 | m |
-| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | 0,01 | -180 | ° |
-| 4–5 | Radiale snelheid (− = naderend) (`vr`) | 0,01 | -320 | m/s |
-| 6 | Signaal-ruisverhouding (`snr`) | 0,5 | 0 | dB |
-| 7 | Stilstaand object (0/1) (`stil`) | 1 | 0 |  |
+| 0–1 | Afstand (`afstand`) | uint16 | 0,01 | m |
+| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | int16 | 0,01 | ° |
+| 4–5 | Radiale snelheid (− = naderend) (`vr`) | int16 | 0,01 | m/s |
+| 6 | Signaal-ruisverhouding (`snr`) | uint8 | 0,5 | dB |
+| 7 | Stilstaand object (0/1) (`stil`) | uint8 | 1 |  |
 
-### RADAR_OBJ_3 — ID `18FF2341` · 20 Hz
+### 0x123 RADAR_OBJ_3 · 20 Hz
 
-Detectie 3 (gesorteerd op afstand, dichtste eerst) (Radar, SA 0x41, PGN 0xFF23)
+Detectie 3 (gesorteerd op afstand, dichtste eerst) (Radar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Afstand (`afstand`) | 0,01 | 0 | m |
-| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | 0,01 | -180 | ° |
-| 4–5 | Radiale snelheid (− = naderend) (`vr`) | 0,01 | -320 | m/s |
-| 6 | Signaal-ruisverhouding (`snr`) | 0,5 | 0 | dB |
-| 7 | Stilstaand object (0/1) (`stil`) | 1 | 0 |  |
+| 0–1 | Afstand (`afstand`) | uint16 | 0,01 | m |
+| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | int16 | 0,01 | ° |
+| 4–5 | Radiale snelheid (− = naderend) (`vr`) | int16 | 0,01 | m/s |
+| 6 | Signaal-ruisverhouding (`snr`) | uint8 | 0,5 | dB |
+| 7 | Stilstaand object (0/1) (`stil`) | uint8 | 1 |  |
 
-### RADAR_OBJ_4 — ID `18FF2441` · 20 Hz
+### 0x124 RADAR_OBJ_4 · 20 Hz
 
-Detectie 4 (gesorteerd op afstand, dichtste eerst) (Radar, SA 0x41, PGN 0xFF24)
+Detectie 4 (gesorteerd op afstand, dichtste eerst) (Radar)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0–1 | Afstand (`afstand`) | 0,01 | 0 | m |
-| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | 0,01 | -180 | ° |
-| 4–5 | Radiale snelheid (− = naderend) (`vr`) | 0,01 | -320 | m/s |
-| 6 | Signaal-ruisverhouding (`snr`) | 0,5 | 0 | dB |
-| 7 | Stilstaand object (0/1) (`stil`) | 1 | 0 |  |
+| 0–1 | Afstand (`afstand`) | uint16 | 0,01 | m |
+| 2–3 | Hoek (0° = vooruit, + = links) (`hoek`) | int16 | 0,01 | ° |
+| 4–5 | Radiale snelheid (− = naderend) (`vr`) | int16 | 0,01 | m/s |
+| 6 | Signaal-ruisverhouding (`snr`) | uint8 | 0,5 | dB |
+| 7 | Stilstaand object (0/1) (`stil`) | uint8 | 1 |  |
 
-### SIM_BESTURING — ID `18FF00xx`
+### 0x100 SIM_BESTURING
 
-Van het display naar de simulator (elke SA). Enkel een gewijzigde waarde wordt toegepast.
+Van het display naar de simulator. Enkel een gewijzigde waarde wordt toegepast, zodat je in de simulator ook zelf nog kunt bijsturen. (Display → simulator)
 
-| Byte | Signaal | Schaal | Offset | Eenheid |
+| Byte | Signaal | Type | Schaal | Eenheid |
 |---|---|---|---|---|
-| 0 (bit 0–1) | Rijden (bit 0–1: 00 stop, 01 rijden, 11 niet wijzigen) (`rijden`) | – | – |  |
-| 0 (bit 2–3) | Nat wegdek (bit 2–3) (`nat`) | – | – |  |
-| 0 (bit 4–5) | Stofwolk (bit 4–5) (`stof`) | – | – |  |
-| 1 | Regen (0–100 %, 0xFF = niet wijzigen) (`regen`) | 1 | 0 | % |
-| 2 | Mist (0–100 %, 0xFF = niet wijzigen) (`mist`) | 1 | 0 | % |
-| 3 | Rijsnelheid (km/h, 0xFF = niet wijzigen) (`snelheid`) | 1 | 0 | km/h |
+| 0, bit 0 | Rijden (bit 0: 0 stop, 1 rijden) (`rijden`) | bit | – |  |
+| 0, bit 1 | Nat wegdek (bit 1) (`nat`) | bit | – |  |
+| 0, bit 2 | Stofwolk (bit 2) (`stof`) | bit | – |  |
+| 1 | Regen (0–100 %) (`regen`) | uint8 | 1 | % |
+| 2 | Mist (0–100 %) (`mist`) | uint8 | 1 | % |
+| 3 | Rijsnelheid (5–144 km/h) (`snelheid`) | uint8 | 1 | km/h |
 
 

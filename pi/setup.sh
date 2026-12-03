@@ -7,19 +7,22 @@
 #   - kiosk: Chromium op volledig scherm bij het aanmelden (labwc, Raspberry Pi OS Bookworm)
 #
 # Gebruik (in de map pi/ van de repo, na een build: dist/sensorlab.html moet bestaan):
-#   sudo ./setup.sh --bitrate 250000 --overlay "dtoverlay=mcp2515-can0,oscillator=12000000,interrupt=25"
+#   sudo ./setup.sh --bitrate 250000
+#   (standaard de Seeed CAN FD HAT v2 met MCP2518FD, zoals op de Beta-robot; een andere HAT: --overlay "…")
 # Opties:
 #   --bitrate N     CAN-bitrate (standaard 250000)
-#   --overlay TXT   regel voor config.txt van jouw CAN-HAT (zie README.md); weglaten = niets wijzigen
+#   --overlay TXT   regel voor config.txt van jouw CAN-HAT (zie README.md); standaard Seeed CAN FD HAT v2
+#   --no-overlay    config.txt niet wijzigen
 #   --no-kiosk      geen Chromium-kiosk instellen
 #   --host NAAM     hostnaam van deze post (bv. post3)
 set -euo pipefail
 
-BITRATE=250000; OVERLAY=""; KIOSK=1; HOSTN=""
+BITRATE=250000; OVERLAY="dtoverlay=seeed-can-fd-hat-v2"; KIOSK=1; HOSTN=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --bitrate) BITRATE="$2"; shift 2;;
     --overlay) OVERLAY="$2"; shift 2;;
+    --no-overlay) OVERLAY=""; shift;;
     --no-kiosk) KIOSK=0; shift;;
     --host) HOSTN="$2"; shift 2;;
     *) echo "onbekende optie: $1"; exit 1;;

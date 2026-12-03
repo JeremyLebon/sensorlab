@@ -31,13 +31,13 @@ async function peer(...extra) {
   try { return JSON.parse(out.trim().split('\n').pop()); } catch { console.log(out); return {}; }
 }
 const seen = await peer('3');
-const n = id => (seen['0x' + id.toLowerCase()] || {}).n || 0;
-ok(n('18FF1040') >= 20, `LIDAR_SECT_1 op de bus: ${n('18FF1040')}× in 3 s (10 Hz)`);
-ok(n('18FF1240') >= 20, `LIDAR_STATUS op de bus: ${n('18FF1240')}×`);
-ok(n('18FF2041') >= 40, `RADAR_ACC op de bus: ${n('18FF2041')}× (20 Hz)`);
+const n = id => (seen['0x' + id] || {}).n || 0;
+ok(n('110') >= 20, `LIDAR_SECT_1 op de bus: ${n('110')}× in 3 s (10 Hz)`);
+ok(n('112') >= 20, `LIDAR_STATUS op de bus: ${n('112')}×`);
+ok(n('120') >= 40, `RADAR_ACC op de bus: ${n('120')}× (20 Hz)`);
 // inhoud: wat op de bus staat = wat de simulator toont
 const sim = await page.evaluate(() => window.__sim.can().latest);
-const lid = sim.find(f => f.name === 'LIDAR_SECT_1'), busData = (seen['0x18ff1040'] || {}).data;
+const lid = sim.find(f => f.name === 'LIDAR_SECT_1'), busData = (seen['0x110'] || {}).data;
 ok(busData && busData.join() === lid.data.join(), `inhoud LIDAR_SECT_1 op de bus = simulator (${lid.data.map(b => b.toString(16).padStart(2, '0')).join(' ')})`);
 const v0 = lid.vals.sector_0;
 ok(v0 > 5 && v0 < 20, `sector vooruit: dichtste obstakel op ${v0 && v0.toFixed(2)} m (voetganger op 12 m, hond op 7 m rechtsvoor)`);
@@ -49,7 +49,7 @@ await sleep(300);
 const st = await page.evaluate(() => ({rain: window.__sim.S.rain, wet: window.__sim.S.wet, drive: window.__sim.F.driving, speed: window.__sim.S.speed, dust: window.__sim.S.dust}));
 ok(st.rain === 0.8 && st.wet && st.drive && st.speed === 20 && !st.dust, `SIM_BESTURING toegepast: regen ${st.rain}, nat ${st.wet}, rijden ${st.drive}, ${st.speed} m/s, stof ongewijzigd`);
 const dbc = await page.evaluate(() => window.__sim.can().dbc);
-ok(/BO_ 2566852672 LIDAR_SECT_1: 8 SENSORLAB/.test(dbc) && /SG_ sector_0 : 0\|16@1\+ \(0\.01,0\)/.test(dbc), 'DBC bevat LIDAR_SECT_1 met sector_0');
+ok(/BO_ 272 LIDAR_SECT_1: 8 SENSORLAB/.test(dbc) && /SG_ sector_0 : 0\|16@1\+ \(0\.01,0\)/.test(dbc) && /SG_ vr : 32\|16@1- \(0\.01,0\)/.test(dbc), 'DBC: LIDAR_SECT_1 (0x110) met sector_0, signed vr bij de radar');
 ok(errors.length === 0, 'geen fouten in de console' + (errors.length ? ': ' + errors.join(' | ') : ''));
 
 await browser.close(); br.kill();
