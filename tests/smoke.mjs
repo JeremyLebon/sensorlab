@@ -82,6 +82,14 @@ ok(g.fix === 0 && g.vis === 0, 'GNSS: in de tunnel geen satellieten, geen fix');
 g = await gnss({world: 'street', vx: 40, lidar: {live: false}, gnss: {preset: 'rtk'}}, 800);
 ok(g.fix === 3 && g.vis >= 6, `GNSS: naast de vrachtwagen RTK float door multipath (${g.vis} satellieten)`);
 
+// IMU: kernuitspraken (zie src/sensors/imu/experiments.js)
+const imu = (set, ms) => page.evaluate(async ([s, ms]) => { const sim = window.__sim; sim.applyState(s); await new Promise(r => setTimeout(r, ms));
+  return sim.sensors.imu.stats().out; }, [set, ms]);
+let im = await imu({world: 'street', lidar: {live: false}, imu: {preset: 'mems', pitchErr: 2, accNoise: 0}}, 800);
+ok(Math.abs(im.ax - 0.342) < 0.02, `IMU: 2° scheef → a_x ${im.ax.toFixed(3)} m/s² in stilstand`);
+im = await imu({world: 'street', lidar: {live: false}, imu: {preset: 'cheap', gyroNoise: 0}}, 2000);
+ok(im.hErr > 0.7, `IMU: bias 0,5 °/s → koersfout groeit (${im.hErr.toFixed(2)}° na 2 s)`);
+
 // worker en main thread moeten exact dezelfde puntenwolk geven (zelfde seed per kolom)
 const nW = await page.evaluate(() => window.__sim.SENSORS[0].workerCount());
 console.log(`  info workers: ${nW}`);
