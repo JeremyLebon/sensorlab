@@ -14,6 +14,7 @@ import {fullScan,sweepStep,moveDynamicPoints,computeStats,updateRate,STAT,PB,sca
 import {updateBeams} from './pointcloud.js';
 import {updateSensorMesh} from './mount3d.js';
 import {metrics,initMeas} from './metrics.js';
+import can from './can.js';
 import {$} from '../../core/util.js';
 import {pcvStage,pcvR,pcvScene,pcvCam,pcvCtl,pcvWorld,pcvEgo,pcvSensor,YAX,pcvView,setPcvView} from './pcview.js';
 
@@ -66,6 +67,7 @@ export default {
   },
   // vis = set zichtbare vensters; de legende in de 3D-wereld enkel als het puntenwolkvenster verborgen is
   render(vis){if(vis.has('lidar'))pcvR.render(pcvScene,pcvCam);$('legend').style.display=vis.has('lidar')?'none':'';},
+  can,
   stats:()=>STAT,
   async bench(){await whenIdle();const t=performance.now();fullScan(0);await whenIdle();computeStats();return performance.now()-t;},
   setWorkers, workerCount, whenIdle,

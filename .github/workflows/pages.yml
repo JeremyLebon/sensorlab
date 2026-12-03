@@ -1,0 +1,41 @@
+# Online versie van de simulator (GitHub Pages).
+# Publiceert enkel vanuit de branch `release`, zodat een halve wijziging op `main` niet midden in een les live gaat.
+#   git push origin main:release        → nieuwe online versie
+# Eenmalig: Settings → Pages → Source: "GitHub Actions". Pages vanuit een privérepo vraagt GitHub Pro
+# (of een publieke repo); de gepubliceerde site zelf is altijd publiek.
+name: Pages
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npx eslint src && node build.mjs
+      - name: Site samenstellen
+        run: |
+          mkdir -p site
+          cp dist/sensorlab.html site/index.html
+          cp dist/sensorlab.html site/sensorlab.html
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

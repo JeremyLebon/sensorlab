@@ -10,6 +10,7 @@ import {buildPanels} from './panels.js';
 import {buildControls,syncControls} from './ui.js';
 import {applyState,buildExps,EXPS} from './experiments.js';
 import {SENSORS} from './sensors.js';
+import {canTick,initCan,canDebug} from './can.js';
 
 let last=performance.now();
 function frame(now){
@@ -31,6 +32,7 @@ function frame(now){
   for(const s of SENSORS)s.update3d();
   const force=F.dirty;F.dirty=false;
   for(const s of SENSORS)s.step(dt,now,force);
+  canTick(now);
   followCams();if(view!=='sensor')controls.update();
   for(const s of SENSORS)s.animate(dt);
   updateRain(dt);updateDust(dt);
@@ -44,8 +46,9 @@ export function start(){
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeColors();updateFog();});
   buildPanels();buildLayoutButtons();buildControls();buildExps();syncControls();
   buildWorld();buildWorldMeshes();F.worldDirty=false;resize();setView('free');for(const s of SENSORS)if(s.init)s.init();
+  initCan();
   setLayout(innerWidth<860?['world']:['world',...SENSORS.map(s=>s.views[0].id)]);
   requestAnimationFrame(frame);
   // testhaak (tests/smoke.mjs)
-  window.__sim={EGO,S,F,SENSORS,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench};
+  window.__sim={EGO,S,F,SENSORS,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench,can:canDebug};
 }

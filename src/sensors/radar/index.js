@@ -8,6 +8,7 @@ import {PRESETS,SENSORKEYS,MOUNTS} from './presets.js';
 import {detect} from './model.js';
 import {radStage,radR,radScene,radCam,radCtl,radView,setRadView,updateFov,showDets} from './view.js';
 import {metrics,initMeas} from './metrics.js';
+import {makeCan} from './can.js';
 
 let acc=0,lastMetrics=0,res=null,scanNo=0;
 function scan(){res=detect(mulberry32(F.driving?(Math.random()*4294967296)>>>0:777+scanNo));showDets(res.dets);}
@@ -33,6 +34,7 @@ export default {
     if(force||(F.driving&&now-lastMetrics>250)){metrics(res);lastMetrics=now;}},
   animate(){radCtl.update();},
   render(vis){if(vis.has('radar'))radR.render(radScene,radCam);},
+  can:makeCan(()=>res),
   stats:()=>res,
   bench(){const t=performance.now();scan();return performance.now()-t;}
 };

@@ -70,7 +70,7 @@ body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--f-body);display:f
 
 .panel{border-left:1px solid var(--line);background:var(--surface);overflow-y:scroll;min-width:0;min-height:0;overscroll-behavior:contain}
 .tabs{display:flex;position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--line)}
-.tabs button{flex:1;font:600 11.5px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:13px 4px 10px;cursor:pointer}
+.tabs button{flex:1;font:600 11px var(--f-mono);text-transform:uppercase;letter-spacing:.04em;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:13px 4px 10px;cursor:pointer}
 .tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--acc)}
 .panel section{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
 .panel h2{margin:0;font:600 12px var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
@@ -106,3 +106,14 @@ button.act{align-self:flex-start;font:600 13px var(--f-body);padding:6px 12px;bo
 .cmp td:first-child{font-weight:600}
 @media (max-width:1100px){.views{grid-template-columns:1fr;grid-template-rows:repeat(var(--n,2),minmax(0,1fr))}.sview{border-left:0;border-top:1px solid var(--line)}}
 @media (max-width:860px){.layout{grid-template-columns:1fr;grid-template-rows:78vh auto}.panel{border-left:0;border-top:1px solid var(--line)}.legend{display:none}.stage{min-height:260px}.hud{font-size:10.5px;padding:6px 8px}}
+/* tabblad CAN */
+.canbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button.act.sec{background:transparent;color:var(--fg)}
+.canfr{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);font:12px var(--f-mono);margin-bottom:6px}
+.canfr summary{cursor:pointer;line-height:1.5}
+.canfr table{margin-top:6px}
+.candata{color:var(--acc);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.canhz{color:var(--muted);float:right}
+.canlay2{font:11px var(--f-mono);color:var(--muted)}
+.canlay{font-size:13px;color:var(--muted)}
+.canlay summary{cursor:pointer}

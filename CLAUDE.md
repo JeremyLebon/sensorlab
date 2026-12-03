@@ -69,6 +69,18 @@ Een nieuwe sensor: map `src/sensors/<id>/` met een `index.js` volgens de interfa
 
 Wereldcoördinaten: x vooruit, y links, z omhoog (zoals ROS). Three.js gebruikt y omhoog: altijd via `V(x,y,z)`. Het puntenwolkvenster werkt in het voertuigframe (base_link).
 
+## CAN-koppeling (labo: Raspberry Pi 5 + CAN-HAT + CR1140)
+
+- `core/can.js`: per sensor met een `can`-blok worden de frames periodiek gecodeerd (J1939-stijl: ID = prioriteit 6 · PGN · SA, little-endian, `raw = (waarde − offset)/schaal`, `null` → 0xFF/0xFFFF) en getoond in het tabblad **CAN**. Knop **DBC downloaden** (`dbcText()`).
+- Enkel met `?can` in de URL (of de knop Verbinden) gaat er een WebSocket open naar `ws://<host>:8765` (`?can=ws://…` voor een ander adres). Zonder `?can` geen enkele verbinding: Toledo, GitHub Pages en de rooktest blijven offline.
+- Sensor-interface, optioneel: `can:{sa, hz, rate?(), label, frames:[{pgn,name,desc,sig:[{n,label,b,len(1|2),s,o,u}]}], values()}`. `values()` geeft fysische waarden per framenaam (`null` = niet beschikbaar). Coderen, tonen en de DBC gebeuren in core: de definitie is de enige bron. **SA's:** lidar 0x40, radar 0x41; voorzien: ultrasoon 0x42, GNSS 0x43, IMU 0x44, camera 0x45.
+- Lidar (`sensors/lidar/can.js`): 8 sectoren van 45°, kleinste horizontale afstand tot een punt tussen 0,2 en 2,5 m hoogte (uit `PB` + `ptsGeo`, naar het voertuigframe). Radar (`sensors/radar/can.js`): ACC-doel (eigen rijstrook) + 4 dichtste detecties; gefilterde detecties niet, spookdoelen wel.
+- Terugweg: `SIM_BESTURING` (PGN 0xFF00, elke SA) van het display: rijden/nat/stof als 2-bit-toestanden, regen/mist %, snelheid km/h. Enkel gewijzigde bytes worden toegepast, zodat de UI niet elke frame overschreven wordt.
+- `pi/`: `bridge.py` (python-can + websockets, serveert ook `sensorlab.html` op :8080, `/` → `/sensorlab.html?can`), `setup.sh`, systemd-unit, kiosk, `update.sh`. Frame-indeling voor studenten en het labo: `docs/can.md` (bij een wijziging van de frames bijwerken).
+- `npm run test:can`: volledige keten zonder hardware (brug met python-can `udp_multicast`, `tests/can_peer.py` speelt het display). Vereist `pip install python-can websockets msgpack`.
+- Het tabblad CAN bouwt de frame-elementen één keer op en werkt daarna enkel tekst bij (een herbouw elke 250 ms deed klikken verloren gaan).
+- Online versie: `.github/workflows/pages.yml` publiceert vanuit de branch `release` (nog niet actief: Pages moet aangezet worden).
+
 ## Prestaties
 
 **Web workers (af).**
@@ -101,5 +113,6 @@ Rekentijd op de main thread per volledige scan (headless Chrome, swiftshader): 1
 
 - Experimenten nalezen (Nobel).
 - Radar-experimenten nalezen (Nobel). Volgende sensoren: ultrasoon, camera (hergebruikt de GPU-rendering), GNSS, IMU.
-- Eventueel: GitHub Pages als alternatief voor uploaden in Toledo; `/points` publiceren via rosbridge; koppeling met het CR0451-labo.
+- GitHub Pages aanzetten (workflow staat klaar, privérepo vraagt GitHub Pro). Eventueel: `/points` publiceren via rosbridge.
+- CAN: testen op een echte Pi 5 met HAT en CR1140 (rekentijd in Chromium, `vcgencmd get_throttled`, zendfouten zonder andere node).
 
