@@ -33,6 +33,10 @@ export default {
     if(force||now-lastMetrics>250){metrics(res);lastMetrics=now;}},
   animate(){},
   render(vis){if(vis.has('cam'))renderCam(res);},
+  // overzicht (core/insight.js): legende van de kleuren in de 3D-wereld en toestand: lvl 0 goed, 1 verminderd, 2 blind
+  legend(){return '<span><i style="background:#3cc77a"></i>lijn goed</span><span><i style="background:#ffa630"></i>lijn zwak</span><span><i style="background:#5fb8ff"></i>voertuig</span><span><i style="background:#ff5a8a"></i>persoon</span><span><i style="background:#ffd21f"></i>bord</span> (in het cameravenster)';},
+  health(){const r=sightRange(),ln=res&&res.lines,ok=ln&&((ln.links&&ln.links.ok)||(ln.rechts&&ln.rechts.ok)),has=ln&&(ln.links||ln.rechts);
+    return {lvl:r<20||(has&&!ok)?2:r<40||(has&&!(ln.links&&ln.links.ok&&ln.rechts&&ln.rechts.ok))?1:0,txt:'voetganger tot '+r.toFixed(0)+' m'+(has?(ok?', lijnen gezien':', geen lijnen'):'')};},
   can:makeCan(()=>res),
   // autonome modus: herkende objecten met de GESCHATTE afstand (monocamera)
   sight(){return sightRange();},

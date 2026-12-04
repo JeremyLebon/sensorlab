@@ -14,7 +14,7 @@ import {lidarPose,effRange} from './model.js';
 import {fullScan,sweepStep,moveDynamicPoints,computeStats,updateRate,STAT,PB,scanIdle,whenIdle,setWorkers,workerCount,debugColMs} from './scan.js';
 import {updateBeams,ptsGeo} from './pointcloud.js';
 import {updateSensorMesh} from './mount3d.js';
-import {metrics,initMeas} from './metrics.js';
+import {metrics,initMeas,legendHtml} from './metrics.js';
 import can from './can.js';
 import {$} from '../../core/util.js';
 import {pcvStage,pcvR,pcvScene,pcvCam,pcvCtl,pcvWorld,pcvEgo,pcvSensor,YAX,pcvView,setPcvView} from './pcview.js';
@@ -70,6 +70,9 @@ export default {
   },
   // vis = set zichtbare vensters; de legende in de 3D-wereld enkel als het puntenwolkvenster verborgen is
   render(vis){if(vis.has('lidar'))pcvR.render(pcvScene,pcvCam);$('legend').style.display=vis.has('lidar')?'none':'';},
+  // overzicht (core/insight.js): legende van de kleuren in de 3D-wereld en toestand: lvl 0 goed, 1 verminderd, 2 blind
+  legend(){return legendHtml()+'<span><i style="background:#d26a00"></i>stralen</span>';},
+  health(){const r=Math.min(150,effRange(0.35));return {lvl:r>=60?0:r>=25?1:2,txt:'voetganger tot '+r.toFixed(0)+' m'+(S.fog>0||S.rain>0?' (mist/regen)':'')};},
   can,
   // autonome modus: dichtste punt in het rijpad (0,3–2,2 m boven de grond), voertuigframe t.o.v. de voorbumper
   sight(){return Math.min(150,effRange(0.35));},   // tot waar een voetganger (ρ 0,35) nog terugkaatst: rijden op zicht

@@ -33,6 +33,8 @@ export default {
     if(force||now-lastMetrics>250){metrics(m,e);lastMetrics=now;}},
   animate(){gnsCtl.update();updateGnssView();},
   render(vis){if(vis.has('gnss'))gnsR.render(gnsScene,gnsCam);},
+  // overzicht (core/insight.js): legende van de kleuren in de 3D-wereld en toestand: lvl 0 goed, 1 verminderd, 2 blind
+  health(){const s=st.est?st.est.src:'';return {lvl:s==='RTK fix'?0:s==='geen positie'||s===''?2:1,txt:s||'—'};},
   can:makeCan(),
   stats:()=>({m,est:st.est,hist:st.hist}),
   bench(){const t=performance.now();measure(0.1);return performance.now()-t;}

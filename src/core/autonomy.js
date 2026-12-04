@@ -14,7 +14,7 @@ import {SENSORS} from './sensors.js';
 import {WB} from './drive.js';
 import {W,trackFrame} from './world.js';
 
-export const A={age:0,state:'uit',obst:null,ttc:null,vr:null,lat:'—',dPrev:null,vrEst:0,cmd:{acc:0,steer:0},why:''};
+export const A={arb:[],win:-1,per:{},lvl:2,ey:null,eh:0,age:0,state:'uit',obst:null,ttc:null,vr:null,lat:'—',dPrev:null,vrEst:0,cmd:{acc:0,steer:0},why:''};
 export const CONFIGS={
   // level 4: geen bestuurder; buiten het ODD (te weinig zicht) stopt de wagen zelf veilig. Level 2: de bestuurder moet overnemen.
   waymo:{label:'Waymo-stijl (lidar + radar + ultrasoon + camera + RTK)',level:4,use:{lidar:true,radar:true,ultra:true,gnss:true,cam:true},
@@ -31,7 +31,9 @@ export function inPathFn(){const k=Math.tan(EGO.steer||0)/WB;
 
 export function autonomy(dt){
   const inPath=inPathFn(),list=[];
-  for(const s of SENSORS)if(s.obstacles&&S.ause[s.id])for(const o of s.obstacles(inPath)||[])list.push({...o,src:s.label});
+  A.per={};   // per sensor: aantal obstakels in het rijpad en het dichtste (voor het overzicht "Werking")
+  for(const s of SENSORS)if(s.obstacles&&S.ause[s.id]){const mine=s.obstacles(inPath)||[];let near=null;
+    for(const o of mine){list.push({...o,src:s.label});if(!near||o.x<near.x)near=o;}A.per[s.id]={n:mine.length,near};}
   list.sort((a,b)=>a.x-b.x);const ob=list[0]||null,v=Math.max(0,EGO.v);
   // relatieve snelheid: radar als die hetzelfde obstakel ziet, anders afgeleid uit de afstand (pas na 0,3 s volgen)
   let vr=null;if(ob){const rd=list.find(o=>o.vr!==undefined&&Math.abs(o.x-ob.x)<3&&Math.abs(o.y-ob.y)<1.5);if(rd)vr=rd.vr;}
@@ -45,11 +47,16 @@ export function autonomy(dt){
   // bocht in zicht (camera op het circuit): niet sneller dan een dwarsversnelling van 4 m/s²
   const cr=S.ause.cam?SENSORS.find(q=>q.id==='cam'):null,cs=cr?cr.stats():null;let vcur=Infinity;
   if(cs&&cs.curve)vcur=cs.curve.v;
-  const vset=Math.min(vsee,vcur);
+  const vset=Math.min(vsee,vcur),kmh=x=>Math.round(x*3.6)+' km/h',clip=a=>Math.max(-2.5,Math.min(1.5,a));
+  // arbitrage: elke functie vraagt een versnelling, de laagste wint (min-select, de noodrem gaat altijd voor)
+  const arb=[{f:'Snelheid houden',a:clip(0.6*(S.speed-v)),why:'ingesteld '+kmh(S.speed)}];
+  if(vsee<S.speed-0.01)arb.push({f:'Rijden op zicht',a:clip(0.6*(vsee-v)),why:'zicht '+A.sight.toFixed(0)+' m ('+A.sightSrc+') → max '+kmh(vsee)});
+  if(isFinite(vcur))arb.push({f:'Bocht',a:Math.max(-3,Math.min(1.5,0.6*(vcur-v))),why:'R '+cs.curve.R.toFixed(0)+' m → max '+kmh(vcur)});
   let acc=Math.max(vcur<vsee?-3:-2.5,Math.min(1.5,0.6*(vset-v)));A.state=vcur<vsee&&vcur<S.speed?'bocht':vsee<S.speed-0.3?'op zicht':'vrij';A.why=A.state==='bocht'?'bocht R '+cs.curve.R.toFixed(0)+' m → max '+Math.round(vcur*3.6)+' km/h':A.state==='op zicht'?'zicht '+A.sight.toFixed(0)+' m ('+A.sightSrc+') → max '+Math.round(vsee*3.6)+' km/h':'vrije weg';A.ttc=null;
   if(ob){const d=ob.x,clos=Math.max(0.01,-vr),ttc=vr<-0.3?d/clos:null,gap=3+1.8*v,stopD=v*v/(2*7)+2.5;A.ttc=ttc;
-    if(S.aeb&&((tracked&&ttc!==null&&ttc<1.6)||(tracked&&d<stopD&&vr<-0.3)||d<1.2)){acc=-9;A.state='NOODREM';A.why=ob.name+' op '+d.toFixed(1)+' m';}
-    else if(d<gap+25){const a2=0.25*(d-gap)+0.9*vr;if(a2<acc){acc=Math.max(-5,a2);A.state=acc<-0.5?'remmen':'volgen';A.why=ob.name+' op '+d.toFixed(1)+' m';}}}
+    if(S.aeb&&((tracked&&ttc!==null&&ttc<1.6)||(tracked&&d<stopD&&vr<-0.3)||d<1.2)){acc=-9;A.state='NOODREM';A.why=ob.name+' op '+d.toFixed(1)+' m';
+      arb.push({f:'Noodrem (AEB)',a:-9,why:ob.name+' ('+ob.src+') op '+d.toFixed(1)+' m'+(ttc?', botstijd '+ttc.toFixed(1)+' s':'')});}
+    else if(d<gap+25){const a2=0.25*(d-gap)+0.9*vr;arb.push({f:'Volgen (ACC)',a:Math.max(-5,Math.min(1.5,a2)),why:ob.name+' ('+ob.src+') op '+d.toFixed(1)+' m, gewenst '+gap.toFixed(0)+' m'});if(a2<acc){acc=Math.max(-5,a2);A.state=acc<-0.5?'remmen':'volgen';A.why=ob.name+' op '+d.toFixed(1)+' m';}}}
   A.obst=ob;A.vr=vr;
   // ODD (operational design domain): zicht = beste bereik van lidar of camera (radar alleen telt niet: een stilstaande
   // voetganger is voor radar niet te onderscheiden van een putdeksel of een bord). Level 4 onder 40 m: veilig stoppen op
@@ -58,6 +65,7 @@ export function autonomy(dt){
   if(EGO.mode==='auto'&&lvl===4){if(A.sight===null||A.sight<40)A.mrc=true;else if(A.sight>55)A.mrc=false;}else A.mrc=false;
   if(A.mrc){const lanes=W.lanes||[0];EGO.target=Math.min(...lanes);const there=W.track||Math.abs(S.vy-EGO.target)<0.4;
     const a3=Math.max(-2,Math.min(0.5,0.6*((there?0:Math.min(v,15))-v)));
+    arb.push({f:'ODD: veilig stoppen',a:a3,why:'zicht '+(A.sight||0).toFixed(0)+' m < 40 m (level 4, geen bestuurder)'});
     if(A.state!=='NOODREM'){acc=Math.min(acc,a3);A.state='VEILIG STOPPEN';A.why='zicht '+(A.sight||0).toFixed(0)+' m < 40 m: buiten het ODD → '+(there?'stoppen':'naar de rechterstrook');}}
   // rijstrook houden
   let steer=0,ey=null,eh=EGO.yaw;A.lat='geen (rechtdoor)';
@@ -75,10 +83,16 @@ export function autonomy(dt){
   // de wereld heeft rijstrooklijnen, maar de camera vindt ze niet (regen, mist, nacht) en er is geen GNSS: overnemen!
   const noLines=ey===null&&r&&r.lines&&(r.lines.links||r.lines.rechts),blind=lvl===2&&A.sight!==null&&A.sight<25;
   A.takeover=EGO.mode==='auto'&&!A.mrc&&(noLines||blind);
+  if(A.takeover)arb.push({f:'Overnemen',a:v>0.1?-2:0,why:noLines?'camera vindt de rijstrooklijnen niet':'zicht '+A.sight.toFixed(0)+' m < 25 m (level 2)'});
+  A.arb=arb;A.lvl=lvl;
   if(A.takeover){if(A.state!=='NOODREM'){acc=Math.min(acc,v>0.1?-2:0);A.state='OVERNEMEN';
       A.why=noLines?'camera ziet de rijstrooklijnen niet: bestuurder moet overnemen':'zicht '+A.sight.toFixed(0)+' m < 25 m: bestuurder moet overnemen';}
-    if(ey===null){A.cmd={acc,steer:0};A.lat='geen: camera vindt de lijnen niet';return A.cmd;}}
+    if(ey===null){A.cmd={acc,steer:0};A.lat='geen: camera vindt de lijnen niet';A.ey=null;markWin(acc);return A.cmd;}}
+  A.ey=ey;A.eh=eh;
   if(ey!==null&&v>0.5){const Ld=Math.max(7,1.1*v),alpha=Math.atan2(-ey,Ld)-eh;steer=Math.atan(2*WB*Math.sin(alpha)/Ld)+Math.atan(WB*kff);}
-  A.cmd={acc,steer};return A.cmd;
+  A.cmd={acc,steer};markWin(acc);return A.cmd;
 }
-export function resetAutonomy(){A.state='uit';A.obst=null;A.dPrev=null;A.vrEst=0;A.age=0;A.cmd={acc:0,steer:0};}
+// welke functie bepaalt de versnelling? (de noodrem gaat voor, anders de laagste vraag)
+function markWin(acc){let w=-1;A.arb.forEach((e,i)=>{if(w<0&&Math.abs(e.a-acc)<1e-6)w=i;});
+  if(w<0){let m=1e9;A.arb.forEach((e,i)=>{if(e.a<m){m=e.a;w=i;}});}A.win=w;}
+export function resetAutonomy(){A.arb=[];A.win=-1;A.per={};A.state='uit';A.obst=null;A.dPrev=null;A.vrEst=0;A.age=0;A.cmd={acc:0,steer:0};}

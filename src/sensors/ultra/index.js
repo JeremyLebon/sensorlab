@@ -6,7 +6,10 @@ import params from './controls.js';
 import EXPS from './experiments.js';
 import {PRESETS,SENSORKEYS,SPOTS,SETS} from './presets.js';
 import {measureAll} from './model.js';
-import {ultStage,ultR,ultScene,ultCam,ultCtl,ultView,setUltView,updateCones,showUltra} from './view.js';
+import {ultStage,ultR,ultScene,ultCam,ultCtl,ultView,setUltView,updateCones,showUltra,legendHtml} from './view.js';
+import {activeSpots} from './model.js';
+import {S} from '../../core/state.js';
+import {egoSpeed} from '../../core/drive.js';
 import {metrics,initMeas} from './metrics.js';
 import {makeCan} from './can.js';
 
@@ -35,6 +38,10 @@ export default {
     if(force||(F.driving&&now-lastMetrics>250)){metrics(res);lastMetrics=now;}},
   animate(){ultCtl.update();},
   render(vis){if(vis.has('ultra'))ultR.render(ultScene,ultCam);},
+  // overzicht (core/insight.js): legende van de kleuren in de 3D-wereld en toestand: lvl 0 goed, 1 verminderd, 2 blind
+  legend(){return legendHtml();},
+  health(){const v=Math.abs(egoSpeed());return v>3?{lvl:1,txt:'verstoord boven 3 m/s'}:S.rain>0.3?{lvl:1,txt:'valse echo\'s bij regen'}:{lvl:0,txt:'tot 2,5 m'};},
+  top(){return activeSpots().map(sp=>({x:sp.x,y:sp.y,yaw:sp.yaw,fov:U.hfov,r:1.6}));},
   can:makeCan(()=>res),
   // autonome modus: echo's van de voorsensoren (op de as van de sensor getekend)
   obstacles(inPath){return (res?res.res:[]).filter(r=>r.d!==null&&r.kind!=='verstoord'&&Math.cos(r.sp.yaw*Math.PI/180)>0.5)

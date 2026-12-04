@@ -28,6 +28,8 @@ export default {
   step(dt,now,force){const o=stepImu(dt);if(force||now-lastMetrics>200){metrics(o);lastMetrics=now;}},
   animate(){},
   render(vis){if(vis.has('imu'))drawImu();},
+  // overzicht (core/insight.js): legende van de kleuren in de 3D-wereld en toestand: lvl 0 goed, 1 verminderd, 2 blind
+  health(){return {lvl:0,txt:'versnelling en draaisnelheid'};},
   can:makeCan(),
   stats:()=>({out:st.out,hist:st.hist}),
   bench(){return 0;}

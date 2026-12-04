@@ -140,3 +140,24 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 .dash .spd{font:700 26px/1.1 var(--f-display)}
 .dash .bar{display:inline-block;height:7px;border-radius:2px;vertical-align:1px}
 .dash .ns{color:#fff;background:var(--bad);border-radius:4px;padding:1px 6px;font-weight:600}
+
+/* inzicht (core/insight.js): bovenaanzicht van de wagen, legende, werking van het autonome systeem */
+.insight{position:absolute;right:12px;top:12px;width:112px;display:flex;flex-direction:column;align-items:stretch;gap:6px;z-index:3}
+.insight .topv{width:112px;height:146px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:6px}
+.topv .car{fill:var(--surface);stroke:var(--fg);stroke-width:1}.topv .glass{fill:var(--line)}.topv .cap{font:6.5px var(--f-mono);fill:var(--muted);text-anchor:middle}
+.ichips{display:flex;gap:4px}.chip{flex:1;font:11px var(--f-body);padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--fg);cursor:pointer;text-align:center}
+.chip.on{background:var(--fg);color:var(--surface)}
+.legpop{display:none;position:absolute;right:0;top:100%;margin-top:6px;width:min(460px,70vw);max-height:60vh;overflow:auto;font:11.5px/1.6 var(--f-mono);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.insight:has(#legBtn:hover) .legpop,.insight:has(#legBtn:focus) .legpop,.insight.pin .legpop,.legpop:hover{display:block}
+.legpop .lg{margin:3px 0}.legpop span{margin-right:10px;white-space:nowrap}.legpop i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.legpop .barc{width:80px;height:9px;border-radius:2px;display:inline-block;vertical-align:-1px;margin:0 4px}
+.work{position:absolute;top:12px;right:136px;left:12px;max-height:calc(100% - 190px);overflow:auto;z-index:4;font:11.5px/1.5 var(--f-body);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.work .wh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.work .wh .chip{flex:0}
+.work .why{padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--warn) 14%,transparent);margin-bottom:8px}
+.work .wgrid{display:grid;grid-template-columns:minmax(0,1.6fr) auto minmax(0,1fr) auto minmax(0,1.4fr) auto minmax(0,.7fr);gap:6px;align-items:start}
+.work .arr{align-self:center;font-size:18px;color:var(--muted)}
+.work .wb{border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}.work .wt{font-weight:600;margin-bottom:4px}.work .wt i{font-weight:400;color:var(--muted)}
+.work p{margin:0 0 6px}.work table{border-collapse:collapse;width:100%;font:10.5px/1.35 var(--f-mono)}.work td{padding:2px 4px 2px 0;border-bottom:1px dashed var(--line)}
+.work td i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}.work tr.off{opacity:.45}.work tr.win td{font-weight:700;background:color-mix(in srgb,var(--warn) 18%,transparent)}
+.work .num{text-align:right;white-space:nowrap}.work .bad{color:var(--bad)}.work .mut{color:var(--muted)}
+@media (max-width:1300px){.work .wgrid{grid-template-columns:1fr}.work .arr{transform:rotate(90deg);justify-self:center}}
