@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# sensorlab-update — nieuwe versie van de labopost (Docker-image) installeren en starten.
+#   sensorlab-update            USB-stick zoeken, anders online (Docker Hub) als er internet is; daarna starten
+#   sensorlab-update --boot     idem, bij het opstarten (stil als er niets te doen is)
+#   sensorlab-update --tag v1.2 een bepaalde versie ophalen en starten (terugzetten). Blijvend: TAG= in sensorlab.conf
+#   sensorlab-update --usb      enkel USB-stick
+#   sensorlab-update --status   welke versie draait er
+# USB-stick: een bestand sensorlab-update.tar in de root van de stick (maken op een pc met internet:
+#   docker pull --platform linux/arm64 jeremylebon/sensorlab-pi:latest
+#   docker save -o sensorlab-update.tar jeremylebon/sensorlab-pi:latest )
+set -uo pipefail
+cd /opt/sensorlab
+set -a; . ./.env 2>/dev/null; set +a
+IMG="${SENSORLAB_IMAGE:-jeremylebon/sensorlab-pi}"; TAG="${SENSORLAB_TAG:-latest}"
+MODE=all; QUIET=0
+while [[ $# -gt 0 ]]; do case "$1" in
+  --boot) QUIET=1; shift;; --usb) MODE=usb; shift;; --online) MODE=online; shift;;
+  --tag) TAG="$2"; MODE=online; shift 2;;
+  --status) docker inspect sensorlab --format '{{.Config.Image}} · versie {{index .Config.Labels "org.opencontainers.image.version"}} · gestart {{.State.StartedAt}}' 2>/dev/null \
+              || echo "container draait niet"; exit 0;;
+  *) echo "onbekende optie: $1"; exit 1;; esac; done
+export SENSORLAB_IMAGE="$IMG" SENSORLAB_TAG="$TAG"
+say(){ echo "sensorlab-update: $*"; logger -t sensorlab-update "$*" 2>/dev/null || true; }
+led(){ echo "$1" > /sys/class/leds/ACT/trigger 2>/dev/null || true; }   # heartbeat = bezig, terug naar mmc0 = klaar
+done_led(){ led mmc0; }
+UPDATED=0
+
+# 1. USB-stick met sensorlab-update.tar
+if [[ $MODE != online ]]; then
+  for dev in /dev/sd?1 /dev/sd?; do
+    [[ -b $dev ]] || continue
+    MNT=$(findmnt -n -o TARGET "$dev" 2>/dev/null); TMP=""
+    if [[ -z $MNT ]]; then TMP=$(mktemp -d); mount -o ro "$dev" "$TMP" 2>/dev/null || { rmdir "$TMP"; continue; }; MNT=$TMP; fi
+    if [[ -f $MNT/sensorlab-update.tar ]]; then
+      led heartbeat; say "update van USB-stick ($dev)"
+      if docker load -i "$MNT/sensorlab-update.tar"; then UPDATED=1; say "USB-update geladen"; else say "USB-update mislukt"; fi
+    fi
+    [[ -n $TMP ]] && { umount "$TMP"; rmdir "$TMP"; }
+    [[ $UPDATED = 1 ]] && break
+  done
+fi
+
+# 2. online, als er internet is (bv. ethernetkabel naar het schoolnetwerk)
+if [[ $UPDATED = 0 && $MODE != usb ]]; then
+  if curl -fsS --max-time 4 -o /dev/null https://registry-1.docker.io/v2/ 2>/dev/null || [[ $? = 22 ]]; then
+    led heartbeat; say "online: $IMG:$TAG ophalen"
+    if docker compose pull -q; then UPDATED=1; else say "ophalen mislukt"; fi
+  else
+    [[ $QUIET = 1 ]] || say "geen internet en geen USB-stick met sensorlab-update.tar"
+  fi
+fi
+
+# 3. starten (ook zonder update: de container moet altijd draaien)
+docker compose up -d --remove-orphans >/dev/null 2>&1 || say "starten mislukt: docker compose up"
+[[ $UPDATED = 1 ]] && { docker image prune -f >/dev/null 2>&1; say "bijgewerkt: versie $(docker inspect sensorlab --format '{{index .Config.Labels "org.opencontainers.image.version"}}' 2>/dev/null)"; }
+done_led
+exit 0

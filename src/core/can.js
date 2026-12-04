@@ -15,12 +15,17 @@
    Enkel met ?can in de URL (of de knop Verbinden): frames via een WebSocket naar de brug op de Raspberry Pi
    (pi/bridge.py), die ze op can0 zet. Zonder ?can maakt de pagina geen enkele verbinding (Toledo, GitHub Pages).
 
+   In het labo (pagina van de Pi geladen): de brug stuurt de configuratie van de post (postnummer, rol = sensor).
+   De pagina kiest dan die sensor en zendt enkel zijn frames. Eén laptop bestuurt de post, andere laptops kijken mee
+   tot ze de besturing overnemen. Diagnose voor de docent: /diag op de Pi.
+
    Omgekeerd: het display (CR1140) kan het frame SIM_BESTURING (ID 0x100) sturen om te rijden,
    regen, mist, stof of nat wegdek te schakelen. */
 import {$,nl,toast} from './util.js';
 import {S,F} from './state.js';
 import {SENSORS} from './sensors.js';
-import {setDriving,syncControls} from './ui.js';
+import {setDriving,syncControls,showSensorTab} from './ui.js';
+import {setLayout} from './layout.js';
 import {updateFog} from './weather.js';
 import {themeColors} from './scene.js';
 
@@ -72,25 +77,37 @@ function applyControl(data){
 }
 
 /* ---------- WebSocket naar de brug ---------- */
-const C={url:null,ws:null,state:'uit',info:'',tx:0,rx:0,retry:0};
+const C={url:null,ws:null,state:'uit',info:'',tx:0,rx:0,retry:0,post:null,rol:null,rolLabel:'',ctl:null,clients:0,roleSet:false};
+// pagina van de Pi (http): de brug luistert op dezelfde host op /ws; geopend als bestand: ws://localhost:8765
+const onPi=()=>/^https?:$/.test(location.protocol);
+const defUrl=()=>onPi()?(location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/ws':'ws://'+(location.hostname||'localhost')+':8765';
 function wantedUrl(){
   const q=new URLSearchParams(location.search);if(!q.has('can'))return null;
   const v=q.get('can');if(v&&/^wss?:\/\//.test(v))return v;
-  return 'ws://'+(location.hostname||'localhost')+':8765';
+  return defUrl();
 }
 function connect(url){
   C.url=url;C.state='verbinden…';
   let ws;try{ws=new WebSocket(url);}catch{C.state='fout';return;}
   C.ws=ws;
-  ws.onopen=()=>{C.state='verbonden';toast('CAN-brug verbonden');};
+  ws.onopen=()=>{C.state='verbonden';toast('CAN-brug verbonden');
+    ws.send(JSON.stringify({type:'hello',ua:navigator.userAgent,frames:canSensors().flatMap(s=>s.can.frames.map(fr=>[fr.id,fr.name,s.can.hz]))}));};
   ws.onclose=()=>{if(C.ws!==ws)return;C.ws=null;C.state='niet verbonden';clearTimeout(C.retry);C.retry=setTimeout(()=>{if(C.url)connect(C.url);},2000);};
   ws.onerror=()=>{};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch{return;}
     if(m.type==='status'){C.info=m.text||'';return;}
+    if(m.type==='config'){applyPost(m);return;}
+    if(m.type==='role'){C.ctl=m.ctl;C.clients=m.clients;renderPane();return;}
     if(!Array.isArray(m.data))return;
     C.rx++;const id=m.id>>>0;rxSeen.set(id,{id,ext:!!m.ext,data:m.data.slice(0,8),t:performance.now()});
     if(!m.ext&&id===RX.id)applyControl(m.data);};
 }
+// rol van de post: die sensor kiezen en zijn venster tonen (één keer, daarna mag de student zelf rondkijken)
+function applyPost(m){const ch=m.rol!==C.rol;C.post=m.post;C.rol=m.rol;C.rolLabel=m.rolLabel||m.rol;
+  const b=document.getElementById('postBadge')||Object.assign(document.createElement('span'),{id:'postBadge',className:'postbadge'});
+  b.textContent='Post '+(m.post||'?')+' · '+C.rolLabel;document.querySelector('header .brand')?.appendChild(b);
+  if(ch&&m.rol&&m.rol!=='alle'&&SENSORS.some(s=>s.id===m.rol)){showSensorTab(m.rol);if(!C.roleSet||ch)setLayout(['world',m.rol]);C.roleSet=true;toast('Post '+(m.post||'?')+': '+C.rolLabel);}
+  renderPane();}
 function disconnect(){C.url=null;clearTimeout(C.retry);if(C.ws){const w=C.ws;C.ws=null;w.close();}C.state='uit';}
 function send(id,data){if(C.ws&&C.ws.readyState===1){C.ws.send(JSON.stringify({id,ext:false,data}));C.tx++;}}
 
@@ -99,6 +116,7 @@ const last=new Map(),latest=new Map(),rxSeen=new Map();
 const canSensors=()=>SENSORS.filter(s=>s.can);
 export function canTick(now){
   for(const s of canSensors()){
+    const mine=!C.rol||C.rol==='alle'||s.id===C.rol;   // labo: enkel de frames van de sensor van deze post op de bus
     const hz=(s.can.rate&&s.can.rate())||s.can.hz,t=last.get(s.id)||0;
     if(now-t<1000/hz)continue;
     last.set(s.id,now);
@@ -106,7 +124,7 @@ export function canTick(now){
     for(const fr of s.can.frames){
       const id=fr.id,{data,raw}=encode(fr,vals[fr.name]);
       latest.set(id,{fr,s,data,raw,vals:vals[fr.name]||{},hz});
-      send(id,data);
+      if(mine&&!(onPi()&&C.state==='verbonden'&&C.post===null))send(id,data);   // labo: eerst de rol van de post kennen
     }
   }
   if(now-lastUi>250){lastUi=now;renderPane();}
@@ -124,12 +142,14 @@ export function buildCanPane(){
     <p class="hint">Zo zet een sensor-ECU zijn metingen op de bus: geen puntenwolk, maar een paar getallen per frame. Gewone CAN met een 11-bit ID per frame. Een waarde van 2 bytes staat met de laagste byte eerst (Intel): <span class="f">raw = byte0 + 256·byte1</span>, <span class="f">fysisch = raw × schaal</span>. Signed waarden zijn two's complement (0xFFFF = −1). 0xFFFF (of 0x8000 bij signed) betekent <i>geen meting</i>.</p>
     <div class="canbar"><span id="canState" class="pill"></span><button class="act" id="canBtn"></button><button class="act sec" id="dbcBtn" title="Frame-beschrijving voor PCAN-View, CANalyzer, Busmaster …">DBC downloaden</button></div>
     <p class="hint" id="canInfo"></p>
+    <div class="canbar" id="canPost" hidden><span id="canRole" class="pill"></span><button class="act" id="canTake">Besturing overnemen</button><a class="act sec" id="canDiag" href="/diag" target="_blank" rel="noopener">Diagnose (docent)</a></div>
   </section>
   <section><h2>Verzonden frames</h2><p class="hint">Klik op een frame voor de indeling: welke bytes, schaal en of de waarde signed is.</p><div id="canTx"><p class="hint">Nog geen frames.</p></div></section>
   <section><h2>Ontvangen frames</h2><div id="canRx"></div>
     <details class="canlay"><summary>${RX.name} · ID 0x100 — ${RX.desc}</summary><table>${layoutRows(RX)}</table></details>
   </section>`;
-  $('canBtn').addEventListener('click',()=>{if(C.url)disconnect();else connect(wantedUrl()||'ws://'+(location.hostname||'localhost')+':8765');renderPane();});
+  $('canBtn').addEventListener('click',()=>{if(C.url)disconnect();else connect(wantedUrl()||defUrl());renderPane();});
+  $('canTake').addEventListener('click',()=>{if(C.ws&&C.ws.readyState===1)C.ws.send(JSON.stringify({type:'take'}));});
   $('dbcBtn').addEventListener('click',downloadDbc);
   renderPane();
 }
@@ -137,6 +157,9 @@ function renderPane(){
   const st=$('canState');if(!st)return;
   st.textContent='brug: '+C.state;st.className='pill '+(C.state==='verbonden'?'ok':C.url?'lo':'no');
   $('canBtn').textContent=C.url?'Verbreken':'Verbinden';
+  const pp=$('canPost');pp.hidden=!(C.state==='verbonden'&&C.post!==null);
+  if(!pp.hidden){const r=$('canRole');r.textContent='Post '+(C.post||'?')+' · '+C.rolLabel+' · '+(C.ctl?'jij bestuurt deze post':C.ctl===false?'kijker: een andere laptop bestuurt':'wacht op de eerste frames')+(C.clients>1?' · '+C.clients+' laptops':'');
+    r.className='pill '+(C.ctl?'ok':'lo');$('canTake').hidden=C.ctl!==false;$('canDiag').hidden=!onPi();}
   $('canInfo').textContent=C.url?(C.url+(C.info?' · '+C.info:'')+' · '+C.tx+' verzonden, '+C.rx+' ontvangen'):'Niet verbonden: de frames worden enkel hier getoond. In het labo opent de Raspberry Pi de simulator met ?can in de adresbalk.';
   // frames: eenmaal opbouwen, daarna enkel de waarden bijwerken (anders gaat een klik op een frame verloren)
   const tx=$('canTx');
@@ -179,4 +202,4 @@ function downloadDbc(){
 
 export function initCan(){buildCanPane();const u=wantedUrl();if(u)connect(u);}
 export const canLayout=()=>[...canSensors().flatMap(s=>s.can.frames.map(fr=>({sensor:s.can.label,hz:s.can.hz,...fr}))),{sensor:'Display → simulator',hz:null,...RX}];
-export const canDebug=()=>({C:{...C,ws:!!C.ws},layout:canLayout(),latest:[...latest].map(([id,f])=>({id,name:f.fr.name,data:f.data,vals:f.vals})),dbc:dbcText()});
+export const canDebug=()=>({C:{...C,ws:!!C.ws,url:C.url},layout:canLayout(),latest:[...latest].map(([id,f])=>({id,name:f.fr.name,data:f.data,vals:f.vals})),dbc:dbcText()});

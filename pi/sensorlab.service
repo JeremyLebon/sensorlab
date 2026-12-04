@@ -1,0 +1,13 @@
+[Unit]
+Description=sensorlab: update zoeken (USB-stick of online) en de container starten
+After=docker.service sensorlab-apply.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sensorlab-update --boot
+RemainAfterExit=yes
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

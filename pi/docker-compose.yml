@@ -1,0 +1,17 @@
+# pi/docker-compose.yml — op de Pi in /opt/sensorlab. Image en tag komen uit /opt/sensorlab/.env, dat
+# sensorlab-apply schrijft uit sensorlab.conf (IMAGE=, TAG=).
+services:
+  sensorlab:
+    image: ${SENSORLAB_IMAGE:-jeremylebon/sensorlab-pi}:${SENSORLAB_TAG:-latest}
+    container_name: sensorlab
+    network_mode: host          # can0 en wlan0 van de Pi zelf
+    cap_add: [NET_ADMIN]        # bitrate van can0 instellen vanuit de diagnosepagina
+    restart: unless-stopped
+    volumes:
+      - /boot/firmware/sensorlab.conf:/etc/sensorlab/sensorlab.conf:ro
+      - sensorlab-data:/var/lib/sensorlab     # wijzigingen van de diagnosepagina (rol, bitrate)
+    logging:
+      driver: local
+      options: {max-size: 2m, max-file: "2"}
+volumes:
+  sensorlab-data: {}

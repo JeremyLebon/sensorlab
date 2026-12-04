@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sensorlab · diagnose</title>
+<style>
+/* diagnosepagina van een labopost (geserveerd door pi/bridge.py op /diag). Geen externe bestanden. */
+:root{--bg:#f6f7f8;--card:#fff;--fg:#14181c;--muted:#5d6873;--line:#dde2e7;--ok:#1f9d55;--warn:#c77d00;--bad:#d1343b;--mono:ui-monospace,"JetBrains Mono",Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#101418;--card:#171c21;--fg:#e8ecef;--muted:#93a0ab;--line:#2a323a}}
+*{box-sizing:border-box}html{scrollbar-gutter:stable}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{margin:0;font-size:20px}header .sub{color:var(--muted);font:12px var(--mono)}header a{margin-left:auto;color:inherit}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;padding:16px 20px;max-width:1500px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+section.wide{grid-column:1/-1}h2{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font:12.5px/1.5 var(--mono)}td,th{text-align:left;padding:3px 8px 3px 0;border-bottom:1px dashed var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+.chk{display:grid;grid-template-columns:26px 1fr;gap:2px 8px;align-items:start}.chk div{padding:4px 0;border-bottom:1px dashed var(--line)}
+.i{font-weight:700;text-align:center}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mut{color:var(--muted)}
+.big{font-size:15px;font-weight:600;padding:8px 10px;border-radius:6px;margin-bottom:10px}
+.big.ok{background:color-mix(in srgb,var(--ok) 14%,transparent)}.big.warn{background:color-mix(in srgb,var(--warn) 16%,transparent)}.big.bad{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+form{display:grid;grid-template-columns:max-content 1fr;gap:8px 12px;align-items:center}form button{grid-column:2;justify-self:start}
+select,input,button{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg)}button{cursor:pointer;background:var(--fg);color:var(--card)}
+.hint{color:var(--muted);font-size:12.5px}code{font:12px var(--mono)}
+</style>
+</head>
+<body>
+<header><h1 id="title">Sensorlab · diagnose</h1><span class="sub" id="sub">verbinden…</span><a href="/sensorlab.html?can">→ simulator</a></header>
+<main>
+  <section><h2>Controles</h2><div id="sum"></div><div class="chk" id="chk"></div></section>
+  <section><h2>CAN-bus</h2><div id="can"></div></section>
+  <section class="wide"><h2>Frames van de simulator naar de bus</h2><div id="fout"></div>
+    <p class="hint">Periode = vast zendritme van de brug (frequentie uit de simulator). Opgevangen = keren dat de brug de laatste waarde herhaalde omdat er nog geen nieuwe van de laptop was (wifi of een trage laptop). Na 1 s zonder nieuw frame stopt de brug met dat ID (time-out voor het display).</p></section>
+  <section><h2>Frames van andere nodes (display)</h2><div id="fin"></div></section>
+  <section><h2>Laptops</h2><div id="cli"></div></section>
+  <section><h2>Raspberry Pi en wifi</h2><div id="pi"></div></section>
+  <section><h2>Instellingen van deze post</h2>
+    <form id="cfg">
+      <label for="rol">Rol</label><select id="rol">
+        <option value="lidar">Lidar</option><option value="radar">Radar</option><option value="ultra">Ultrasoon</option>
+        <option value="gnss">GNSS + odometrie</option><option value="imu">IMU</option><option value="cam">Camera</option><option value="alle">Alle sensoren</option></select>
+      <label for="br">CAN-bitrate</label><select id="br"><option value="125000">125 kbit/s</option><option value="250000">250 kbit/s</option><option value="500000">500 kbit/s</option><option value="1000000">1 Mbit/s</option></select>
+      <label for="pin">Docentencode</label><input id="pin" type="password" autocomplete="off">
+      <button type="submit">Opslaan</button>
+    </form>
+    <p class="hint" id="cfgmsg">Werkt meteen, zonder herstart. Postnummer, wifinaam, kanaal, wachtwoord en code staan in <code>sensorlab.conf</code> op de bootpartitie van de SD-kaart.</p></section>
+  <section class="wide"><h2>Veelvoorkomende fouten</h2><table>
+    <tr><th>Wat je ziet</th><th>Waarschijnlijke oorzaak</th></tr>
+    <tr><td>can0 niet gevonden</td><td>HAT niet goed op de header, of de overlay ontbreekt in <code>/boot/firmware/config.txt</code> (<code>dtoverlay=seeed-can-fd-hat-v2</code>). Opnieuw <code>setup.sh</code> draaien.</td></tr>
+    <tr><td>ERROR-PASSIVE of zendfouten "geen ACK"</td><td>Geen andere node die het frame bevestigt: display uit, CAN-kabel los, CAN-H en CAN-L omgewisseld, of een andere bitrate op het display.</td></tr>
+    <tr><td>BUS-OFF</td><td>Veel fouten na elkaar: kortsluiting, verkeerde bitrate, geen afsluiting. De brug herstart de controller na 100 ms.</td></tr>
+    <tr><td>Niets van het display ontvangen</td><td>Het displayprogramma zendt <code>SIM_BESTURING</code> (0x100) niet, of de bitrate verschilt. Meet de afsluiting: tussen CAN-H en CAN-L hoort ±60 Ω (twee keer 120 Ω).</td></tr>
+    <tr><td>Laptop verbonden, maar geen frames</td><td>Ander venster of tabblad zonder <code>?can</code>, of de laptop is kijker: in het tabblad CAN op "Besturing overnemen" klikken.</td></tr>
+    <tr><td>Onderspanning gehad</td><td>De 5V-voeding of de kabel naar de Pi is te zwak (de Pi 5 wil 5 V / 5 A). Kortere, dikkere kabel of de 5V-uitgang van de RD-65A iets hoger zetten.</td></tr>
+  </table></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),hex=n=>'0x'+n.toString(16).toUpperCase().padStart(3,'0');
+const nl=(x,d=1)=>x==null?'—':Number(x).toFixed(d).replace('.',','),dur=s=>s==null?'—':s<120?s+' s':s<7200?Math.round(s/60)+' min':Math.round(s/3600)+' u';
+const I={ok:'✓',warn:'!',bad:'✗',mut:'·'};
+let first=true;
+function checks(d){const c=[],add=(l,t,h)=>c.push([l,t,h]),C=d.can,L=C.link,P=d.pi||{},ctl=d.clients.find(x=>x.ctl);
+  add('ok','Brug draait','versie '+d.version+' · '+dur(d.uptime_s));
+  if(C.interface!=='socketcan')add('warn','Test-interface '+C.interface+':'+C.channel,'geen echte CAN-bus');
+  else if(!L)add('bad',C.channel+' niet gevonden','HAT of overlay: zie onderaan');
+  else{if(!L.up)add('bad',C.channel+' staat uit',C.bitrate_err||'');
+    const st=L.state||'?';add(st==='ERROR-ACTIVE'?'ok':st==='BUS-OFF'?'bad':'warn','Controller: '+st,st==='ERROR-ACTIVE'?'geen fouten':st==='ERROR-PASSIVE'?'meestal: geen ACK (geen andere node, kabel, bitrate)':st==='BUS-OFF'?'te veel fouten: kortsluiting, bitrate, afsluiting':'foutteller '+L.berr_tx+'/'+L.berr_rx);
+    add(L.bitrate===d.config.bitrate?'ok':'bad','Bitrate '+nl((L.bitrate||0)/1000,0)+' kbit/s',L.bitrate===d.config.bitrate?'zoals ingesteld':'ingesteld: '+d.config.bitrate/1000+' kbit/s'+(C.bitrate_err?' · '+C.bitrate_err:''));}
+  if(C.last_err_age_s!=null&&C.last_err_age_s<5)add('bad','Zendfouten',C.last_err+' (staat het display aan, zit de kabel goed?)');
+  else if(C.tx>0)add('ok','Zenden lukt',C.tx+' frames verzonden'+(C.tx_err?' · '+C.tx_err+' fouten eerder':''));
+  else add('warn','Nog niets verzonden','er bestuurt nog geen laptop');
+  if(C.display_age_s!=null&&C.display_age_s<3)add('ok','Display op de bus','SIM_BESTURING '+nl(C.display_age_s)+' s geleden');
+  else if(C.frames_in.some(f=>f.age_ms<3000))add('warn','Andere node zendt, maar geen SIM_BESTURING (0x100)','controleer het displayprogramma');
+  else add('warn','Niets ontvangen van het display','display aan? kabel? bitrate? afsluiting 120 Ω?');
+  if(!d.clients.length)add('warn','Geen laptop verbonden','surf naar http://'+location.host);
+  else if(ctl&&ctl.last_rx_ms!=null&&ctl.last_rx_ms<1500)add('ok','Laptop bestuurt de post',ctl.ip+(d.clients.length>1?' · '+(d.clients.length-1)+' kijker(s)':''));
+  else if(ctl)add('warn','Bestuurder zendt niets','laptop '+ctl.ip+': tabblad gesloten of slaapstand?');
+  else add('warn','Laptop verbonden, niemand bestuurt','de eerste laptop die frames zendt, bestuurt');
+  if(C.filtered)add('mut','Frames buiten de rol niet doorgelaten',C.filtered+'× (rol: '+d.config.rolLabel+')');
+  if(C.load_pct!=null)add(C.load_pct<50?'ok':C.load_pct<80?'warn':'bad','Busbelasting '+nl(C.load_pct)+' %','');
+  if(P.temp!=null)add(P.temp<70?'ok':P.temp<80?'warn':'bad','Temperatuur '+nl(P.temp)+' °C','');
+  if(P.throttled!=null){const t=P.throttled;add(t&0x5?'bad':t&0x50000?'warn':'ok',t&0x1?'Onderspanning NU':t&0x4?'Pi vertraagd (temperatuur of spanning)':t&0x50000?'Onderspanning gehad sinds het opstarten':'Voeding in orde','code 0x'+t.toString(16));}
+  if(d.wifi)add(d.wifi.mode==='AP'?'ok':'warn','Wifi: '+(d.wifi.ssid||'—'),(d.wifi.mode==='AP'?'access point':'modus '+d.wifi.mode)+' · kanaal '+(d.wifi.channel||'—')+' · '+(d.wifi.stations??'—')+' verbonden');
+  if(P.disk_free_gb!=null&&P.disk_free_gb<1)add('warn','Weinig vrije schijfruimte',nl(P.disk_free_gb)+' GB');
+  return c;}
+function tbl(head,rows){return '<table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>';}
+function render(d){
+  const c=checks(d),worst=c.some(x=>x[0]==='bad')?'bad':c.some(x=>x[0]==='warn')?'warn':'ok';
+  $('title').textContent='Post '+(d.config.post||'?')+' · '+d.config.rolLabel;document.title='Post '+(d.config.post||'?')+' · diagnose';
+  $('sub').textContent=(d.pi&&d.pi.host||'')+' · '+d.version+' · '+new Date().toLocaleTimeString('nl-BE');
+  $('sum').className='big '+worst;$('sum').textContent=worst==='ok'?'Alles in orde':worst==='warn'?'Werkt, met aandachtspunten':'Er is een fout';
+  $('chk').innerHTML=c.map(([l,t,h])=>'<span class="i '+l+'">'+I[l]+'</span><div><b>'+t+'</b>'+(h?' <span class="mut">— '+h+'</span>':'')+'</div>').join('');
+  const C=d.can,L=C.link||{};
+  $('can').innerHTML=tbl(['',''],[['interface',C.interface+':'+C.channel],['toestand',L.state||'—'],['bitrate',L.bitrate?L.bitrate/1000+' kbit/s':'—'],
+    ['foutteller tx / rx',(L.berr_tx??'—')+' / '+(L.berr_rx??'—')],['pakketten tx / rx',(L.tx_packets??C.tx)+' / '+(L.rx_packets??C.rx)],
+    ['fouten tx / rx',(L.tx_errors??C.tx_err)+' / '+(L.rx_errors??'—')],['herstarts · bus-off',(L.restarts??'—')+' · '+(L.bus_off??'—')],
+    ['laatste zendfout',C.last_err?C.last_err+' ('+C.last_err_age_s+' s geleden)':'geen'],['busbelasting',nl(C.load_pct)+' %']]);
+  $('fout').innerHTML=C.frames_out.length?tbl(['ID','naam','periode','verzonden','opgevangen','laatste van laptop','status'],C.frames_out.map(f=>[hex(f.id),f.name||'—',f.period_ms?f.period_ms+' ms':'—',f.n,f.held,f.age_ms+' ms',f.active?'<span class="ok">actief</span>':'<span class="warn">time-out</span>'])):'<p class="mut">Nog geen frames: er bestuurt geen laptop.</p>';
+  $('fin').innerHTML=C.frames_in.length?tbl(['ID','naam','Hz','geleden','data'],C.frames_in.map(f=>[hex(f.id),f.name||'—',nl(f.hz),nl(f.age_ms/1000)+' s',(f.data||[]).map(b=>b.toString(16).padStart(2,'0')).join(' ')])):'<p class="mut">Niets ontvangen.</p>';
+  $('cli').innerHTML=d.clients.length?tbl(['laptop','rol','verbonden','frames','laatste'],d.clients.map(x=>[x.ip+'<br><span class="mut">'+(x.ua.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)||[''])[0]+'</span>',x.ctl?'<b>bestuurder</b>':'kijker',dur(x.since_s),x.rx,x.last_rx_ms==null?'—':x.last_rx_ms+' ms'])):'<p class="mut">Geen laptop verbonden.</p>';
+  const P=d.pi||{},W=d.wifi||{};
+  $('pi').innerHTML=tbl(['',''],[['model',P.model||'—'],['temperatuur',nl(P.temp)+' °C'],['belasting CPU',nl(P.load,2)],['geheugen vrij',(P.mem_free_mb??'—')+' / '+(P.mem_total_mb??'—')+' MB'],
+    ['schijf vrij',nl(P.disk_free_gb)+' GB'],['aan sinds',dur(P.uptime_s)],['wifi',(W.ssid||d.config.ssid||'—')+' · kanaal '+(W.channel||d.config.kanaal||'—')+' · '+(W.stations??'—')+' verbonden']]);
+  if(first){$('rol').value=d.config.rol;$('br').value=String(d.config.bitrate);$('pin').placeholder=d.config.pin_set?'code uit sensorlab.conf':'geen code ingesteld';first=false;}
+}
+async function tick(){try{const r=await fetch('/api/status',{cache:'no-store'});render(await r.json());}catch(e){$('sum').className='big bad';$('sum').textContent='Geen verbinding met de brug';$('sub').textContent=String(e);}}
+$('cfg').addEventListener('submit',async e=>{e.preventDefault();
+  try{const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rol:$('rol').value,bitrate:+$('br').value,pin:$('pin').value})}),j=await r.json();
+    $('cfgmsg').textContent=j.ok?'Opgeslagen: '+j.msg+(j.saved?'':' (niet bewaard na herstart)'):'Niet opgeslagen: '+j.err;}catch(err){$('cfgmsg').textContent='Fout: '+err;}});
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# sensorlab.conf — instellingen van één labopost.
+# Staat op de bootpartitie van de SD-kaart (/boot/firmware/sensorlab.conf): steek de kaart in een pc en pas aan.
+# Na een wijziging: Pi herstarten. Rol en bitrate kan de docent ook op http://<post>/diag aanpassen (met de code).
+
+POST=1                  # nummer van de post: hostnaam post1, getoond op de pagina
+ROL=lidar               # lidar | radar | ultra | gnss | imu | cam | alle  (welke sensor deze post op de bus zet)
+BITRATE=500000          # CAN-bitrate: 125000 | 250000 | 500000 | 1000000
+PIN=1234                # docentencode voor de instellingen op /diag (leeg = geen code)
+# geen # gebruiken in waarden: alles na # is commentaar
+
+# wifi: elke post is een access point. Elke post een eigen kanaal:
+#   5 GHz zonder radardetectie: 36 40 44 48 · 2,4 GHz: 1 6 11
+SSID=sensorlab-post1
+WACHTWOORD=sensorlab1   # minstens 8 tekens
+KANAAL=36
+LAND=BE
+ADRES=10.42.0.1         # adres van de Pi; studenten surfen naar http://10.42.0.1 of http://sensorlab.lan
+
+# updates (sensorlab-update): image op Docker Hub
+IMAGE=jeremylebon/sensorlab-pi
+TAG=latest

@@ -174,6 +174,9 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 
 .stage .hud{max-width:calc(100% - 150px)}
 
+.postbadge{margin-left:12px;padding:2px 8px;border-radius:5px;background:var(--fg);color:var(--surface);font:600 12px var(--f-mono);white-space:nowrap}
+#canPost a.act{text-decoration:none;display:inline-flex;align-items:center}
+
 </style>
 <script type="importmap">
 { "imports": {
@@ -6843,13 +6846,15 @@ function applyControl(data) {
     syncControls();
   }
 }
-var C4 = { url: null, ws: null, state: "uit", info: "", tx: 0, rx: 0, retry: 0 };
+var C4 = { url: null, ws: null, state: "uit", info: "", tx: 0, rx: 0, retry: 0, post: null, rol: null, rolLabel: "", ctl: null, clients: 0, roleSet: false };
+var onPi = () => /^https?:$/.test(location.protocol);
+var defUrl = () => onPi() ? (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/ws" : "ws://" + (location.hostname || "localhost") + ":8765";
 function wantedUrl() {
   const q = new URLSearchParams(location.search);
   if (!q.has("can")) return null;
   const v = q.get("can");
   if (v && /^wss?:\/\//.test(v)) return v;
-  return "ws://" + (location.hostname || "localhost") + ":8765";
+  return defUrl();
 }
 function connect(url) {
   C4.url = url;
@@ -6865,6 +6870,7 @@ function connect(url) {
   ws.onopen = () => {
     C4.state = "verbonden";
     toast("CAN-brug verbonden");
+    ws.send(JSON.stringify({ type: "hello", ua: navigator.userAgent, frames: canSensors().flatMap((s) => s.can.frames.map((fr) => [fr.id, fr.name, s.can.hz])) }));
   };
   ws.onclose = () => {
     if (C4.ws !== ws) return;
@@ -6888,12 +6894,38 @@ function connect(url) {
       C4.info = m2.text || "";
       return;
     }
+    if (m2.type === "config") {
+      applyPost(m2);
+      return;
+    }
+    if (m2.type === "role") {
+      C4.ctl = m2.ctl;
+      C4.clients = m2.clients;
+      renderPane();
+      return;
+    }
     if (!Array.isArray(m2.data)) return;
     C4.rx++;
     const id = m2.id >>> 0;
     rxSeen.set(id, { id, ext: !!m2.ext, data: m2.data.slice(0, 8), t: performance.now() });
     if (!m2.ext && id === RX.id) applyControl(m2.data);
   };
+}
+function applyPost(m2) {
+  const ch = m2.rol !== C4.rol;
+  C4.post = m2.post;
+  C4.rol = m2.rol;
+  C4.rolLabel = m2.rolLabel || m2.rol;
+  const b = document.getElementById("postBadge") || Object.assign(document.createElement("span"), { id: "postBadge", className: "postbadge" });
+  b.textContent = "Post " + (m2.post || "?") + " \xB7 " + C4.rolLabel;
+  document.querySelector("header .brand")?.appendChild(b);
+  if (ch && m2.rol && m2.rol !== "alle" && SENSORS.some((s) => s.id === m2.rol)) {
+    showSensorTab(m2.rol);
+    if (!C4.roleSet || ch) setLayout(["world", m2.rol]);
+    C4.roleSet = true;
+    toast("Post " + (m2.post || "?") + ": " + C4.rolLabel);
+  }
+  renderPane();
 }
 function disconnect() {
   C4.url = null;
@@ -6917,6 +6949,7 @@ var rxSeen = /* @__PURE__ */ new Map();
 var canSensors = () => SENSORS.filter((s) => s.can);
 function canTick(now) {
   for (const s of canSensors()) {
+    const mine = !C4.rol || C4.rol === "alle" || s.id === C4.rol;
     const hz = s.can.rate && s.can.rate() || s.can.hz, t = last.get(s.id) || 0;
     if (now - t < 1e3 / hz) continue;
     last.set(s.id, now);
@@ -6924,7 +6957,7 @@ function canTick(now) {
     for (const fr of s.can.frames) {
       const id = fr.id, { data, raw } = encode(fr, vals[fr.name]);
       latest.set(id, { fr, s, data, raw, vals: vals[fr.name] || {}, hz });
-      send(id, data);
+      if (mine && !(onPi() && C4.state === "verbonden" && C4.post === null)) send(id, data);
     }
   }
   if (now - lastUi > 250) {
@@ -6947,6 +6980,7 @@ function buildCanPane() {
     <p class="hint">Zo zet een sensor-ECU zijn metingen op de bus: geen puntenwolk, maar een paar getallen per frame. Gewone CAN met een 11-bit ID per frame. Een waarde van 2 bytes staat met de laagste byte eerst (Intel): <span class="f">raw = byte0 + 256\xB7byte1</span>, <span class="f">fysisch = raw \xD7 schaal</span>. Signed waarden zijn two's complement (0xFFFF = \u22121). 0xFFFF (of 0x8000 bij signed) betekent <i>geen meting</i>.</p>
     <div class="canbar"><span id="canState" class="pill"></span><button class="act" id="canBtn"></button><button class="act sec" id="dbcBtn" title="Frame-beschrijving voor PCAN-View, CANalyzer, Busmaster \u2026">DBC downloaden</button></div>
     <p class="hint" id="canInfo"></p>
+    <div class="canbar" id="canPost" hidden><span id="canRole" class="pill"></span><button class="act" id="canTake">Besturing overnemen</button><a class="act sec" id="canDiag" href="/diag" target="_blank" rel="noopener">Diagnose (docent)</a></div>
   </section>
   <section><h2>Verzonden frames</h2><p class="hint">Klik op een frame voor de indeling: welke bytes, schaal en of de waarde signed is.</p><div id="canTx"><p class="hint">Nog geen frames.</p></div></section>
   <section><h2>Ontvangen frames</h2><div id="canRx"></div>
@@ -6954,8 +6988,11 @@ function buildCanPane() {
   </section>`;
   $("canBtn").addEventListener("click", () => {
     if (C4.url) disconnect();
-    else connect(wantedUrl() || "ws://" + (location.hostname || "localhost") + ":8765");
+    else connect(wantedUrl() || defUrl());
     renderPane();
+  });
+  $("canTake").addEventListener("click", () => {
+    if (C4.ws && C4.ws.readyState === 1) C4.ws.send(JSON.stringify({ type: "take" }));
   });
   $("dbcBtn").addEventListener("click", downloadDbc);
   renderPane();
@@ -6966,6 +7003,15 @@ function renderPane() {
   st3.textContent = "brug: " + C4.state;
   st3.className = "pill " + (C4.state === "verbonden" ? "ok" : C4.url ? "lo" : "no");
   $("canBtn").textContent = C4.url ? "Verbreken" : "Verbinden";
+  const pp = $("canPost");
+  pp.hidden = !(C4.state === "verbonden" && C4.post !== null);
+  if (!pp.hidden) {
+    const r2 = $("canRole");
+    r2.textContent = "Post " + (C4.post || "?") + " \xB7 " + C4.rolLabel + " \xB7 " + (C4.ctl ? "jij bestuurt deze post" : C4.ctl === false ? "kijker: een andere laptop bestuurt" : "wacht op de eerste frames") + (C4.clients > 1 ? " \xB7 " + C4.clients + " laptops" : "");
+    r2.className = "pill " + (C4.ctl ? "ok" : "lo");
+    $("canTake").hidden = C4.ctl !== false;
+    $("canDiag").hidden = !onPi();
+  }
   $("canInfo").textContent = C4.url ? C4.url + (C4.info ? " \xB7 " + C4.info : "") + " \xB7 " + C4.tx + " verzonden, " + C4.rx + " ontvangen" : "Niet verbonden: de frames worden enkel hier getoond. In het labo opent de Raspberry Pi de simulator met ?can in de adresbalk.";
   const tx = $("canTx");
   for (const [id, f] of latest) {
@@ -7023,7 +7069,7 @@ function initCan() {
   if (u) connect(u);
 }
 var canLayout = () => [...canSensors().flatMap((s) => s.can.frames.map((fr) => ({ sensor: s.can.label, hz: s.can.hz, ...fr }))), { sensor: "Display \u2192 simulator", hz: null, ...RX }];
-var canDebug = () => ({ C: { ...C4, ws: !!C4.ws }, layout: canLayout(), latest: [...latest].map(([id, f]) => ({ id, name: f.fr.name, data: f.data, vals: f.vals })), dbc: dbcText() });
+var canDebug = () => ({ C: { ...C4, ws: !!C4.ws, url: C4.url }, layout: canLayout(), latest: [...latest].map(([id, f]) => ({ id, name: f.fr.name, data: f.data, vals: f.vals })), dbc: dbcText() });
 
 // src/core/insight.js
 var COL = { lidar: "#1fb5a3", radar: "#ffb000", ultra: "#3cc77a", gnss: "#5fb8ff", imu: "#b48cff", cam: "#ff5a8a" };

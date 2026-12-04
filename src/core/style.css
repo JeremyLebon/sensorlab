@@ -163,3 +163,6 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 @media (max-width:1300px){.work .wgrid{grid-template-columns:1fr}.work .arr{transform:rotate(90deg);justify-self:center}}
 
 .stage .hud{max-width:calc(100% - 150px)}
+
+.postbadge{margin-left:12px;padding:2px 8px;border-radius:5px;background:var(--fg);color:var(--surface);font:600 12px var(--f-mono);white-space:nowrap}
+#canPost a.act{text-decoration:none;display:inline-flex;align-items:center}

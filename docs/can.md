@@ -12,6 +12,10 @@ en als DBC via de knop **DBC downloaden**.
 - **Waarde:** `fysisch = raw × schaal`. `uint` = zonder teken, `int` = met teken (two's complement: `0xFFFF` = −1). Enkel de GNSS-positie gebruikt 4 bytes (int32 × 1e-7°).
 - **Geen meting:** `0xFFFF` bij uint16 (bv. geen obstakel in die sector), `0x8000` bij int16, `0x80000000` bij int32, `0xFF` bij uint8. Ongebruikte bytes `0x00`.
 - **Assen:** zoals ROS: x vooruit, y links. Hoek 0° = vooruit, positief = links.
+- **In het labo:** elke post zet enkel de frames van zijn eigen sensor op de bus (rol van de post). De Pi zendt elk
+  frame op een vaste frequentie (hieronder per sensor), ook als de wifi van de laptop even hapert. Is de laptop
+  langer dan 1 s weg, dan stoppen de frames: het display moet dat als time-out (sensor uitgevallen) behandelen.
+- **Bitrate:** standaard 500 kbit/s (in te stellen per post).
 
 Voorbeeld: `0x110` met data `A5 03 …` → sector 0 = `0x03A5` = 933 × 0,01 m = **9,33 m**.
 Voorbeeld signed: lateraal `57 FF` → `0xFF57` = 65367 − 65536 = −169 × 0,01 m = **−1,69 m** (rechts).

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# sensorlab-apply — bij elke start: sensorlab.conf van de bootpartitie toepassen op deze Pi.
+#   hostnaam post<N>, wifiland, access point (NetworkManager), naam sensorlab.lan, can0, image/tag voor Docker.
+# Doet enkel iets als een instelling veranderd is (het access point wordt dus niet bij elke start opnieuw gemaakt).
+set -euo pipefail
+CONF=${SENSORLAB_CONF:-/boot/firmware/sensorlab.conf}
+STATE=/var/lib/sensorlab-host; mkdir -p "$STATE"
+log(){ echo "sensorlab-apply: $*"; }
+[[ -f $CONF ]] || { log "$CONF ontbreekt: kopieer pi/sensorlab.conf.example"; exit 0; }
+conf(){ sed -n "s/^[[:space:]]*$1[[:space:]]*=//p" "$CONF" | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//; s/^["'\'']//; s/["'\'']$//' | tail -1; }
+
+POST=$(conf POST); POST=${POST:-0}
+SSID=$(conf SSID); SSID=${SSID:-sensorlab-post$POST}
+PSK=$(conf WACHTWOORD); KANAAL=$(conf KANAAL); KANAAL=${KANAAL:-36}
+LAND=$(conf LAND); LAND=${LAND:-BE}; ADRES=$(conf ADRES); ADRES=${ADRES:-10.42.0.1}
+BITRATE=$(conf BITRATE); BITRATE=${BITRATE:-500000}
+IMAGE=$(conf IMAGE); IMAGE=${IMAGE:-jeremylebon/sensorlab-pi}; TAG=$(conf TAG); TAG=${TAG:-latest}
+
+# hostnaam
+HN="post$POST"
+if [[ $(hostname) != "$HN" ]]; then
+  log "hostnaam $HN"; hostnamectl set-hostname "$HN"
+  sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$HN/" /etc/hosts
+fi
+
+# Docker: welke image
+printf 'SENSORLAB_IMAGE=%s\nSENSORLAB_TAG=%s\n' "$IMAGE" "$TAG" > /opt/sensorlab/.env
+
+# can0: startbitrate (de brug zet hem ook zelf, en kan hem wijzigen vanuit /diag)
+NET=/etc/systemd/network/80-can0.network
+WANT="[Match]
+Name=can0
+
+[CAN]
+BitRate=$BITRATE
+RestartSec=100ms"
+if [[ "$(cat $NET 2>/dev/null)" != "$WANT" ]]; then
+  log "can0 op $BITRATE bit/s"; echo "$WANT" > $NET; systemctl restart systemd-networkd || true
+fi
+
+# wifi: access point
+if [[ ${#PSK} -lt 8 ]]; then log "WACHTWOORD moet minstens 8 tekens zijn: geen access point"; exit 0; fi
+HASH=$(printf '%s|%s|%s|%s|%s' "$SSID" "$PSK" "$KANAAL" "$LAND" "$ADRES" | sha256sum | cut -c1-16)
+if [[ "$(cat $STATE/ap.hash 2>/dev/null)" != "$HASH" ]] || ! nmcli -t -f NAME con show --active | grep -qx sensorlab-ap; then
+  log "access point $SSID op kanaal $KANAAL ($ADRES)"
+  command -v raspi-config >/dev/null && raspi-config nonint do_wifi_country "$LAND" || iw reg set "$LAND" || true
+  rfkill unblock wifi || true
+  BAND=a; [[ $KANAAL -le 14 ]] && BAND=bg
+  nmcli con delete sensorlab-ap >/dev/null 2>&1 || true
+  nmcli con add type wifi ifname wlan0 con-name sensorlab-ap autoconnect yes ssid "$SSID" \
+    802-11-wireless.mode ap 802-11-wireless.band "$BAND" 802-11-wireless.channel "$KANAAL" \
+    ipv4.method shared ipv4.addresses "$ADRES/24" ipv6.method disabled \
+    wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$PSK" wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp >/dev/null
+  # http://sensorlab.lan verwijst naar deze Pi (dnsmasq van NetworkManager in modus "shared")
+  mkdir -p /etc/NetworkManager/dnsmasq-shared.d
+  printf 'address=/sensorlab.lan/%s\naddress=/post%s.lan/%s\n' "$ADRES" "$POST" "$ADRES" > /etc/NetworkManager/dnsmasq-shared.d/sensorlab.conf
+  nmcli con up sensorlab-ap >/dev/null && echo "$HASH" > $STATE/ap.hash || log "access point starten mislukt (kanaal $KANAAL toegelaten? iw list)"
+fi
+log "klaar: post $POST, $SSID, kanaal $KANAAL, $BITRATE bit/s, $IMAGE:$TAG"

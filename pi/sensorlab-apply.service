@@ -1,0 +1,13 @@
+[Unit]
+Description=sensorlab: sensorlab.conf toepassen (hostnaam, access point, can0)
+After=NetworkManager.service
+Wants=NetworkManager.service
+Before=sensorlab.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sensorlab-apply
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
