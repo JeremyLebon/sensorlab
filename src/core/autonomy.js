@@ -18,8 +18,8 @@ export const A={arb:[],win:-1,per:{},lvl:2,ey:null,eh:0,age:0,state:'uit',obst:n
 export const CONFIGS={
   // level 4: geen bestuurder; buiten het ODD (te weinig zicht) stopt de wagen zelf veilig. Level 2: de bestuurder moet overnemen.
   waymo:{label:'Waymo-stijl (lidar + radar + ultrasoon + camera + RTK)',level:4,use:{lidar:true,radar:true,ultra:true,gnss:true,cam:true},
-    presets:{lidar:'os64',radar:'mrr',ultra:'pdc',gnss:'rtk',cam:'front'}},
-  tesla:{label:'Tesla-stijl (enkel camera)',level:2,use:{lidar:false,radar:false,ultra:false,gnss:false,cam:true},presets:{cam:'front'}},
+    presets:{lidar:'os64',radar:'mrr',ultra:'pdc',gnss:'rtk',cam:'ring'}},
+  tesla:{label:'Tesla-stijl (8 camera\'s, geen lidar of radar)',level:2,use:{lidar:false,radar:false,ultra:false,gnss:false,cam:true},presets:{cam:'ring'}},
   custom:{label:'— eigen keuze —'}
 };
 const HALF=1.15;   // halve breedte van het rijpad (wagen 1,84 m + marge)

@@ -12,6 +12,7 @@ import {applyState,buildExps,EXPS} from './experiments.js';
 import {SENSORS,SMAP} from './sensors.js';
 import {canTick,initCan,canDebug} from './can.js';
 import {initInsight,insightTick} from './insight.js';
+import {applyLight,tickLight} from './light.js';
 import {stepDrive,egoSpeed,INP} from './drive.js';
 import {autonomy,A} from './autonomy.js';
 import {stepTraffic,egoCollide,CRASH} from './traffic.js';
@@ -50,7 +51,7 @@ function frame(now){
   const force=F.dirty;F.dirty=false;
   for(const s of SENSORS)s.step(dt,now,force);
   if(EGO.mode==='auto'||(EGO.mode==='manual'&&S.aeb))autonomy(dt);else A.state='uit';
-  dash();insightTick(now);
+  dash();insightTick(now);tickLight();
   canTick(now);
   followCams();if(view!=='sensor')controls.update();
   for(const s of SENSORS)s.animate(dt);
@@ -65,7 +66,7 @@ export function start(){
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeColors();updateFog();});
   buildPanels();buildLayoutButtons();buildControls();buildExps();syncControls();
   buildWorld();buildWorldMeshes();F.worldDirty=false;resize();setView('free');for(const s of SENSORS)if(s.init)s.init();
-  initCan();initInsight();
+  initCan();initInsight();applyLight();
   setLayout(innerWidth<860?['world']:['world','lidar']);   // meer vensters via de knoppen bovenaan
   requestAnimationFrame(frame);
   // testhaak (tests/smoke.mjs)

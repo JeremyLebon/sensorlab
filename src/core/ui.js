@@ -6,6 +6,7 @@ import {CARL} from './vehicle.js';
 import {W,TDX} from './world.js';
 import {renderer,camera,ground,applyObjMode,themeColors} from './scene.js';
 import {updateFog} from './weather.js';
+import {applyLight} from './light.js';
 import {view,setView} from './camera.js';
 import {SENSORS,SMAP} from './sensors.js';
 import {INP,resetDrive} from './drive.js';
@@ -24,6 +25,10 @@ CTRL.env=[
    {k:'ause.gnss',t:'chk',label:'GNSS (positie in de rijstrook) telt mee'},
    {k:'aeb',t:'chk',label:'Noodrem (AEB)'},
    {k:'groundSeg',t:'chk',label:'Lidar: grond schatten (helling is geen obstakel)'}]},
+  {g:'Licht',items:[
+   {k:'light',t:'sel',label:'Licht',opts:[['dag','Dag (zon hoog)'],['laag','Laagstaande zon'],['nacht','Nacht (koplampen)']]},
+   {k:'sunAz',label:'Richting zon / maan',min:-180,max:180,step:5,fmt:v=>v==0?'recht voor (tegenlicht)':Math.abs(v)===180?'recht achter':Math.abs(v)+'° '+(v>0?'links':'rechts')},
+   {k:'moon',t:'sel',label:'Maan (nacht)',opts:[['0','nieuwe maan (donker)'],['0.5','halve maan'],['1','volle maan']]}]},
   {g:'Weer en ondergrond',items:[
    {k:'rain',label:'Regen',min:0,max:1,step:0.05,fmt:v=>v==0?'droog':v<0.35?'lichte regen':v<0.7?'matige regen':'stortbui'},
    {k:'fog',label:'Mist',min:0,max:2,step:0.05,fmt:v=>v==0?'geen':(v<0.35?'nevel':v<0.7?'mist':v<1.3?'dichte mist':'zeer dichte mist')+' · zicht ±'+Math.round(38/v)+' m'},   // zicht = 5 % contrast in de scene (FogExp2)
@@ -81,6 +86,7 @@ function onChange(k){
   if(k==='objects')applyObjMode();
   if(k==='fog')updateFog();
   if(k==='wet')themeColors();
+  if(k==='light'||k==='sunAz'||k==='moon')applyLight();
   markExp(null);syncControls();F.dirty=true;
 }
 export function markExp(i){document.querySelectorAll('.exp').forEach((e,k)=>e.classList.toggle('active',k===i));}

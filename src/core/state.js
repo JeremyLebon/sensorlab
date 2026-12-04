@@ -1,7 +1,7 @@
 /* core/state.js — gedeelde toestand
 
    S = wereld, weer, voertuig. De toestand van elke sensor staat in sensors/<id>/state.js. */
-export const S={world:'street',rain:0,fog:0,dust:false,dustD:0.6,wet:false,interf:false,speed:8,objects:'full',
+export const S={world:'street',light:'dag',sunAz:40,moon:'0.5',rain:0,fog:0,dust:false,dustD:0.6,wet:false,interf:false,speed:8,objects:'full',
   ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0,
   acfg:'waymo',ause:{lidar:true,radar:true,ultra:true,gnss:true,cam:true},aeb:true,groundSeg:true};
 // rijmodus (cruise/manual/auto), snelheid v, stuurhoek steer, gierhoeksnelheid w; rijstrookwissel: target, vyRate

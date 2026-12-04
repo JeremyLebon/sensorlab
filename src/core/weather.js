@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {S} from './state.js';
 import {W} from './world.js';
 import {scene} from './scene.js';
-import {css} from './models3d.js';
+import {skyColor} from './light.js';
 export const RAIN_N=2500;const rainGeo=new THREE.BufferGeometry();const rainPos=new Float32Array(RAIN_N*6);rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
 export const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0x6f8fb0,transparent:true,opacity:0.45}));rain.frustumCulled=false;scene.add(rain);
 for(let i=0;i<RAIN_N;i++){rainPos[i*6]=Math.random()*60-20;rainPos[i*6+1]=Math.random()*15;rainPos[i*6+2]=Math.random()*40-20;}
@@ -20,4 +20,4 @@ export let tt=0;
 export function updateDust(dt){dust.visible=S.dust;if(!S.dust)return;tt+=dt;const d=W.dust,cx=S.vx+d.dx;
   for(let i=0;i<DUST_N;i++){dustPos[i*3]=cx+dustBase[i*3]*d.r+Math.sin(tt*0.7+i)*0.15;dustPos[i*3+1]=dustBase[i*3+1]*d.r;dustPos[i*3+2]=-(d.dy+dustBase[i*3+2]*d.r);}
   dustGeo.attributes.position.needsUpdate=true;dustMat.opacity=0.12+0.3*S.dustD;}
-export function updateFog(){scene.fog=S.fog>0?new THREE.FogExp2(css('--sky'),S.fog*0.045):null;}
+export function updateFog(){scene.fog=S.fog>0?new THREE.FogExp2(skyColor(),S.fog*0.045):null;}

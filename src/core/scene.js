@@ -15,7 +15,7 @@ export const scene=new THREE.Scene();
 export const camera=new THREE.PerspectiveCamera(50,1,0.05,1200);
 export const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;
-scene.add(new THREE.HemisphereLight(0xffffff,0x667766,1.5));
+export const hemi=new THREE.HemisphereLight(0xffffff,0x667766,1.5);scene.add(hemi);
 export const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(-30,60,25);scene.add(sun);
 export const groundMat=new THREE.MeshStandardMaterial({roughness:1,depthWrite:false});
 export const roadMat=new THREE.MeshStandardMaterial({roughness:0.95,metalness:0,depthWrite:false});
@@ -23,7 +23,7 @@ export const markMat=new THREE.MeshBasicMaterial({color:0xf4f4ee,depthWrite:fals
 export const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,400),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-0.012;ground.renderOrder=-3;scene.add(ground);
 export const grid=new THREE.GridHelper(400,80,0x888888,0x888888);grid.material.opacity=0.1;grid.material.transparent=true;grid.material.depthWrite=false;grid.renderOrder=-2;scene.add(grid);
 export let roadGroup=new THREE.Group();scene.add(roadGroup);
-export function themeColors(){scene.background=new THREE.Color(css('--sky'));if(scene.fog)scene.fog.color=new THREE.Color(css('--sky'));
+export function themeColors(){const sky=S.light==='nacht'?'#0b1322':S.light==='laag'?'#e9cfa8':css('--sky');scene.background=new THREE.Color(sky);if(scene.fog)scene.fog.color=new THREE.Color(sky);
   groundMat.color.set(W&&W.ground==='farm'?(matchMedia('(prefers-color-scheme: dark)').matches?'#2a2418':'#cbbd9c'):css('--floor'));
   roadMat.color.set(css('--road'));if(S.wet)roadMat.color.multiplyScalar(0.55);
   markMat.color.set(S.wet?0x9aa0a0:0xf4f4ee);}

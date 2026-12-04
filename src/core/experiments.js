@@ -5,6 +5,7 @@ import {S,EGO,F,BASE,WORLDSTART} from './state.js';
 import {TDX} from './world.js';
 import {applyObjMode} from './scene.js';
 import {updateFog} from './weather.js';
+import {applyLight} from './light.js';
 import {setDriving,syncControls,markExp,setMode} from './ui.js';
 import {resetDrive} from './drive.js';
 import {CONFIGS,resetAutonomy} from './autonomy.js';
@@ -24,7 +25,7 @@ export function applyState(over){
   for(const s of SENSORS)s.reset(over[s.id]||{});
   TDX.clear();S.vy=0;EGO.yaw=0;EGO.vyRate=0;EGO.target=0;setDriving(!!over.drive);
   if(over.mode&&over.mode!=='cruise'){setMode(over.mode);resetAutonomy();if(over.drive)EGO.v=S.speed;}   // rijdend instappen
-  F.worldDirty=true;F.dirty=true;applyObjMode();updateFog();syncControls();
+  F.worldDirty=true;F.dirty=true;applyObjMode();updateFog();applyLight();syncControls();
   if(over.layout)setLayout(over.layout);
   F.pendingCam=over.view||'free';   // camera pas in het volgende frame, na het herbouwen van de wereld
 }

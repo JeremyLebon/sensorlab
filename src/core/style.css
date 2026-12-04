@@ -161,3 +161,5 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 .work td i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}.work tr.off{opacity:.45}.work tr.win td{font-weight:700;background:color-mix(in srgb,var(--warn) 18%,transparent)}
 .work .num{text-align:right;white-space:nowrap}.work .bad{color:var(--bad)}.work .mut{color:var(--muted)}
 @media (max-width:1300px){.work .wgrid{grid-template-columns:1fr}.work .arr{transform:rotate(90deg);justify-self:center}}
+
+.stage .hud{max-width:calc(100% - 150px)}
