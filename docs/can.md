@@ -274,7 +274,7 @@ Van het display naar de simulator. Enkel een gewijzigde waarde wordt toegepast, 
 | 0, bit 1 | Nat wegdek (bit 1) (`nat`) | bit | – |  |
 | 0, bit 2 | Stofwolk (bit 2) (`stof`) | bit | – |  |
 | 1 | Regen (0–100 %) (`regen`) | uint8 | 1 | % |
-| 2 | Mist (0–100 %) (`mist`) | uint8 | 1 | % |
+| 2 | Mist (0–200 %, 100 = dichte mist ±38 m zicht, 200 = zeer dichte mist ±19 m) (`mist`) | uint8 | 1 | % |
 | 3 | Rijsnelheid (5–144 km/h) (`snelheid`) | uint8 | 1 | km/h |
 
 

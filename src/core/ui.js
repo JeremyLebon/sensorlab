@@ -26,7 +26,7 @@ CTRL.env=[
    {k:'groundSeg',t:'chk',label:'Lidar: grond schatten (helling is geen obstakel)'}]},
   {g:'Weer en ondergrond',items:[
    {k:'rain',label:'Regen',min:0,max:1,step:0.05,fmt:v=>v==0?'droog':v<0.35?'lichte regen':v<0.7?'matige regen':'stortbui'},
-   {k:'fog',label:'Mist',min:0,max:1,step:0.05,fmt:v=>v==0?'geen':(v<0.35?'nevel':v<0.7?'mist':'dichte mist')+' · zicht ±'+Math.round(38/v)+' m'},   // zicht = 5 % contrast in de scene (FogExp2)
+   {k:'fog',label:'Mist',min:0,max:2,step:0.05,fmt:v=>v==0?'geen':(v<0.35?'nevel':v<0.7?'mist':v<1.3?'dichte mist':'zeer dichte mist')+' · zicht ±'+Math.round(38/v)+' m'},   // zicht = 5 % contrast in de scene (FogExp2)
    {k:'dust',t:'chk',label:'Stofwolk vóór het voertuig'},
    {k:'dustD',label:'Stofdichtheid',min:0.1,max:1,step:0.05,d:2},
    {k:'wet',t:'chk',label:'Nat wegdek (spiegelend)'},

@@ -55,7 +55,7 @@ export const RX={id:0x100,name:'SIM_BESTURING',desc:'Van het display naar de sim
   {n:'nat',label:'Nat wegdek (bit 1)',b:0,bits:[1,1]},
   {n:'stof',label:'Stofwolk (bit 2)',b:0,bits:[2,1]},
   {n:'regen',label:'Regen (0–100 %)',b:1,len:1,s:1,u:'%'},
-  {n:'mist',label:'Mist (0–100 %)',b:2,len:1,s:1,u:'%'},
+  {n:'mist',label:'Mist (0–200 %, 100 = dichte mist)',b:2,len:1,s:1,u:'%'},
   {n:'snelheid',label:'Rijsnelheid (5–144 km/h)',b:3,len:1,s:1,u:'km/h'}]};
 let lastRx=null;
 function applyControl(data){
@@ -66,7 +66,7 @@ function applyControl(data){
   if(!prev||bit(prev[0],1)!==bit(d[0],1)){S.wet=bit(d[0],1)===1;themeColors();dirty=true;}
   if(!prev||bit(prev[0],2)!==bit(d[0],2)){S.dust=bit(d[0],2)===1;dirty=true;}
   if(chg(1)){S.rain=Math.min(100,d[1])/100;dirty=true;}
-  if(chg(2)){S.fog=Math.min(100,d[2])/100;updateFog();dirty=true;}
+  if(chg(2)){S.fog=Math.min(200,d[2])/100;updateFog();dirty=true;}
   if(chg(3)&&d[3]>0){S.speed=Math.max(1,Math.min(40,Math.round(d[3]/3.6)));dirty=true;}
   if(dirty){F.dirty=true;syncControls();}
 }
