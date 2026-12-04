@@ -1,0 +1,7 @@
+# Alles wat op de Pi of in de container draait moet LF-regeleindes hebben, ook na een checkout op Windows
+# (anders: "set: pipefail: invalid option name" en scripts die niet starten).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.glb binary

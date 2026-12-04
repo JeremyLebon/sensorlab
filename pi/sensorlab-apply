@@ -10,7 +10,9 @@ log(){ echo "sensorlab-apply: $*"; }
 conf(){ sed -n "s/^[[:space:]]*$1[[:space:]]*=//p" "$CONF" | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//; s/^["'\'']//; s/["'\'']$//' | tail -1; }
 
 POST=$(conf POST); POST=${POST:-0}
-SSID=$(conf SSID); SSID=${SSID:-sensorlab-post$POST}
+ROL=$(conf ROL)
+case "$ROL" in cam) SENSOR=camera;; ultra) SENSOR=ultrasoon;; "") SENSOR=post$POST;; *) SENSOR=$ROL;; esac
+SSID=$(conf SSID); SSID=${SSID:-sensorlab-$SENSOR}
 PSK=$(conf WACHTWOORD); KANAAL=$(conf KANAAL); KANAAL=${KANAAL:-36}
 LAND=$(conf LAND); LAND=${LAND:-BE}; ADRES=$(conf ADRES); ADRES=${ADRES:-10.42.0.1}
 BITRATE=$(conf BITRATE); BITRATE=${BITRATE:-500000}

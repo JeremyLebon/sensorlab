@@ -62,18 +62,21 @@ veelvoorkomende fouten.
    Een privérepo vraagt een token bij `git clone`. Het setup-script installeert Docker, de overlay, de services en
    haalt de container op. Zonder Docker Hub: `sudo pi/setup.sh --local` bouwt de image op de Pi (vraagt Node: eerst
    `npm ci && npm run build`).
-3. **Testen:** verbind een laptop met `sensorlab-post1`, surf naar http://10.42.0.1/diag.
+3. **Testen:** verbind een laptop met `sensorlab-lidar` (wachtwoord `lidar-sensorlab`), surf naar
+   http://10.42.0.1/diag. Vraagt Windows een pincode: kies "Verbinding maken met een beveiligingssleutel".
 4. **Klonen naar 6 kaarten:** maak een image van de kaart (bv. met Raspberry Pi Imager of `dd`) en schrijf ze naar
    de andere kaarten. Pas daarna per kaart `sensorlab.conf` op de bootpartitie aan:
 
-   | Post | ROL | SSID | KANAAL |
-   |---|---|---|---|
-   | 1 | lidar | sensorlab-post1 | 36 |
-   | 2 | radar | sensorlab-post2 | 40 |
-   | 3 | ultra | sensorlab-post3 | 44 |
-   | 4 | gnss | sensorlab-post4 | 48 |
-   | 5 | imu | sensorlab-post5 | 1 |
-   | 6 | cam | sensorlab-post6 | 11 |
+   | Post | ROL | SSID | WACHTWOORD | KANAAL |
+   |---|---|---|---|---|
+   | 1 | lidar | sensorlab-lidar | lidar-sensorlab | 36 |
+   | 2 | radar | sensorlab-radar | radar-sensorlab | 40 |
+   | 3 | ultra | sensorlab-ultrasoon | ultrasoon-sensorlab | 44 |
+   | 4 | gnss | sensorlab-gnss | gnss-sensorlab | 48 |
+   | 5 | imu | sensorlab-imu | imu-sensorlab | 1 |
+   | 6 | cam | sensorlab-camera | camera-sensorlab | 11 |
+
+   Laat je `SSID=` leeg, dan kiest `sensorlab-apply` zelf `sensorlab-<sensor>` op basis van `ROL=`.
 
    5 GHz zonder radardetectie: enkel 36, 40, 44, 48. Daarom twee posten op 2,4 GHz (1 en 11). Controle op een Pi:
    `iw list` (een kanaal met "no IR" of "radar detection" gaat niet als access point).

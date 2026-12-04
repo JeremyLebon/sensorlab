@@ -10,8 +10,10 @@ PIN=1234                # docentencode voor de instellingen op /diag (leeg = gee
 
 # wifi: elke post is een access point. Elke post een eigen kanaal:
 #   5 GHz zonder radardetectie: 36 40 44 48 · 2,4 GHz: 1 6 11
-SSID=sensorlab-post1
-WACHTWOORD=sensorlab1   # minstens 8 tekens
+# naam en wachtwoord volgen de sensor: sensorlab-<sensor> en <sensor>-sensorlab
+#   (lidar, radar, ultrasoon, gnss, imu, camera; zie de tabel in pi/README.md)
+SSID=sensorlab-lidar
+WACHTWOORD=lidar-sensorlab  # minstens 8 tekens
 KANAAL=36
 LAND=BE
 ADRES=10.42.0.1         # adres van de Pi; studenten surfen naar http://10.42.0.1 of http://sensorlab.lan
