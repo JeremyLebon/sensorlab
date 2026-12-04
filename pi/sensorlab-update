@@ -6,12 +6,12 @@
 #   sensorlab-update --usb      enkel USB-stick
 #   sensorlab-update --status   welke versie draait er
 # USB-stick: een bestand sensorlab-update.tar in de root van de stick (maken op een pc met internet:
-#   docker pull --platform linux/arm64 jeremylebon/sensorlab-pi:latest
-#   docker save -o sensorlab-update.tar jeremylebon/sensorlab-pi:latest )
+#   docker pull --platform linux/arm64 nobel86/sensorlab-pi:latest
+#   docker save -o sensorlab-update.tar nobel86/sensorlab-pi:latest )
 set -uo pipefail
 cd /opt/sensorlab
 set -a; . ./.env 2>/dev/null; set +a
-IMG="${SENSORLAB_IMAGE:-jeremylebon/sensorlab-pi}"; TAG="${SENSORLAB_TAG:-latest}"
+IMG="${SENSORLAB_IMAGE:-nobel86/sensorlab-pi}"; TAG="${SENSORLAB_TAG:-latest}"
 MODE=all; QUIET=0
 while [[ $# -gt 0 ]]; do case "$1" in
   --boot) QUIET=1; shift;; --usb) MODE=usb; shift;; --online) MODE=online; shift;;

@@ -2,7 +2,7 @@
 # sensorlab-apply schrijft uit sensorlab.conf (IMAGE=, TAG=).
 services:
   sensorlab:
-    image: ${SENSORLAB_IMAGE:-jeremylebon/sensorlab-pi}:${SENSORLAB_TAG:-latest}
+    image: ${SENSORLAB_IMAGE:-nobel86/sensorlab-pi}:${SENSORLAB_TAG:-latest}
     container_name: sensorlab
     network_mode: host          # can0 en wlan0 van de Pi zelf
     cap_add: [NET_ADMIN]        # bitrate van can0 instellen vanuit de diagnosepagina

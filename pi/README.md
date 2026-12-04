@@ -85,19 +85,22 @@ veelvoorkomende fouten.
 
 Een nieuwe versie maken (op je eigen pc of via Claude):
 ```bash
-git push origin main:release          # GitHub Actions bouwt de image → Docker Hub :latest
+git push origin can-koppeling:release # GitHub Actions bouwt de image → Docker Hub :latest
+                                      # (main:release zodra can-koppeling in main zit)
 git tag v1.0 && git push --tags       # vaste versie :v1.0
 ```
-Eenmalig in GitHub (Settings → Secrets and variables → Actions): secrets `DOCKERHUB_USERNAME` en `DOCKERHUB_TOKEN`.
-De image heet `<gebruiker>/sensorlab-pi`; zet dezelfde naam in `IMAGE=` van `sensorlab.conf`.
+Eenmalig in GitHub (Settings → Secrets and variables → Actions): secrets `DOCKERHUB_USERNAME` (`nobel86`) en
+`DOCKERHUB_TOKEN` (Docker Hub → Account settings → Personal access tokens, Read & Write).
+De image heet `nobel86/sensorlab-pi`, naast `beta-rpi5` en `turtlebot-rpi5`; dezelfde naam staat in `IMAGE=` van
+`sensorlab.conf`. Een post met een oudere conf (`IMAGE=jeremylebon/sensorlab-pi`): pas die regel aan.
 
 Op de post:
 - **Met internet** (ethernetkabel): herstarten, of `sudo sensorlab-update`.
 - **Zonder internet** (normaal in het labo): een USB-stick met `sensorlab-update.tar` in de root, en de Pi herstarten.
   Tijdens het laden knippert de groene LED als een hartslag. Het bestand maak je op een pc met Docker:
   ```bash
-  docker pull --platform linux/arm64 <gebruiker>/sensorlab-pi:latest
-  docker save -o sensorlab-update.tar <gebruiker>/sensorlab-pi:latest
+  docker pull --platform linux/arm64 nobel86/sensorlab-pi:latest
+  docker save -o sensorlab-update.tar nobel86/sensorlab-pi:latest
   ```
 - **Terug naar een vorige versie:** `sudo sensorlab-update --tag v1.0` (eenmalig) of `TAG=v1.0` in `sensorlab.conf`.
 - **Welke versie draait er:** `sensorlab-update --status`, of bovenaan `/diag`.

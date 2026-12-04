@@ -16,7 +16,7 @@ SSID=$(conf SSID); SSID=${SSID:-sensorlab-$SENSOR}
 PSK=$(conf WACHTWOORD); KANAAL=$(conf KANAAL); KANAAL=${KANAAL:-36}
 LAND=$(conf LAND); LAND=${LAND:-BE}; ADRES=$(conf ADRES); ADRES=${ADRES:-10.42.0.1}
 BITRATE=$(conf BITRATE); BITRATE=${BITRATE:-500000}
-IMAGE=$(conf IMAGE); IMAGE=${IMAGE:-jeremylebon/sensorlab-pi}; TAG=$(conf TAG); TAG=${TAG:-latest}
+IMAGE=$(conf IMAGE); IMAGE=${IMAGE:-nobel86/sensorlab-pi}; TAG=$(conf TAG); TAG=${TAG:-latest}
 
 # hostnaam
 HN="post$POST"

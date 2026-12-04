@@ -19,5 +19,5 @@ LAND=BE
 ADRES=10.42.0.1         # adres van de Pi; studenten surfen naar http://10.42.0.1 of http://sensorlab.lan
 
 # updates (sensorlab-update): image op Docker Hub
-IMAGE=jeremylebon/sensorlab-pi
+IMAGE=nobel86/sensorlab-pi
 TAG=latest

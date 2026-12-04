@@ -3,7 +3,7 @@
 #   git tag v1.2 && git push --tags   → :v1.2 (vaste versie, om terug te zetten met sensorlab-update --tag v1.2)
 # Eenmalig in GitHub: Settings → Secrets and variables → Actions
 #   secrets DOCKERHUB_USERNAME en DOCKERHUB_TOKEN (Docker Hub → Account settings → Personal access tokens, Read & Write)
-#   optioneel variable DOCKERHUB_IMAGE (standaard <gebruiker>/sensorlab-pi)
+#   optioneel variable DOCKERHUB_IMAGE (standaard <DOCKERHUB_USERNAME>/sensorlab-pi, bv. nobel86/sensorlab-pi)
 name: Docker
 on:
   push:
