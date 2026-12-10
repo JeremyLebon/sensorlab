@@ -62,6 +62,8 @@ je in de simulator ook zelf nog bijsturen zolang het display hetzelfde frame bli
 Snelheid, stuur, modus, wie bestuurt, toestand van het autonome systeem, botsing, noodrem, time-out, afstand tot het
 dichtste obstakel en een alive-teller: genoeg voor een rijscherm op de CR1140.
 
+Een kant-en-klaar voorbeeld in ST voor de CR1140 (knoppen → `SIM_RIJDEN`, `SIM_VOERTUIG` → variabelen) staat in `cr1140/`.
+
 ## Ultrasoon, GNSS, IMU en camera
 
 - `US_VOOR` / `US_ACHTER` / `US_ZIJ`: per sensor de gemeten afstand van de eerste echo, van links naar rechts. `0xFFFF` = geen echo (of dode zone).

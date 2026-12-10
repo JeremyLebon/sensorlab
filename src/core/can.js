@@ -110,7 +110,7 @@ function watchdog(now){
 export const VEH={id:0x170,name:'SIM_VOERTUIG',desc:'Van de simulator naar het display: toestand van de eigen wagen, op elke post, 20 Hz.',hz:20,sig:[
   {n:'snelheid',label:'Snelheid (− = achteruit)',b:0,len:2,s:0.1,signed:true,u:'km/h'},
   {n:'stuur',label:'Stuur (+ = links)',b:2,len:1,s:1,signed:true,u:'%'},
-  {n:'modus',label:'Modus (bit 0–6: 0 cruise, 1 manueel, 2 autonoom)',b:3,bits:[0,7]},
+  {n:'modus',label:'Modus (bit 0–6: 1 manueel, 2 cruise, 3 autonoom, zelfde codes als SIM_RIJDEN)',b:3,bits:[0,7]},
   {n:'display',label:'Display bestuurt (bit 7)',b:3,bits:[7,1]},
   {n:'toestand',label:'Autonoom: 0 uit, 1 vrij, 2 volgen, 3 op zicht, 4 bocht, 5 noodrem, 6 overnemen, 7 veilig stoppen',b:4,len:1,s:1},
   {n:'rijdt',label:'Rijdt (bit 0)',b:5,bits:[0,1]},
@@ -122,7 +122,7 @@ export const VEH={id:0x170,name:'SIM_VOERTUIG',desc:'Van de simulator naar het d
 const STATES=['uit','vrij','volgen','op zicht','bocht','NOODREM','OVERNEMEN','VEILIG STOPPEN'];
 let vehAlive=0;
 function vehValues(){const v=egoSpeed(),o=A.obst;
-  return {snelheid:v*3.6,stuur:EGO.mode==='cruise'?0:(EGO.steer||0)/(30*Math.PI/180)*100,modus:{cruise:0,manual:1,auto:2}[EGO.mode]||0,display:DISP.active?1:0,
+  return {snelheid:v*3.6,stuur:EGO.mode==='cruise'?0:(EGO.steer||0)/(30*Math.PI/180)*100,modus:{manual:1,cruise:2,auto:3}[EGO.mode]||0,display:DISP.active?1:0,
     toestand:EGO.mode==='cruise'?0:Math.max(0,STATES.indexOf(A.state)),rijdt:Math.abs(v)>0.05?1:0,botsing:CRASH.t>0?1:0,noodrem:A.state==='NOODREM'?1:0,
     timeout:DISP.timeout?1:0,obstakel:o&&EGO.mode!=='cruise'&&o.x<254?Math.max(0,o.x):null,alive:vehAlive};}
 
