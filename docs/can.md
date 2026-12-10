@@ -294,7 +294,7 @@ Van de simulator naar het display: toestand van de eigen wagen, op elke post, 20
 |---|---|---|---|---|
 | 0–1 | Snelheid (− = achteruit) (`snelheid`) | int16 | 0,1 | km/h |
 | 2 | Stuur (+ = links) (`stuur`) | int8 | 1 | % |
-| 3, bit 0–6 | Modus (bit 0–6: 0 cruise, 1 manueel, 2 autonoom) (`modus`) | bits | – |  |
+| 3, bit 0–6 | Modus (bit 0–6: 1 manueel, 2 cruise, 3 autonoom, zelfde codes als SIM_RIJDEN) (`modus`) | bits | – |  |
 | 3, bit 7 | Display bestuurt (bit 7) (`display`) | bit | – |  |
 | 4 | Autonoom: 0 uit, 1 vrij, 2 volgen, 3 op zicht, 4 bocht, 5 noodrem, 6 overnemen, 7 veilig stoppen (`toestand`) | uint8 | 1 |  |
 | 5, bit 0 | Rijdt (bit 0) (`rijdt`) | bit | – |  |
