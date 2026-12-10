@@ -5,7 +5,8 @@
 ## In CODESYS
 
 1. **Project en bibliotheek:** project voor de CR1140 met het pakket "CODESYS for ifm ecomatDisplay". Voeg
-   `ifmRawCAN` toe in de bibliotheekbeheerder. De CAN-interface staat op 500 kbit/s, net als de labopost.
+   `ifmRawCAN` (namespace `ifmRCAN`) en `ifmDevice` toe in de bibliotheekbeheerder. `CAN_Enable` in het FB zet de
+   interface op 500 kbit/s, net als de labopost.
 2. **Code:** *Extra → Scripting → Execute Script File…* en kies `importeer_in_codesys.py`. Het script maakt
    `GVL_Toetsen`, `FB_SimRijden` en `PLC_PRG` aan onder de Application (of vervangt hun tekst als ze al bestaan).
    Met de hand kan ook: plak de `.st`-bestanden; bij `FB_SimRijden` gaat alles boven "Implementatie" in het
@@ -45,6 +46,9 @@ de simulator, `xTimeOut` op het display).
 ## Na te kijken op het toestel
 
 - `CAN_CHANNEL.CHAN_0` is de enige CAN-interface van de CR1140. Werkt er niets, probeer dan `CHAN_1`.
-- `CAN_Tx` krijgt `xEnable` één cyclus om de 50 ms. Kijk met `/diag` van de labopost of SIM_RIJDEN aan 20 Hz binnenkomt.
+- `CAN_Tx` krijgt `xEnable` één cyclus om de 50 ms (takt), dus 20 frames per seconde. Kijk met `/diag` van de labopost
+  of SIM_RIJDEN aan 20 Hz binnenkomt.
+- De parameternamen van `CAN_Enable` (`xEnable`, `eChannel`, `eBaudrate`, `xError`, `eDiagInfo`) controleer je met de
+  invoerhulp (F2): die heb ik niet in de handleiding teruggevonden.
 - `CAN_Rx` levert met `uiAvailable > 0` een nieuw frame. Komen er meer frames per cyclus binnen, dan volstaat dat bij
   20 Hz en een taak van 10–20 ms.

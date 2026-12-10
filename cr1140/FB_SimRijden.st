@@ -5,8 +5,9 @@
    Leest  SIM_VOERTUIG (0x170) van de simulator: snelheid, stuur, modus, toestand autonoom, lampjes, obstakel.
    Gewone CAN (11-bit ID, 8 bytes, Intel), geen J1939. Bytelayout: docs/can.md in de repo sensorlab.
 
-   Bibliotheek: ifmRawCAN.library (pakket "CODESYS for ifm ecomatDisplay"). De CAN-interface (bitrate 500 kbit/s)
-   staat ingesteld in de apparaatconfiguratie; CAN_Enable is daarom niet nodig.
+   Bibliotheken: ifmRawCAN (namespace ifmRCAN: CAN_Enable, CAN_Tx, CAN_Rx) en ifmDevice (CAN_CHANNEL, CAN_BAUDRATE).
+   CAN_Enable zet de interface aan op 500 kbit/s. CAN_Tx zendt enkel op de takt van 50 ms (xEnable één cyclus TRUE),
+   niet elke PLC-cyclus: anders wordt de busbelasting veel te hoog.
 
    Knoppen (zie README.md voor de koppeling via de hotkeys van de visualisatie):
      F1 display los (de laptop bestuurt)   F2 manueel   F3 cruise   F4 autonoom
@@ -16,7 +17,8 @@
    ============================================================================================================ *)
 FUNCTION_BLOCK FB_SimRijden
 VAR_INPUT
-	eChannel		: CAN_CHANNEL := CAN_CHANNEL.CHAN_0;	(* CAN-interface van de CR1140 *)
+	eChannel		: ifmDevice.CAN_CHANNEL := ifmDevice.CAN_CHANNEL.CHAN_0;		(* CAN-interface van de CR1140 *)
+	eBaudrate		: ifmDevice.CAN_BAUDRATE := ifmDevice.CAN_BAUDRATE.KBAUD_500;	(* zelfde bitrate als de labopost *)
 	xF1				: BOOL;		(* knoppen: TRUE zolang ingedrukt *)
 	xF2				: BOOL;
 	xF3				: BOOL;
@@ -57,8 +59,9 @@ VAR_OUTPUT
 	xCanFout		: BOOL;
 END_VAR
 VAR
-	fbTx			: CAN_Tx;
-	fbRx			: CAN_Rx;
+	fbEnable		: ifmRCAN.CAN_Enable;
+	fbTx			: ifmRCAN.CAN_Tx;
+	fbRx			: ifmRCAN.CAN_Rx;
 	tonTakt			: TON;
 	tonRx			: TON;
 	rtF1			: R_TRIG;
@@ -94,6 +97,13 @@ END_VAR
 (* ---------------------------------------------------------------------------------------------------------- *)
 (* Implementatie                                                                                              *)
 (* ---------------------------------------------------------------------------------------------------------- *)
+
+(* 0. CAN-interface aanzetten (500 kbit/s) *)
+fbEnable(	xEnable		:= TRUE,
+			eChannel	:= eChannel,
+			eBaudrate	:= eBaudrate,
+			xError		=> ,
+			eDiagInfo	=> );
 
 (* 1. Flanken van de knoppen *)
 rtF1(		CLK := xF1,		Q => );
@@ -131,7 +141,8 @@ IF usiModusVraag >= 2 THEN
 	IF rtRight.Q THEN usiStrookR := 3; END_IF
 END_IF
 
-(* 3. Elke 50 ms: pedalen bijwerken en SIM_RIJDEN zenden *)
+(* 3. Takt van 50 ms: xZend is één PLC-cyclus TRUE om de 50 ms. Enkel dan pedalen bijwerken en één frame
+      SIM_RIJDEN zenden (20 Hz). CAN_Tx krijgt xEnable := xZend, dus geen frame in de andere cycli. *)
 tonTakt(	IN := NOT tonTakt.Q,	PT := T_TAKT,	Q => ,	ET => );
 xZend := tonTakt.Q;
 
@@ -186,7 +197,7 @@ IF xZend THEN
 	IF usiStrookR > 0 THEN usiStrookR := usiStrookR - 1; END_IF
 END_IF
 
-fbTx(	xEnable		:= xZend,
+fbTx(	xEnable		:= xZend,					(* takt: één frame per 50 ms *)
 		eChannel	:= eChannel,
 		udiID		:= ID_RIJDEN,
 		xExtended	:= FALSE,
@@ -234,4 +245,4 @@ END_IF
 
 tonRx(	IN := NOT xNieuw,	PT := T_RX_TIMEOUT,	Q => ,	ET => );
 xVerbonden := NOT tonRx.Q;
-xCanFout := fbTx.xError OR fbRx.xError;
+xCanFout := fbEnable.xError OR fbTx.xError OR fbRx.xError;
