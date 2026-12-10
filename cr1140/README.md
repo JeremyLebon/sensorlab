@@ -6,8 +6,11 @@
 
 1. **Project en bibliotheek:** project voor de CR1140 met het pakket "CODESYS for ifm ecomatDisplay". Voeg
    `ifmRawCAN` toe in de bibliotheekbeheerder. De CAN-interface staat op 500 kbit/s, net als de labopost.
-2. **Code:** maak `GVL_Toetsen`, `FB_SimRijden` en `PLC_PRG` aan en plak de inhoud van de `.st`-bestanden. Bij
-   `FB_SimRijden` gaat alles boven "Implementatie" in het declaratiedeel, de rest in het implementatiedeel.
+2. **Code:** *Extra → Scripting → Execute Script File…* en kies `importeer_in_codesys.py`. Het script maakt
+   `GVL_Toetsen`, `FB_SimRijden` en `PLC_PRG` aan onder de Application (of vervangt hun tekst als ze al bestaan).
+   Met de hand kan ook: plak de `.st`-bestanden; bij `FB_SimRijden` gaat alles boven "Implementatie" in het
+   declaratiedeel, de rest in het implementatiedeel. Pas je een `.st`-bestand aan, maak het script dan opnieuw met
+   `python3 maak_importscript.py`.
 3. **Taak:** `PLC_PRG` in een cyclische taak van 10–20 ms.
 4. **Knoppen koppelen:** visualisatiebeheer → tabblad *Default Hotkeys*. Per knop twee regels, met actie
    *Execute ST-Code*:
