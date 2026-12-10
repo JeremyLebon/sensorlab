@@ -13,20 +13,46 @@ import {SENSORS,SMAP} from './sensors.js';
 import {canTick,initCan,canDebug} from './can.js';
 import {initInsight,insightTick} from './insight.js';
 import {applyLight,tickLight} from './light.js';
-import {stepDrive,egoSpeed,INP} from './drive.js';
+import {stepDrive,egoSpeed,INP,DISP} from './drive.js';
 import {autonomy,A} from './autonomy.js';
 import {stepTraffic,egoCollide,CRASH} from './traffic.js';
 
 let last=performance.now(),dashT=0;
 // dashboard rechtsboven in de 3D-wereld: snelheid, pedalen, stuur, beslissing van de autonome modus
-function dash(){const now=performance.now();if(now-dashT<120)return;dashT=now;const el=$('dash');
-  if(EGO.mode==='cruise'){el.hidden=true;return;}el.hidden=false;
-  const v=egoSpeed(),pc=f=>Math.round(100*Math.min(1,Math.max(0,f||0)))+' %';
-  let h='<div class="spd">'+Math.round(v*3.6)+' km/h'+(v<-0.05?' (achteruit)':'')+'</div>gas '+pc(EGO.gas)+' · rem '+pc(EGO.brake)+'<br>stuur '+(EGO.steer*180/Math.PI).toFixed(0)+'° · '+(EGO.acc||0).toFixed(1)+' m/s²';
-  if(CRASH.t>0)h+='<br><span class="ns">BOTSING</span> met '+CRASH.name;
-  if(A.state!=='uit'){const red=A.state==='NOODREM'||A.state==='OVERNEMEN'||A.state==='VEILIG STOPPEN';h+='<br>'+(red?'<span class="ns">'+A.state+'</span>':'<b>'+A.state+'</b>')+(A.obst||A.state==='op zicht'||A.state==='bocht'||red?'<br>'+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'');
-    if(EGO.mode==='auto')h+='<br>rijstrook: '+A.lat;}
-  el.innerHTML=h;}
+/* mini-dashboard (linksonder in de 3D-wereld): snelheidsmeter, gas en rem, stuur, rijmodus en wie bestuurt
+   (laptop of display, met de waakhond), waarschuwingslampjes en de beslissing van het autonome systeem.
+   Eén keer opgebouwd, daarna enkel waarden en klassen bijwerken. */
+const GA=(f)=>{const a=Math.PI*(1-f),r=40;return [60+r*Math.cos(a),56-r*Math.sin(a)];};
+function buildDash(el){
+  const tick=[0,0.25,0.5,0.75,1].map(f=>{const a=Math.PI*(1-f),c=Math.cos(a),s=Math.sin(a);return '<line x1="'+(60+34*c).toFixed(1)+'" y1="'+(56-34*s).toFixed(1)+'" x2="'+(60+40*c).toFixed(1)+'" y2="'+(56-40*s).toFixed(1)+'"/>';}).join('');
+  el.innerHTML='<div class="dtop"><svg class="gauge" viewBox="0 0 120 64" aria-hidden="true"><path class="g0" d="M20 56A40 40 0 0 1 100 56" pathLength="100"/><path class="g1" id="dArc" d="M20 56A40 40 0 0 1 100 56" pathLength="100"/><g class="gt">'+tick+'</g><line class="needle" id="dNeedle" x1="60" y1="56" x2="24" y2="56"/><circle cx="60" cy="56" r="3" class="hub"/>'+
+    '<text x="20" y="63" class="gl">0</text><text x="100" y="63" class="gl" text-anchor="end">160</text></svg>'+
+    '<div class="dspd"><b id="dKmh">0</b><span>km/h</span><i id="dDir"></i></div></div>'+
+    '<div class="drow"><span>gas</span><span class="dbar"><i id="dGas" class="gas"></i></span></div>'+
+    '<div class="drow"><span>rem</span><span class="dbar"><i id="dBrake" class="brk"></i></span></div>'+
+    '<div class="drow"><span>stuur</span><svg class="wheel" viewBox="-12 -12 24 24" aria-hidden="true"><g id="dWheel"><circle r="10"/><line x1="-10" y1="0" x2="10" y2="0"/><line x1="0" y1="0" x2="0" y2="10"/></g></svg><span id="dSteer">0°</span></div>'+
+    '<div class="dmode" id="dMode"></div>'+
+    '<div class="lamps"><span id="lAeb">AEB</span><span id="lNood">NOODREM</span><span id="lCrash">BOTSING</span><span id="lTake">OVERNEMEN</span><span id="lStop">VEILIG STOPPEN</span><span id="lDisp">DISPLAY</span></div>'+
+    '<div class="dwhy" id="dWhy"></div>';
+}
+function dash(){const now=performance.now();if(now-dashT<100)return;dashT=now;const el=$('dash');
+  if(!el.firstChild)buildDash(el);
+  const v=egoSpeed(),kmh=Math.abs(v)*3.6,f=Math.min(1,kmh/160),[nx,ny]=GA(f),pct=x=>Math.round(100*Math.min(1,Math.max(0,x||0)))+'%';
+  $('dKmh').textContent=Math.round(kmh);$('dDir').textContent=v<-0.05?'achteruit':'';
+  $('dArc').setAttribute('stroke-dasharray',(f*100).toFixed(1)+' 100');$('dNeedle').setAttribute('x2',nx.toFixed(1));$('dNeedle').setAttribute('y2',ny.toFixed(1));
+  const cr=EGO.mode==='cruise';
+  $('dGas').style.width=cr?'0%':pct(EGO.gas);$('dBrake').style.width=cr?'0%':pct(EGO.brake);
+  const st=cr?0:(EGO.steer||0)*180/Math.PI;$('dSteer').textContent=(Math.round(st)||0)+'°';$('dWheel').setAttribute('transform','rotate('+(-st*8).toFixed(0)+')');
+  const who=DISP.active?(DISP.timeout?'display: TIME-OUT':'display'):'laptop';
+  $('dMode').innerHTML='<b>'+{cruise:'Cruise',manual:'Manueel',auto:'Autonoom'}[EGO.mode]+'</b> · bestuurd door '+who;
+  const lamp=(id,on)=>$(id).classList.toggle('on',!!on);
+  lamp('lAeb',S.aeb&&EGO.mode!=='cruise');lamp('lNood',A.state==='NOODREM');lamp('lCrash',CRASH.t>0);lamp('lTake',A.state==='OVERNEMEN');lamp('lStop',A.state==='VEILIG STOPPEN');
+  $('lDisp').classList.toggle('on',DISP.active&&!DISP.timeout);$('lDisp').classList.toggle('bad',DISP.timeout);
+  let why='';
+  if(CRASH.t>0)why='Botsing met '+CRASH.name;
+  else if(DISP.timeout)why='Geen geldig frame van het display: de wagen remt tot stilstand';
+  else if(!cr&&A.state!=='uit')why='<b>'+A.state+'</b>'+(A.obst||A.state==='op zicht'||A.state==='bocht'||A.state==='NOODREM'||A.state==='OVERNEMEN'||A.state==='VEILIG STOPPEN'?' · '+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'')+(EGO.mode==='auto'?'<br>rijstrook: '+A.lat:'');
+  $('dWhy').innerHTML=why;$('dWhy').hidden=!why;}
 function frame(now){
   const dt=Math.min(0.1,(now-last)/1000);last=now;
   camSync();
@@ -70,5 +96,5 @@ export function start(){
   setLayout(innerWidth<860?['world']:['world','lidar']);   // meer vensters via de knoppen bovenaan
   requestAnimationFrame(frame);
   // testhaak (tests/smoke.mjs)
-  window.__sim={EGO,S,F,SENSORS,sensors:SMAP,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench,can:canDebug,INP,A,setMode};
+  window.__sim={DISP,EGO,S,F,SENSORS,sensors:SMAP,applyState,EXPS,stat:SENSORS[0].stats,setLayout,W:()=>W,bench:SENSORS[0].bench,can:canDebug,INP,A,setMode};
 }

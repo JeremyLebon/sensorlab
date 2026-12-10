@@ -7,7 +7,7 @@ import {applyObjMode} from './scene.js';
 import {updateFog} from './weather.js';
 import {applyLight} from './light.js';
 import {setDriving,syncControls,markExp,setMode} from './ui.js';
-import {resetDrive} from './drive.js';
+import {resetDrive,resetDisp} from './drive.js';
 import {CONFIGS,resetAutonomy} from './autonomy.js';
 import {setLayout} from './layout.js';
 import {SENSORS} from './sensors.js';
@@ -21,7 +21,7 @@ export function applyState(over){
   for(const k in over){if(!['drive','view','layout','mode'].includes(k)&&!SENSORS.some(s=>s.id===k))ns[k]=over[k];}
   if(over.acfg&&CONFIGS[over.acfg].use)ns.ause={...CONFIGS[over.acfg].use};
   for(const k in ns)S[k]=(k==='ped'||k==='dog'||k==='ause')?JSON.parse(JSON.stringify(ns[k])):ns[k];
-  F.worldDirty=true;CRASH.t=0;if(EGO.mode!=='cruise')setMode('cruise');resetDrive();
+  F.worldDirty=true;CRASH.t=0;if(EGO.mode!=='cruise')setMode('cruise');resetDrive();resetDisp();
   for(const s of SENSORS)s.reset(over[s.id]||{});
   TDX.clear();S.vy=0;EGO.yaw=0;EGO.vyRate=0;EGO.target=0;setDriving(!!over.drive);
   if(over.mode&&over.mode!=='cruise'){setMode(over.mode);resetAutonomy();if(over.drive)EGO.v=S.speed;}   // rijdend instappen

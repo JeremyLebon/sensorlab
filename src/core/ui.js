@@ -114,7 +114,7 @@ document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k,on=v=
   b.addEventListener('pointerdown',on(true));for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,on(false));});
 $('driveBtn').addEventListener('click',()=>setDriving(!F.driving));
 export function resetCams(){setView(view==='sensor'?'free':view);for(const s of SENSORS)if(s.resetView)s.resetView();}
-function changeLane(dir){const ls=W.lanes||[0];let i=ls.reduce((b,y,k)=>Math.abs(y-EGO.target)<Math.abs(ls[b]-EGO.target)?k:b,0);const ni=i+dir;
+export function changeLane(dir){const ls=W.lanes||[0];let i=ls.reduce((b,y,k)=>Math.abs(y-EGO.target)<Math.abs(ls[b]-EGO.target)?k:b,0);const ni=i+dir;
   if(ni<0||ni>=ls.length){toast(ls.length<2?'Hier is maar één rijstrook':'Geen rijstrook meer aan die kant');return;}EGO.target=ls[ni];}
 $('laneL').addEventListener('click',()=>changeLane(1));$('laneR').addEventListener('click',()=>changeLane(-1));
 // toetsen: in manueel = gas (↑/W), rem en achteruit (↓/S), sturen (←→/AD), spatie = noodstop; anders ←/→ = rijstrook

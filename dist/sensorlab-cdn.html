@@ -146,9 +146,18 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 .pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,auto);gap:6px;touch-action:none;user-select:none}
 .pad button{font:600 15px var(--f-body);padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .pad button.on{background:var(--acc);color:var(--surface)}
-.dash{position:absolute;left:12px;bottom:172px;min-width:150px;max-width:280px;font:11px/1.45 var(--f-mono);opacity:.92;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:6px 10px;pointer-events:none;font-variant-numeric:tabular-nums}
-.dash .spd{font:700 26px/1.1 var(--f-display)}
-.dash .bar{display:inline-block;height:7px;border-radius:2px;vertical-align:1px}
+.dash{position:absolute;left:12px;bottom:172px;width:218px;font:11px/1.4 var(--f-mono);background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--line);border-radius:8px;padding:6px 10px 8px;pointer-events:none;font-variant-numeric:tabular-nums;z-index:2}
+.dash .dtop{display:flex;align-items:flex-end;gap:6px}.dash .gauge{width:104px;height:56px;flex:none}
+.dash .gauge path{fill:none;stroke-width:7;stroke-linecap:round}.dash .g0{stroke:var(--line)}.dash .g1{stroke:var(--fg);stroke-dasharray:0 100}
+.dash .gt line{stroke:var(--muted);stroke-width:1}.dash .needle{stroke:var(--bad);stroke-width:2;stroke-linecap:round}.dash .hub{fill:var(--fg)}.dash .gl{font-size:7px;fill:var(--muted)}
+.dash .dspd{display:flex;flex-direction:column;line-height:1}.dash .dspd b{font:700 26px/1 var(--f-display)}.dash .dspd span,.dash .dspd i{font-size:10px;color:var(--muted);font-style:normal}
+.dash .drow{display:flex;align-items:center;gap:6px;margin-top:3px}.dash .drow>span:first-child{width:34px;color:var(--muted)}
+.dash .dbar{flex:1;height:7px;background:var(--line);border-radius:3px;overflow:hidden}.dash .dbar i{display:block;height:100%;width:0}.dash .dbar .gas{background:var(--ok)}.dash .dbar .brk{background:var(--bad)}
+.dash .wheel{width:18px;height:18px}.dash .wheel circle,.dash .wheel line{fill:none;stroke:var(--fg);stroke-width:2.2}
+.dash .dmode{margin-top:5px;padding-top:4px;border-top:1px dashed var(--line)}
+.dash .lamps{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.dash .lamps span{font-size:9px;padding:1px 4px;border-radius:3px;border:1px solid var(--line);color:var(--muted);opacity:.45}
+.dash .lamps span.on{opacity:1;color:#fff;background:var(--bad);border-color:var(--bad)}.dash .lamps #lAeb.on,.dash .lamps #lDisp.on{background:var(--ok);border-color:var(--ok)}.dash .lamps span.bad{opacity:1;color:#fff;background:var(--bad);border-color:var(--bad)}
+.dash .dwhy{margin-top:4px}
 .dash .ns{color:#fff;background:var(--bad);border-radius:4px;padding:1px 6px;font-weight:600}
 
 /* inzicht (core/insight.js): bovenaanzicht van de wagen, legende, werking van het autonome systeem */
@@ -234,7 +243,7 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
   </aside>
 </main>
 <script type="module">
-/* sensorlab 0.1.0 · build 2026-12-04 */
+/* sensorlab 0.1.0 · build 2026-12-10 */
 
 // src/core/util.js
 var D2R = Math.PI / 180;
@@ -2564,6 +2573,7 @@ function updateSensorMesh() {
 var WB = 2.85;
 var XR = -3.75;
 var INP = { up: false, down: false, left: false, right: false, stop: false };
+var DISP = { active: false, mode: 0, gas: 0, brake: 0, steer: 0, rev: false, stop: false, cnt: -1, stuck: 0, last: 0, timeout: false, bits: 0, kmh: 0, seen: false };
 var D2R2 = Math.PI / 180;
 var egoSpeed = () => EGO.v;
 function egoVelW() {
@@ -2630,6 +2640,27 @@ function stepDrive(dt, autoCmd) {
     return;
   }
   EGO.vyRate = 0;
+  if (EGO.mode === "manual" && DISP.active) {
+    let gas = DISP.gas, brake = Math.max(DISP.brake, DISP.stop || INP.stop ? 1 : 0);
+    if (DISP.timeout) {
+      gas = 0;
+      brake = Math.max(brake, 0.6);
+    }
+    let accR = null;
+    if (DISP.rev && !DISP.timeout) {
+      if (EGO.v > 0.05) brake = Math.max(brake, 1);
+      else {
+        accR = brake > 0 ? EGO.v < -0.05 ? 9 * brake : 0 : -2 * gas - (EGO.v < -0.05 ? -0.35 : 0);
+        gas = 0;
+      }
+    }
+    EGO.gas = gas;
+    EGO.brake = brake;
+    bicycle(dt, accR !== null ? accR : pedalAcc(gas, brake), DISP.steer * 30 * D2R2);
+    if (DISP.rev && EGO.v < -4) EGO.v = -4;
+    if (!DISP.rev && EGO.v < 0 && gas > 0) EGO.v = 0;
+    return;
+  }
   if (EGO.mode === "manual") {
     let gas = INP.up ? 1 : 0, brake = INP.down || INP.stop ? 1 : 0;
     if (INP.down && Math.abs(EGO.v) < 0.1) {
@@ -2651,11 +2682,20 @@ function stepDrive(dt, autoCmd) {
     bicycle(dt, revHold > 0.4 && INP.down ? 0 : pedalAcc(gas, brake), st3 * 30 * D2R2);
   } else {
     const cmd = autoCmd || { acc: 0, steer: 0 };
-    EGO.gas = Math.max(0, cmd.acc) / 3;
-    EGO.brake = Math.max(0, -cmd.acc) / 9;
-    bicycle(dt, Math.max(-9.5, Math.min(3, cmd.acc)), cmd.steer);
+    let acc5 = cmd.acc;
+    if (DISP.active) {
+      if (DISP.timeout) acc5 = Math.min(acc5, -3);
+      if (DISP.brake > 0) acc5 = Math.min(acc5, -9 * DISP.brake);
+      if (DISP.stop) acc5 = -9;
+    }
+    EGO.gas = Math.max(0, acc5) / 3;
+    EGO.brake = Math.max(0, -acc5) / 9;
+    bicycle(dt, Math.max(-9.5, Math.min(3, acc5)), cmd.steer);
     if (EGO.v < 0) EGO.v = 0;
   }
+}
+function resetDisp() {
+  Object.assign(DISP, { active: false, mode: 0, gas: 0, brake: 0, steer: 0, rev: false, stop: false, cnt: -1, stuck: 0, last: 0, timeout: false, bits: 0, kmh: 0, seen: false });
 }
 function resetDrive() {
   EGO.v = 0;
@@ -6731,6 +6771,7 @@ function applyState(over) {
   CRASH.t = 0;
   if (EGO.mode !== "cruise") setMode("cruise");
   resetDrive();
+  resetDisp();
   for (const s of SENSORS) s.reset(over[s.id] || {});
   TDX.clear();
   S.vy = 0;
@@ -6790,12 +6831,19 @@ function encode(fr, vals) {
         if (r < 0) r += 2 ** (8 * g.len);
       } else r = Math.max(0, Math.min(UMAX[g.len], r));
     }
+    if (g.bits) {
+      r = Number.isFinite(v) ? Math.round(v) & (1 << g.bits[1]) - 1 : 0;
+      raw[g.n] = r;
+      d[g.b] |= r << g.bits[0];
+      continue;
+    }
     raw[g.n] = r;
     for (let i = 0; i < g.len; i++) d[g.b + i] = Math.floor(r / 2 ** (8 * i)) % 256;
   }
   return { data: d, raw };
 }
 function decode(g, data) {
+  if (g.bits) return data[g.b] >> g.bits[0] & (1 << g.bits[1]) - 1;
   let r = 0;
   for (let i = 0; i < g.len; i++) r += data[g.b + i] * 2 ** (8 * i);
   if (g.signed) {
@@ -6809,9 +6857,112 @@ var RX = { id: 256, name: "SIM_BESTURING", desc: "Van het display naar de simula
   { n: "nat", label: "Nat wegdek (bit 1)", b: 0, bits: [1, 1] },
   { n: "stof", label: "Stofwolk (bit 2)", b: 0, bits: [2, 1] },
   { n: "regen", label: "Regen (0\u2013100 %)", b: 1, len: 1, s: 1, u: "%" },
-  { n: "mist", label: "Mist (0\u2013200 %, 100 = dichte mist)", b: 2, len: 1, s: 1, u: "%" },
+  { n: "mist", label: "Mist (0\u2013200 %, 100 = dichte mist \xB138 m zicht, 200 = zeer dichte mist \xB119 m)", b: 2, len: 1, s: 1, u: "%" },
   { n: "snelheid", label: "Rijsnelheid (5\u2013144 km/h)", b: 3, len: 1, s: 1, u: "km/h" }
 ] };
+var DRV = { id: 257, name: "SIM_RIJDEN", desc: "Van het display naar de simulator: rijden met de knoppen. Elke 50 ms zenden. Zonder frame binnen 300 ms, of met een alive-teller die niet verandert, remt de wagen tot stilstand.", sig: [
+  { n: "modus", label: "Modus (0 display bestuurt niet, 1 manueel, 2 cruise, 3 autonoom)", b: 0, len: 1, s: 1 },
+  { n: "gas", label: "Gaspedaal (0\u2013100 %)", b: 1, len: 1, s: 1, u: "%" },
+  { n: "rem", label: "Rempedaal (0\u2013100 %)", b: 2, len: 1, s: 1, u: "%" },
+  { n: "stuur", label: "Stuur (\u2212100\u2026+100 %, + = links; 0 = het stuur veert terug)", b: 3, len: 1, s: 1, signed: true, u: "%" },
+  { n: "achteruit", label: "Achteruit (bit 0)", b: 4, bits: [0, 1] },
+  { n: "strook_links", label: "Rijstrook naar links (bit 1, bij 0 \u2192 1)", b: 4, bits: [1, 1] },
+  { n: "strook_rechts", label: "Rijstrook naar rechts (bit 2, bij 0 \u2192 1)", b: 4, bits: [2, 1] },
+  { n: "noodstop", label: "Noodstop (bit 3)", b: 4, bits: [3, 1] },
+  { n: "aeb", label: "Noodremassistent aan (bit 4)", b: 4, bits: [4, 1] },
+  { n: "snelheid", label: "Gewenste snelheid cruise/autonoom (0 = ongewijzigd)", b: 5, len: 1, s: 1, u: "km/h" },
+  { n: "alive", label: "Alive-teller (+1 per frame)", b: 7, len: 1, s: 1 }
+] };
+var MODES2 = [null, "manual", "cruise", "auto"];
+function applyDrive(data) {
+  const d = data.concat([0, 0, 0, 0, 0, 0, 0, 0]).slice(0, 8), now = performance.now(), mode2 = d[0];
+  if (mode2 === 0 || mode2 > 3) {
+    if (DISP.active) {
+      DISP.active = false;
+      DISP.timeout = false;
+      toast("Display bestuurt niet meer: de laptop rijdt");
+    }
+    DISP.mode = 0;
+    return;
+  }
+  if (d[7] === DISP.cnt) DISP.stuck++;
+  else DISP.stuck = 0;
+  DISP.cnt = d[7];
+  if (DISP.stuck >= 3) return;
+  DISP.last = now;
+  if (DISP.timeout) {
+    DISP.timeout = false;
+    toast("Display terug: besturing hersteld");
+  }
+  if (!DISP.active) toast("Het display bestuurt de wagen");
+  DISP.active = true;
+  DISP.mode = mode2;
+  const want = MODES2[mode2];
+  if (EGO.mode !== want) setMode(want);
+  DISP.gas = Math.min(100, d[1]) / 100;
+  DISP.brake = Math.min(100, d[2]) / 100;
+  const st3 = d[3] > 127 ? d[3] - 256 : d[3];
+  DISP.steer = Math.max(-1, Math.min(1, st3 / 100));
+  const b = d[4], rise = (i) => b >> i & 1 && !(DISP.bits >> i & 1);
+  DISP.rev = !!(b & 1);
+  DISP.stop = !!(b & 8);
+  if (rise(1)) changeLane(1);
+  if (rise(2)) changeLane(-1);
+  if (!DISP.seen || (b ^ DISP.bits) & 16) {
+    S.aeb = !!(b & 16);
+    syncControls();
+  }
+  DISP.bits = b;
+  DISP.seen = true;
+  if (d[5] > 0 && d[5] !== DISP.kmh) {
+    S.speed = Math.max(1, Math.min(40, Math.round(d[5] / 3.6)));
+    DISP.kmh = d[5];
+    syncControls();
+  }
+  if (want === "cruise") {
+    const go = !DISP.stop && DISP.brake < 0.5 && (DISP.gas > 0 || F.driving);
+    if (go !== F.driving) setDriving(go);
+  }
+}
+function watchdog(now) {
+  if (!DISP.active || DISP.timeout) return;
+  if (now - DISP.last > 300 || DISP.stuck >= 3) {
+    DISP.timeout = true;
+    toast("DISPLAY TIME-OUT: de wagen remt tot stilstand");
+    if (EGO.mode === "cruise") setDriving(false);
+  }
+}
+var VEH = { id: 368, name: "SIM_VOERTUIG", desc: "Van de simulator naar het display: toestand van de eigen wagen, op elke post, 20 Hz.", hz: 20, sig: [
+  { n: "snelheid", label: "Snelheid (\u2212 = achteruit)", b: 0, len: 2, s: 0.1, signed: true, u: "km/h" },
+  { n: "stuur", label: "Stuur (+ = links)", b: 2, len: 1, s: 1, signed: true, u: "%" },
+  { n: "modus", label: "Modus (bit 0\u20136: 0 cruise, 1 manueel, 2 autonoom)", b: 3, bits: [0, 7] },
+  { n: "display", label: "Display bestuurt (bit 7)", b: 3, bits: [7, 1] },
+  { n: "toestand", label: "Autonoom: 0 uit, 1 vrij, 2 volgen, 3 op zicht, 4 bocht, 5 noodrem, 6 overnemen, 7 veilig stoppen", b: 4, len: 1, s: 1 },
+  { n: "rijdt", label: "Rijdt (bit 0)", b: 5, bits: [0, 1] },
+  { n: "botsing", label: "Botsing (bit 1)", b: 5, bits: [1, 1] },
+  { n: "noodrem", label: "Noodrem actief (bit 2)", b: 5, bits: [2, 1] },
+  { n: "timeout", label: "Display time-out (bit 3)", b: 5, bits: [3, 1] },
+  { n: "obstakel", label: "Afstand tot het dichtste obstakel in het rijpad (0xFF = geen)", b: 6, len: 1, s: 1, u: "m" },
+  { n: "alive", label: "Alive-teller (0\u2013254)", b: 7, len: 1, s: 1 }
+] };
+var STATES = ["uit", "vrij", "volgen", "op zicht", "bocht", "NOODREM", "OVERNEMEN", "VEILIG STOPPEN"];
+var vehAlive = 0;
+function vehValues() {
+  const v = egoSpeed(), o = A.obst;
+  return {
+    snelheid: v * 3.6,
+    stuur: EGO.mode === "cruise" ? 0 : (EGO.steer || 0) / (30 * Math.PI / 180) * 100,
+    modus: { cruise: 0, manual: 1, auto: 2 }[EGO.mode] || 0,
+    display: DISP.active ? 1 : 0,
+    toestand: EGO.mode === "cruise" ? 0 : Math.max(0, STATES.indexOf(A.state)),
+    rijdt: Math.abs(v) > 0.05 ? 1 : 0,
+    botsing: CRASH.t > 0 ? 1 : 0,
+    noodrem: A.state === "NOODREM" ? 1 : 0,
+    timeout: DISP.timeout ? 1 : 0,
+    obstakel: o && EGO.mode !== "cruise" && o.x < 254 ? Math.max(0, o.x) : null,
+    alive: vehAlive
+  };
+}
 var lastRx = null;
 function applyControl(data) {
   const d = data.concat([0, 0, 0, 0, 0, 0, 0, 0]).slice(0, 8), prev = lastRx;
@@ -6870,7 +7021,7 @@ function connect(url) {
   ws.onopen = () => {
     C4.state = "verbonden";
     toast("CAN-brug verbonden");
-    ws.send(JSON.stringify({ type: "hello", ua: navigator.userAgent, frames: canSensors().flatMap((s) => s.can.frames.map((fr) => [fr.id, fr.name, s.can.hz])) }));
+    ws.send(JSON.stringify({ type: "hello", ua: navigator.userAgent, frames: [...canSensors().flatMap((s) => s.can.frames.map((fr) => [fr.id, fr.name, s.can.hz])), [VEH.id, VEH.name, VEH.hz]] }));
   };
   ws.onclose = () => {
     if (C4.ws !== ws) return;
@@ -6909,6 +7060,7 @@ function connect(url) {
     const id = m2.id >>> 0;
     rxSeen.set(id, { id, ext: !!m2.ext, data: m2.data.slice(0, 8), t: performance.now() });
     if (!m2.ext && id === RX.id) applyControl(m2.data);
+    if (!m2.ext && id === DRV.id) applyDrive(m2.data);
   };
 }
 function applyPost(m2) {
@@ -6960,6 +7112,14 @@ function canTick(now) {
       if (mine && !(onPi() && C4.state === "verbonden" && C4.post === null)) send(id, data);
     }
   }
+  watchdog(now);
+  if (now - (last.get("veh") || 0) >= 1e3 / VEH.hz) {
+    last.set("veh", now);
+    vehAlive = (vehAlive + 1) % 255;
+    const vals = vehValues(), { data, raw } = encode(VEH, vals);
+    latest.set(VEH.id, { fr: VEH, s: { can: { label: "Eigen wagen" } }, data, raw, vals, hz: VEH.hz });
+    if (!(onPi() && C4.state === "verbonden" && C4.post === null)) send(VEH.id, data);
+  }
   if (now - lastUi > 250) {
     lastUi = now;
     renderPane();
@@ -6985,6 +7145,7 @@ function buildCanPane() {
   <section><h2>Verzonden frames</h2><p class="hint">Klik op een frame voor de indeling: welke bytes, schaal en of de waarde signed is.</p><div id="canTx"><p class="hint">Nog geen frames.</p></div></section>
   <section><h2>Ontvangen frames</h2><div id="canRx"></div>
     <details class="canlay"><summary>${RX.name} \xB7 ID 0x100 \u2014 ${RX.desc}</summary><table>${layoutRows(RX)}</table></details>
+    <details class="canlay"><summary>${DRV.name} \xB7 ID 0x101 \u2014 ${DRV.desc}</summary><table>${layoutRows(DRV)}</table></details>
   </section>`;
   $("canBtn").addEventListener("click", () => {
     if (C4.url) disconnect();
@@ -7020,7 +7181,7 @@ function renderPane() {
       if (!txEls.size) tx.innerHTML = "";
       const d = document.createElement("details");
       d.className = "canfr";
-      d.innerHTML = "<summary><b>" + hex3(id) + "</b> " + f.fr.name + ' <span class="canhz"></span><br><span class="candata"></span></summary><p class="hint">' + f.fr.desc + " \xB7 " + f.s.can.label + "</p><table>" + f.fr.sig.map((g) => '<tr><td class="lbl">' + g.label + '<br><span class="canlay2">byte ' + g.b + (g.len > 1 ? "\u2013" + (g.b + g.len - 1) : "") + " \xB7 \xD7" + String(g.s).replace(".", ",") + (g.signed ? " \xB7 signed" : "") + '</span></td><td><span class="raw"></span><br><b class="phys"></b></td></tr>').join("") + "</table>";
+      d.innerHTML = "<summary><b>" + hex3(id) + "</b> " + f.fr.name + ' <span class="canhz"></span><br><span class="candata"></span></summary><p class="hint">' + f.fr.desc + " \xB7 " + f.s.can.label + "</p><table>" + f.fr.sig.map((g) => '<tr><td class="lbl">' + g.label + '<br><span class="canlay2">' + (g.bits ? "byte " + g.b + " bit " + g.bits[0] + (g.bits[1] > 1 ? "\u2013" + (g.bits[0] + g.bits[1] - 1) : "") : "byte " + g.b + (g.len > 1 ? "\u2013" + (g.b + g.len - 1) : "") + " \xB7 \xD7" + String(g.s).replace(".", ",") + (g.signed ? " \xB7 signed" : "")) + '</span></td><td><span class="raw"></span><br><b class="phys"></b></td></tr>').join("") + "</table>";
       tx.appendChild(d);
       el = { hz: d.querySelector(".canhz"), data: d.querySelector(".candata"), raw: [...d.querySelectorAll(".raw")], phys: [...d.querySelectorAll(".phys")] };
       txEls.set(id, el);
@@ -7028,8 +7189,8 @@ function renderPane() {
     el.hz.textContent = nl(f.hz, 0) + " Hz";
     el.data.textContent = f.data.map((b) => hex(b, 2)).join(" ");
     f.fr.sig.forEach((g, i) => {
-      el.raw[i].textContent = hex(f.raw[g.n], g.len * 2);
-      el.phys[i].textContent = fmtV2(g, decode(g, f.data));
+      el.raw[i].textContent = g.bits ? String(f.raw[g.n]) : hex(f.raw[g.n], g.len * 2);
+      el.phys[i].textContent = g.bits ? String(decode(g, f.data)) : fmtV2(g, decode(g, f.data));
     });
   }
   let r = "";
@@ -7039,11 +7200,11 @@ function renderPane() {
 function dbcText() {
   const L5 = ['VERSION "sensorlab"', "", "NS_ :", "", "BS_:", "", "BU_: SENSORLAB DISPLAY", ""];
   const sg = (g, node) => {
-    if (g.bits) return " SG_ " + g.n + " : " + (g.b * 8 + g.bits[0]) + "|" + g.bits[1] + '@1+ (1,0) [0|1] "" ' + node;
+    if (g.bits) return " SG_ " + g.n + " : " + (g.b * 8 + g.bits[0]) + "|" + g.bits[1] + "@1+ (1,0) [0|" + ((1 << g.bits[1]) - 1) + '] "" ' + node;
     const n2 = 8 * g.len, s = g.s, mx = g.signed ? SMAX[g.len] : UMAX[g.len], mn = g.signed ? -SMAX[g.len] : 0;
     return " SG_ " + g.n + " : " + g.b * 8 + "|" + n2 + "@1" + (g.signed ? "-" : "+") + " (" + s + ",0) [" + +(mn * s).toFixed(4) + "|" + +(mx * s).toFixed(4) + '] "' + (g.u || "") + '" ' + node;
   };
-  const all = [...canSensors().flatMap((s) => s.can.frames.map((fr) => [fr, "SENSORLAB", "DISPLAY"])), [RX, "DISPLAY", "SENSORLAB"]];
+  const all = [...canSensors().flatMap((s) => s.can.frames.map((fr) => [fr, "SENSORLAB", "DISPLAY"])), [VEH, "SENSORLAB", "DISPLAY"], [RX, "DISPLAY", "SENSORLAB"], [DRV, "DISPLAY", "SENSORLAB"]];
   for (const [fr, tx, rx] of all) {
     L5.push("BO_ " + fr.id + " " + fr.name + ": 8 " + tx);
     for (const g of fr.sig) L5.push(sg(g, rx));
@@ -7068,7 +7229,7 @@ function initCan() {
   const u = wantedUrl();
   if (u) connect(u);
 }
-var canLayout = () => [...canSensors().flatMap((s) => s.can.frames.map((fr) => ({ sensor: s.can.label, hz: s.can.hz, ...fr }))), { sensor: "Display \u2192 simulator", hz: null, ...RX }];
+var canLayout = () => [...canSensors().flatMap((s) => s.can.frames.map((fr) => ({ sensor: s.can.label, hz: s.can.hz, ...fr }))), { sensor: "Eigen wagen", ...VEH }, { sensor: "Display \u2192 simulator", hz: null, ...RX }, { sensor: "Display \u2192 simulator", hz: 20, ...DRV }];
 var canDebug = () => ({ C: { ...C4, ws: !!C4.ws, url: C4.url }, layout: canLayout(), latest: [...latest].map(([id, f]) => ({ id, name: f.fr.name, data: f.data, vals: f.vals })), dbc: dbcText() });
 
 // src/core/insight.js
@@ -7190,25 +7351,51 @@ function insightTick(now) {
 // src/core/loop.js
 var last2 = performance.now();
 var dashT = 0;
+var GA = (f) => {
+  const a = Math.PI * (1 - f), r = 40;
+  return [60 + r * Math.cos(a), 56 - r * Math.sin(a)];
+};
+function buildDash(el) {
+  const tick = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+    const a = Math.PI * (1 - f), c = Math.cos(a), s = Math.sin(a);
+    return '<line x1="' + (60 + 34 * c).toFixed(1) + '" y1="' + (56 - 34 * s).toFixed(1) + '" x2="' + (60 + 40 * c).toFixed(1) + '" y2="' + (56 - 40 * s).toFixed(1) + '"/>';
+  }).join("");
+  el.innerHTML = '<div class="dtop"><svg class="gauge" viewBox="0 0 120 64" aria-hidden="true"><path class="g0" d="M20 56A40 40 0 0 1 100 56" pathLength="100"/><path class="g1" id="dArc" d="M20 56A40 40 0 0 1 100 56" pathLength="100"/><g class="gt">' + tick + '</g><line class="needle" id="dNeedle" x1="60" y1="56" x2="24" y2="56"/><circle cx="60" cy="56" r="3" class="hub"/><text x="20" y="63" class="gl">0</text><text x="100" y="63" class="gl" text-anchor="end">160</text></svg><div class="dspd"><b id="dKmh">0</b><span>km/h</span><i id="dDir"></i></div></div><div class="drow"><span>gas</span><span class="dbar"><i id="dGas" class="gas"></i></span></div><div class="drow"><span>rem</span><span class="dbar"><i id="dBrake" class="brk"></i></span></div><div class="drow"><span>stuur</span><svg class="wheel" viewBox="-12 -12 24 24" aria-hidden="true"><g id="dWheel"><circle r="10"/><line x1="-10" y1="0" x2="10" y2="0"/><line x1="0" y1="0" x2="0" y2="10"/></g></svg><span id="dSteer">0\xB0</span></div><div class="dmode" id="dMode"></div><div class="lamps"><span id="lAeb">AEB</span><span id="lNood">NOODREM</span><span id="lCrash">BOTSING</span><span id="lTake">OVERNEMEN</span><span id="lStop">VEILIG STOPPEN</span><span id="lDisp">DISPLAY</span></div><div class="dwhy" id="dWhy"></div>';
+}
 function dash() {
   const now = performance.now();
-  if (now - dashT < 120) return;
+  if (now - dashT < 100) return;
   dashT = now;
   const el = $("dash");
-  if (EGO.mode === "cruise") {
-    el.hidden = true;
-    return;
-  }
-  el.hidden = false;
-  const v = egoSpeed(), pc = (f) => Math.round(100 * Math.min(1, Math.max(0, f || 0))) + " %";
-  let h = '<div class="spd">' + Math.round(v * 3.6) + " km/h" + (v < -0.05 ? " (achteruit)" : "") + "</div>gas " + pc(EGO.gas) + " \xB7 rem " + pc(EGO.brake) + "<br>stuur " + (EGO.steer * 180 / Math.PI).toFixed(0) + "\xB0 \xB7 " + (EGO.acc || 0).toFixed(1) + " m/s\xB2";
-  if (CRASH.t > 0) h += '<br><span class="ns">BOTSING</span> met ' + CRASH.name;
-  if (A.state !== "uit") {
-    const red = A.state === "NOODREM" || A.state === "OVERNEMEN" || A.state === "VEILIG STOPPEN";
-    h += "<br>" + (red ? '<span class="ns">' + A.state + "</span>" : "<b>" + A.state + "</b>") + (A.obst || A.state === "op zicht" || A.state === "bocht" || red ? "<br>" + A.why + (A.ttc ? " \xB7 TTC " + A.ttc.toFixed(1) + " s" : "") : "");
-    if (EGO.mode === "auto") h += "<br>rijstrook: " + A.lat;
-  }
-  el.innerHTML = h;
+  if (!el.firstChild) buildDash(el);
+  const v = egoSpeed(), kmh = Math.abs(v) * 3.6, f = Math.min(1, kmh / 160), [nx, ny] = GA(f), pct = (x) => Math.round(100 * Math.min(1, Math.max(0, x || 0))) + "%";
+  $("dKmh").textContent = Math.round(kmh);
+  $("dDir").textContent = v < -0.05 ? "achteruit" : "";
+  $("dArc").setAttribute("stroke-dasharray", (f * 100).toFixed(1) + " 100");
+  $("dNeedle").setAttribute("x2", nx.toFixed(1));
+  $("dNeedle").setAttribute("y2", ny.toFixed(1));
+  const cr = EGO.mode === "cruise";
+  $("dGas").style.width = cr ? "0%" : pct(EGO.gas);
+  $("dBrake").style.width = cr ? "0%" : pct(EGO.brake);
+  const st3 = cr ? 0 : (EGO.steer || 0) * 180 / Math.PI;
+  $("dSteer").textContent = (Math.round(st3) || 0) + "\xB0";
+  $("dWheel").setAttribute("transform", "rotate(" + (-st3 * 8).toFixed(0) + ")");
+  const who = DISP.active ? DISP.timeout ? "display: TIME-OUT" : "display" : "laptop";
+  $("dMode").innerHTML = "<b>" + { cruise: "Cruise", manual: "Manueel", auto: "Autonoom" }[EGO.mode] + "</b> \xB7 bestuurd door " + who;
+  const lamp = (id, on) => $(id).classList.toggle("on", !!on);
+  lamp("lAeb", S.aeb && EGO.mode !== "cruise");
+  lamp("lNood", A.state === "NOODREM");
+  lamp("lCrash", CRASH.t > 0);
+  lamp("lTake", A.state === "OVERNEMEN");
+  lamp("lStop", A.state === "VEILIG STOPPEN");
+  $("lDisp").classList.toggle("on", DISP.active && !DISP.timeout);
+  $("lDisp").classList.toggle("bad", DISP.timeout);
+  let why = "";
+  if (CRASH.t > 0) why = "Botsing met " + CRASH.name;
+  else if (DISP.timeout) why = "Geen geldig frame van het display: de wagen remt tot stilstand";
+  else if (!cr && A.state !== "uit") why = "<b>" + A.state + "</b>" + (A.obst || A.state === "op zicht" || A.state === "bocht" || A.state === "NOODREM" || A.state === "OVERNEMEN" || A.state === "VEILIG STOPPEN" ? " \xB7 " + A.why + (A.ttc ? " \xB7 TTC " + A.ttc.toFixed(1) + " s" : "") : "") + (EGO.mode === "auto" ? "<br>rijstrook: " + A.lat : "");
+  $("dWhy").innerHTML = why;
+  $("dWhy").hidden = !why;
 }
 function frame2(now) {
   const dt = Math.min(0.1, (now - last2) / 1e3);
@@ -7324,7 +7511,7 @@ function start() {
   applyLight();
   setLayout(innerWidth < 860 ? ["world"] : ["world", "lidar"]);
   requestAnimationFrame(frame2);
-  window.__sim = { EGO, S, F, SENSORS, sensors: SMAP, applyState, EXPS: EXPS7, stat: SENSORS[0].stats, setLayout, W: () => W, bench: SENSORS[0].bench, can: canDebug, INP, A, setMode };
+  window.__sim = { DISP, EGO, S, F, SENSORS, sensors: SMAP, applyState, EXPS: EXPS7, stat: SENSORS[0].stats, setLayout, W: () => W, bench: SENSORS[0].bench, can: canDebug, INP, A, setMode };
 }
 
 // src/main.js

@@ -9,6 +9,10 @@ import {S,EGO,F} from './state.js';
 
 export const WB=2.85,XR=-3.75;                 // wielbasis, achteras t.o.v. de voorbumper
 export const INP={up:false,down:false,left:false,right:false,stop:false};
+/* Besturing vanaf het display (CAN-frame SIM_RIJDEN 0x101, core/can.js). Zolang active: voorrang op het toetsenbord.
+   steer −1…+1 (+ = links): knoppen → 0 bij loslaten, het stuur veert terug met de begrensde stuursnelheid.
+   timeout (waakhond: >300 ms geen frame of een stilstaande alive-teller): veilige toestand = afremmen tot stilstand. */
+export const DISP={active:false,mode:0,gas:0,brake:0,steer:0,rev:false,stop:false,cnt:-1,stuck:0,last:0,timeout:false,bits:0,kmh:0,seen:false};
 const D2R=Math.PI/180;
 export const egoSpeed=()=>EGO.v;
 // snelheid van het referentiepunt (voorbumper) in de wereld
@@ -53,6 +57,18 @@ export function stepDrive(dt,autoCmd){
     return;
   }
   EGO.vyRate=0;
+  if(EGO.mode==='manual'&&DISP.active){
+    let gas=DISP.gas,brake=Math.max(DISP.brake,DISP.stop||INP.stop?1:0);
+    if(DISP.timeout){gas=0;brake=Math.max(brake,0.6);}
+    let accR=null;
+    if(DISP.rev&&!DISP.timeout){   // achteruit: eerst stilstaan, daarna rijdt gas achteruit (max 4 m/s)
+      if(EGO.v>0.05)brake=Math.max(brake,1);else{accR=brake>0?(EGO.v<-0.05?9*brake:0):-2*gas-(EGO.v<-0.05?-0.35:0);gas=0;}}
+    EGO.gas=gas;EGO.brake=brake;
+    bicycle(dt,accR!==null?accR:pedalAcc(gas,brake),DISP.steer*30*D2R);
+    if(DISP.rev&&EGO.v<-4)EGO.v=-4;
+    if(!DISP.rev&&EGO.v<0&&gas>0)EGO.v=0;
+    return;
+  }
   if(EGO.mode==='manual'){
     let gas=INP.up?1:0,brake=INP.down||INP.stop?1:0;
     // achteruit: rem ingedrukt houden bij stilstand → na 0,4 s achteruit rijden (zolang ingedrukt)
@@ -62,9 +78,12 @@ export function stepDrive(dt,autoCmd){
     const st=(INP.left?1:0)-(INP.right?1:0);
     bicycle(dt,revHold>0.4&&INP.down?0:pedalAcc(gas,brake),st*30*D2R);
   }else{
-    const cmd=autoCmd||{acc:0,steer:0};EGO.gas=Math.max(0,cmd.acc)/3;EGO.brake=Math.max(0,-cmd.acc)/9;
-    bicycle(dt,Math.max(-9.5,Math.min(3,cmd.acc)),cmd.steer);
+    const cmd=autoCmd||{acc:0,steer:0};let acc=cmd.acc;
+    if(DISP.active){if(DISP.timeout)acc=Math.min(acc,-3);if(DISP.brake>0)acc=Math.min(acc,-9*DISP.brake);if(DISP.stop)acc=-9;}   // rempedaal en noodstop gaan voor
+    EGO.gas=Math.max(0,acc)/3;EGO.brake=Math.max(0,-acc)/9;
+    bicycle(dt,Math.max(-9.5,Math.min(3,acc)),cmd.steer);
     if(EGO.v<0)EGO.v=0;
   }
 }
+export function resetDisp(){Object.assign(DISP,{active:false,mode:0,gas:0,brake:0,steer:0,rev:false,stop:false,cnt:-1,stuck:0,last:0,timeout:false,bits:0,kmh:0,seen:false});}
 export function resetDrive(){EGO.v=0;EGO.steer=0;EGO.w=0;EGO.acc=0;EGO.gas=0;EGO.brake=0;revHold=0;}

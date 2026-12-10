@@ -136,9 +136,18 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 .pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,auto);gap:6px;touch-action:none;user-select:none}
 .pad button{font:600 15px var(--f-body);padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
 .pad button.on{background:var(--acc);color:var(--surface)}
-.dash{position:absolute;left:12px;bottom:172px;min-width:150px;max-width:280px;font:11px/1.45 var(--f-mono);opacity:.92;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:6px;padding:6px 10px;pointer-events:none;font-variant-numeric:tabular-nums}
-.dash .spd{font:700 26px/1.1 var(--f-display)}
-.dash .bar{display:inline-block;height:7px;border-radius:2px;vertical-align:1px}
+.dash{position:absolute;left:12px;bottom:172px;width:218px;font:11px/1.4 var(--f-mono);background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--line);border-radius:8px;padding:6px 10px 8px;pointer-events:none;font-variant-numeric:tabular-nums;z-index:2}
+.dash .dtop{display:flex;align-items:flex-end;gap:6px}.dash .gauge{width:104px;height:56px;flex:none}
+.dash .gauge path{fill:none;stroke-width:7;stroke-linecap:round}.dash .g0{stroke:var(--line)}.dash .g1{stroke:var(--fg);stroke-dasharray:0 100}
+.dash .gt line{stroke:var(--muted);stroke-width:1}.dash .needle{stroke:var(--bad);stroke-width:2;stroke-linecap:round}.dash .hub{fill:var(--fg)}.dash .gl{font-size:7px;fill:var(--muted)}
+.dash .dspd{display:flex;flex-direction:column;line-height:1}.dash .dspd b{font:700 26px/1 var(--f-display)}.dash .dspd span,.dash .dspd i{font-size:10px;color:var(--muted);font-style:normal}
+.dash .drow{display:flex;align-items:center;gap:6px;margin-top:3px}.dash .drow>span:first-child{width:34px;color:var(--muted)}
+.dash .dbar{flex:1;height:7px;background:var(--line);border-radius:3px;overflow:hidden}.dash .dbar i{display:block;height:100%;width:0}.dash .dbar .gas{background:var(--ok)}.dash .dbar .brk{background:var(--bad)}
+.dash .wheel{width:18px;height:18px}.dash .wheel circle,.dash .wheel line{fill:none;stroke:var(--fg);stroke-width:2.2}
+.dash .dmode{margin-top:5px;padding-top:4px;border-top:1px dashed var(--line)}
+.dash .lamps{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.dash .lamps span{font-size:9px;padding:1px 4px;border-radius:3px;border:1px solid var(--line);color:var(--muted);opacity:.45}
+.dash .lamps span.on{opacity:1;color:#fff;background:var(--bad);border-color:var(--bad)}.dash .lamps #lAeb.on,.dash .lamps #lDisp.on{background:var(--ok);border-color:var(--ok)}.dash .lamps span.bad{opacity:1;color:#fff;background:var(--bad);border-color:var(--bad)}
+.dash .dwhy{margin-top:4px}
 .dash .ns{color:#fff;background:var(--bad);border-radius:4px;padding:1px 6px;font-weight:600}
 
 /* inzicht (core/insight.js): bovenaanzicht van de wagen, legende, werking van het autonome systeem */

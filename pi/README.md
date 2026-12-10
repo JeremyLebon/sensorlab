@@ -128,7 +128,9 @@ zet `usb_max_current_enable=1` (geen USB-PD). Onderspanning toont `/diag` meteen
 ## Bediening vanaf de CR1140
 
 Het display kan `SIM_BESTURING` (ID `0x100`) sturen: byte 0 bit 0 rijden, bit 1 nat wegdek, bit 2 stof; byte 1 regen
-(0–100 %), byte 2 mist (0–200 %), byte 3 rijsnelheid (km/h). Zie `docs/can.md`.
+(0–100 %), byte 2 mist (0–200 %), byte 3 rijsnelheid (km/h). Met `SIM_RIJDEN` (`0x101`, elke 50 ms, met alive-teller en
+waakhond) rijdt het display de wagen met knoppen: modus, gas, rem, stuur, achteruit, rijstrook, noodstop. Elke post
+zendt `SIM_VOERTUIG` (`0x170`) met snelheid, stuur en toestand terug. Zie `docs/can.md`.
 
 ## Testen zonder Pi
 

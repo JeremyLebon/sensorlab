@@ -46,6 +46,22 @@ Een solid-state lidar (120°) vult enkel sectoren 0, 1 en 7; de rest blijft `0xF
 `SIM_BESTURING` (`0x100`): de CR1140 kan de simulator bedienen. Enkel een gewijzigde waarde wordt toegepast; zo kan
 je in de simulator ook zelf nog bijsturen zolang het display hetzelfde frame blijft sturen.
 
+**Rijden met de knoppen van het display:** `SIM_RIJDEN` (`0x101`), elke 50 ms.
+- **Modus:** byte 0 kiest wie rijdt: 0 = de laptop (het display bestuurt niet), 1 = manueel, 2 = cruise, 3 = autonoom.
+  Zolang het display bestuurt, gaat het voor op het toetsenbord van de laptop.
+- **Manueel:** gas en rem in %. Stuur −100…+100 % (+ = links): een knop zendt bv. +100 zolang hij ingedrukt is, en 0 bij
+  loslaten. Het stuur draait met een begrensde snelheid en veert bij 0 terug naar rechtdoor. De maximale stuuruitslag
+  daalt met de snelheid. Achteruit (bit 0 van byte 4): eerst stilstaan, daarna rijdt gas achteruit (max. 4 m/s).
+- **Cruise en autonoom:** gewenste snelheid in byte 5 en rijstrookwissel met bit 1 en 2 (werkt bij de overgang 0 → 1).
+  Het rempedaal en de noodstop (bit 3) gaan altijd voor.
+- **Waakhond, zoals bij drive-by-wire:** byte 7 is een alive-teller die bij elk frame 1 hoger moet zijn. Komt er
+  300 ms geen frame, of verandert de teller 3 frames lang niet, dan meldt de simulator DISPLAY TIME-OUT en remt de wagen
+  tot stilstand. Zodra er weer geldige frames komen, bestuurt het display opnieuw.
+
+**Toestand van de wagen naar het display:** `SIM_VOERTUIG` (`0x170`), 20 Hz, op elke post, los van de rol van de post.
+Snelheid, stuur, modus, wie bestuurt, toestand van het autonome systeem, botsing, noodrem, time-out, afstand tot het
+dichtste obstakel en een alive-teller: genoeg voor een rijscherm op de CR1140.
+
 ## Ultrasoon, GNSS, IMU en camera
 
 - `US_VOOR` / `US_ACHTER` / `US_ZIJ`: per sensor de gemeten afstand van de eerste echo, van links naar rechts. `0xFFFF` = geen echo (of dode zone).
@@ -268,6 +284,24 @@ Licht (0 dag, 1 nacht, 2 tegenlicht), zicht en waarschuwing rijstrook verlaten (
 | 1–2 | Zicht (`zicht`) | uint16 | 1 | m |
 | 3 | Rijstrook verlaten (`ldw`) | uint8 | 1 |  |
 
+### 0x170 SIM_VOERTUIG · 20 Hz
+
+Van de simulator naar het display: toestand van de eigen wagen, op elke post, 20 Hz. (Eigen wagen)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0–1 | Snelheid (− = achteruit) (`snelheid`) | int16 | 0,1 | km/h |
+| 2 | Stuur (+ = links) (`stuur`) | int8 | 1 | % |
+| 3, bit 0–6 | Modus (bit 0–6: 0 cruise, 1 manueel, 2 autonoom) (`modus`) | bits | – |  |
+| 3, bit 7 | Display bestuurt (bit 7) (`display`) | bit | – |  |
+| 4 | Autonoom: 0 uit, 1 vrij, 2 volgen, 3 op zicht, 4 bocht, 5 noodrem, 6 overnemen, 7 veilig stoppen (`toestand`) | uint8 | 1 |  |
+| 5, bit 0 | Rijdt (bit 0) (`rijdt`) | bit | – |  |
+| 5, bit 1 | Botsing (bit 1) (`botsing`) | bit | – |  |
+| 5, bit 2 | Noodrem actief (bit 2) (`noodrem`) | bit | – |  |
+| 5, bit 3 | Display time-out (bit 3) (`timeout`) | bit | – |  |
+| 6 | Afstand tot het dichtste obstakel in het rijpad (0xFF = geen) (`obstakel`) | uint8 | 1 | m |
+| 7 | Alive-teller (0–254) (`alive`) | uint8 | 1 |  |
+
 ### 0x100 SIM_BESTURING
 
 Van het display naar de simulator. Enkel een gewijzigde waarde wordt toegepast, zodat je in de simulator ook zelf nog kunt bijsturen. (Display → simulator)
@@ -281,4 +315,20 @@ Van het display naar de simulator. Enkel een gewijzigde waarde wordt toegepast, 
 | 2 | Mist (0–200 %, 100 = dichte mist ±38 m zicht, 200 = zeer dichte mist ±19 m) (`mist`) | uint8 | 1 | % |
 | 3 | Rijsnelheid (5–144 km/h) (`snelheid`) | uint8 | 1 | km/h |
 
+### 0x101 SIM_RIJDEN · 20 Hz
 
+Van het display naar de simulator: rijden met de knoppen. Elke 50 ms zenden. Zonder frame binnen 300 ms, of met een alive-teller die niet verandert, remt de wagen tot stilstand. (Display → simulator)
+
+| Byte | Signaal | Type | Schaal | Eenheid |
+|---|---|---|---|---|
+| 0 | Modus (0 display bestuurt niet, 1 manueel, 2 cruise, 3 autonoom) (`modus`) | uint8 | 1 |  |
+| 1 | Gaspedaal (0–100 %) (`gas`) | uint8 | 1 | % |
+| 2 | Rempedaal (0–100 %) (`rem`) | uint8 | 1 | % |
+| 3 | Stuur (−100…+100 %, + = links; 0 = het stuur veert terug) (`stuur`) | int8 | 1 | % |
+| 4, bit 0 | Achteruit (bit 0) (`achteruit`) | bit | – |  |
+| 4, bit 1 | Rijstrook naar links (bit 1, bij 0 → 1) (`strook_links`) | bit | – |  |
+| 4, bit 2 | Rijstrook naar rechts (bit 2, bij 0 → 1) (`strook_rechts`) | bit | – |  |
+| 4, bit 3 | Noodstop (bit 3) (`noodstop`) | bit | – |  |
+| 4, bit 4 | Noodremassistent aan (bit 4) (`aeb`) | bit | – |  |
+| 5 | Gewenste snelheid cruise/autonoom (0 = ongewijzigd) (`snelheid`) | uint8 | 1 | km/h |
+| 7 | Alive-teller (+1 per frame) (`alive`) | uint8 | 1 |  |

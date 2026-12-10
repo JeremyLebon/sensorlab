@@ -16,7 +16,8 @@ Gedrag op de bus
   - Vast ritme: de brug zendt elk CAN-ID zelf op zijn frequentie (die de simulator in zijn hello meegeeft) met
     de laatste data. Haperende wifi of een trage laptop verandert het ritme op de bus dus niet. Komt er langer dan TIMEOUT s niets binnen voor een ID, dan stopt de brug met dat ID:
     het display ziet een echte time-out (laptop weg, browser dicht).
-  - Rol: de post zendt enkel de frames van zijn sensor (ID-blok, zie ROLES). Rol "alle" laat alles door.
+  - Rol: de post zendt enkel de frames van zijn sensor (ID-blok, zie ROLES), plus de toestand van de wagen
+    (0x170, SIM_VOERTUIG). Rol "alle" laat alles door.
   - Bitrate: bij het starten en bij een wijziging zet de brug can0 zelf op de gekozen bitrate (ip link, vraagt
     NET_ADMIN; in de container via cap_add).
 
@@ -54,6 +55,7 @@ ROLES = {               # ID-blok per rol (zie docs/can.md)
     "lidar": (0x110, 0x11F), "radar": (0x120, 0x12F), "ultra": (0x130, 0x13F),
     "gnss": (0x140, 0x14F), "imu": (0x150, 0x15F), "cam": (0x160, 0x16F), "alle": (0x000, 0x7FF),
 }
+VEHICLE = (0x170, 0x17F)  # SIM_VOERTUIG e.a.: hoort bij geen sensor, elke post zendt het
 ROLE_LABEL = {"lidar": "Lidar", "radar": "Radar", "ultra": "Ultrasoon", "gnss": "GNSS + odometrie",
               "imu": "IMU", "cam": "Camera", "alle": "Alle sensoren"}
 BITRATES = (125000, 250000, 500000, 1000000)
@@ -239,6 +241,8 @@ class Bridge:
 
     # -- zenden --
     def allowed(self, arb):
+        if VEHICLE[0] <= arb <= VEHICLE[1]:      # toestand van de eigen wagen: op elke post
+            return True
         lo, hi = ROLES[self.cfg.rol]
         return lo <= arb <= hi
 

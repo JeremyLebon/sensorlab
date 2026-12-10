@@ -57,6 +57,19 @@ const st = await page.evaluate(() => ({rain: window.__sim.S.rain, wet: window.__
 ok(st.rain === 0.8 && st.wet && st.drive && st.speed === 20 && !st.dust, `SIM_BESTURING toegepast: regen ${st.rain}, nat ${st.wet}, rijden ${st.drive}, ${st.speed} m/s, stof ongewijzigd`);
 const dbc = await page.evaluate(() => window.__sim.can().dbc);
 ok(/BO_ 272 LIDAR_SECT_1: 8 SENSORLAB/.test(dbc) && /SG_ sector_0 : 0\|16@1\+ \(0\.01,0\)/.test(dbc) && /SG_ vr : 32\|16@1- \(0\.01,0\)/.test(dbc), 'DBC: LIDAR_SECT_1 (0x110) met sector_0, signed vr bij de radar');
+// rijden vanaf het display: SIM_RIJDEN (0x101) → manueel, gas, stuur links; SIM_VOERTUIG (0x170) terug
+const seenD = await peer('2.5', 'rijden');
+const dv = await page.evaluate(() => { const s = window.__sim; return {mode: s.EGO.mode, v: s.EGO.v, steer: s.EGO.steer, aeb: s.S.aeb}; });
+ok(dv.mode === 'manual' && dv.v > 2 && dv.steer > 0.1 && dv.aeb, `SIM_RIJDEN: manueel, ${dv.v.toFixed(1)} m/s, stuur ${(dv.steer * 57.3).toFixed(0)}° naar links`);
+const vf = seenD['0x170'] || {n: 0, data: [0, 0]};
+const vkmh = ((vf.data[0] + 256 * vf.data[1]) << 16 >> 16) * 0.1;
+ok(vf.n >= 30 && vkmh > 5 && (vf.data[3] & 0x7f) === 1 && (vf.data[3] & 0x80), `SIM_VOERTUIG op de bus: ${vf.n}× in 2,5 s, ${vkmh.toFixed(1)} km/h, manueel, display bestuurt`);
+await sleep(600);
+const dt2 = await page.evaluate(() => { const s = window.__sim; return {to: s.DISP.timeout, brake: s.EGO.brake}; });
+ok(dt2.to && dt2.brake >= 0.6, 'waakhond: geen SIM_RIJDEN meer → DISPLAY TIME-OUT, de wagen remt');
+await page.evaluate(() => window.__sim.applyState({world: 'street'}));
+await sleep(500);
+
 // diagnose-API
 const api = p => fetch('http://localhost:8081' + p).then(r => r.json());
 let st2 = await api('/api/status');
