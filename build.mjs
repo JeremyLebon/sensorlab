@@ -2,11 +2,22 @@
 //   dist/sensorlab.html      offline, alles inline (three gebundeld) → Toledo-upload / GitHub Pages
 //   dist/sensorlab-cdn.html  three via importmap (jsDelivr) + Google Fonts → claude.ai-artifact
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
+import {execSync} from 'node:child_process';
 import {build} from 'esbuild';
 
 const rd = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const pkg = JSON.parse(rd('./package.json'));
-const stamp = `sensorlab ${pkg.version} · build ${new Date().toISOString().slice(0, 10)}`;
+// versie uit git: commit van de broncode (dist/ telt niet mee) + "+" als er nog niet-gecommitte wijzigingen zijn
+const git = a => { try { return execSync('git ' + a, {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim(); } catch { return ''; } };
+const now = new Date(), two = n => String(n).padStart(2, '0');
+const BUILD = {
+  commit: git('rev-parse --short HEAD') || 'onbekend',
+  dirty: !!git('status --porcelain -- src build.mjs package.json'),
+  branch: git('rev-parse --abbrev-ref HEAD'),
+  date: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}:${two(now.getMinutes())}`,
+  version: pkg.version,
+};
+const stamp = `sensorlab ${pkg.version} · ${BUILD.commit}${BUILD.dirty ? '+' : ''} · build ${BUILD.date}`;
 mkdirSync(new URL('./dist/', import.meta.url), {recursive: true});
 const three = {'three/addons': './node_modules/three/examples/jsm'};
 
@@ -18,7 +29,7 @@ const workerPlugin = {name: 'lidar-worker', setup(b) {
   b.onResolve({filter: /^virtual:lidar-worker$/}, a => ({path: a.path, namespace: 'lw'}));
   b.onLoad({filter: /.*/, namespace: 'lw'}, () => ({contents: 'export default ' + JSON.stringify(workerText) + ';', loader: 'js'}));
 }};
-const common = {entryPoints: ['src/main.js'], bundle: true, write: false, legalComments: 'none', target: 'es2020', banner: {js: `/* ${stamp} */`}, plugins: [workerPlugin]};
+const common = {entryPoints: ['src/main.js'], bundle: true, write: false, legalComments: 'none', target: 'es2020', banner: {js: `/* ${stamp} */`}, define: {__BUILD__: JSON.stringify(BUILD)}, plugins: [workerPlugin]};
 
 const shell = rd('./src/index.html');
 const cssText = rd('./src/core/style.css');

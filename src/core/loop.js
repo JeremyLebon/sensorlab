@@ -18,7 +18,6 @@ import {autonomy,A} from './autonomy.js';
 import {stepTraffic,egoCollide,CRASH} from './traffic.js';
 
 let last=performance.now(),dashT=0;
-// dashboard rechtsboven in de 3D-wereld: snelheid, pedalen, stuur, beslissing van de autonome modus
 /* mini-dashboard (linksonder in de 3D-wereld): snelheidsmeter, gas en rem, stuur, rijmodus en wie bestuurt
    (laptop of display, met de waakhond), waarschuwingslampjes en de beslissing van het autonome systeem.
    Eén keer opgebouwd, daarna enkel waarden en klassen bijwerken. */
