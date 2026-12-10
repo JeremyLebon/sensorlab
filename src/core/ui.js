@@ -9,6 +9,7 @@ import {updateFog} from './weather.js';
 import {applyLight} from './light.js';
 import {view,setView} from './camera.js';
 import {SENSORS,SMAP} from './sensors.js';
+import {applyPerf} from './layout.js';
 import {INP,resetDrive} from './drive.js';
 import {CONFIGS,resetAutonomy} from './autonomy.js';
 const CTRL={env:[]};   // tabblad Sensor komt uit sensor.params (sleutels met prefix "<id>.")
@@ -37,7 +38,8 @@ CTRL.env=[
    {k:'wet',t:'chk',label:'Nat wegdek (spiegelend)'},
    {k:'interf',t:'chk',label:'Storing door andere lidar'}]},
   {g:'Weergave',items:[
-   {k:'objects',t:'sel',label:'Objecten',opts:[['full','Volledig'],['ghost','Doorschijnend'],['hidden','Verborgen (enkel punten)']]}]}
+   {k:'objects',t:'sel',label:'Objecten',opts:[['full','Volledig'],['ghost','Doorschijnend'],['hidden','Verborgen (enkel punten)']]},
+   {k:'perf',t:'sel',label:'Prestaties',opts:[['normaal','Normaal (60 beelden/s)'],['zuinig','Zuinig: 30 beelden/s, minder scherp (trage laptop, batterij)']]}]}
  ];
 // sleutel "lidar.err.yaw" → sensortoestand lidar.state.err.yaw; zonder sensorprefix → S
 function root(k){const p=k.split('.'),s=SMAP[p[0]];return s?[s.state,p.slice(1)]:[S,p];}
@@ -84,6 +86,7 @@ function onChange(k){
   if(k==='acfg'&&CONFIGS[S.acfg].use){Object.assign(S.ause,CONFIGS[S.acfg].use);applyConfigPresets();}
   if(k.startsWith('ause.'))S.acfg='custom';
   if(k==='objects')applyObjMode();
+  if(k==='perf'){applyPerf();try{localStorage.setItem('sensorlab.perf',S.perf);}catch{/* geen opslag */}}
   if(k==='fog')updateFog();
   if(k==='wet')themeColors();
   if(k==='light'||k==='sunAz'||k==='moon')applyLight();

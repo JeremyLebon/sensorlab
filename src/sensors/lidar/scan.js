@@ -27,7 +27,7 @@ function getPool(){
   if(typeof Worker==='undefined'||!workerSrc)return pool;
   try{
     const url=URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'}));
-    const n=Math.max(1,Math.min(6,(navigator.hardwareConcurrency||2)-1));
+    const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));
     for(let i=0;i<n;i++){const w=new Worker(url);w.busy=0;w.ver=-1;w.onmessage=onResult;w.onerror=onWorkerError;pool.push(w);}
   }catch{pool=[];}
   return pool;

@@ -3,7 +3,9 @@
    S = wereld, weer, voertuig. De toestand van elke sensor staat in sensors/<id>/state.js. */
 export const S={world:'street',light:'dag',sunAz:40,moon:'0.5',rain:0,fog:0,dust:false,dustD:0.6,wet:false,interf:false,speed:8,objects:'full',
   ped:{x:12,y:1.2},dog:{x:7,y:-1.8},vx:0,vy:0,
-  acfg:'waymo',ause:{lidar:true,radar:true,ultra:true,gnss:true,cam:true},aeb:true,groundSeg:true};
+  acfg:'waymo',ause:{lidar:true,radar:true,ultra:true,gnss:true,cam:true},aeb:true,groundSeg:true,
+  perf:'normaal'};   // prestaties: normaal | zuinig (core/layout.js applyPerf, core/loop.js); blijft bewaard per browser
+try{if(localStorage.getItem('sensorlab.perf')==='zuinig')S.perf='zuinig';}catch{/* geen opslag (bv. file:// in sommige browsers) */}
 // rijmodus (cruise/manual/auto), snelheid v, stuurhoek steer, gierhoeksnelheid w; rijstrookwissel: target, vyRate
 export const EGO={yaw:0,vyRate:0,target:0,mode:'cruise',v:0,steer:0,w:0,acc:0,gas:0,brake:0,z:0,pitch:0};
 export const BASE=JSON.parse(JSON.stringify(S));

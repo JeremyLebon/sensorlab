@@ -129,6 +129,8 @@ Wereldcoördinaten: x vooruit, y links, z omhoog (zoals ROS). Three.js gebruikt 
 
 ## Prestaties
 
+**Geheugen en GPU:** pixeldichtheid begrensd op 1,5× (`applyPerf` in `core/layout.js`), verborgen vensters krijgen een tekenbuffer van 1×1 (anders houdt elke WebGL-context zijn laatste multisample-buffer vast). Instelling Weergave → Prestaties (`S.perf`, bewaard in localStorage, blijft over experimenten heen): zuinig = 1× pixeldichtheid en ±30 beelden/s (`frame()` slaat beelden over). Gemeten (headless, 1600×950 op 2×, min. lege browser): ±830 MB → ±555 MB (normaal) → ±465 MB (zuinig). Volgende stap indien nodig: WebGL-contexten pas aanmaken als een venster voor het eerst getoond wordt, en dure sensoren (radar, lidar, ultrasoon, camera) niet laten rekenen als ze nergens gebruikt worden.
+
 **Web workers (af).**
 - `sensors/lidar/rays.js` is de rekenkern: kolommen meten, als zuivere functie zonder three.js of DOM. Hij draait op de main thread én in `sensors/lidar/worker.js`.
 - `build.mjs` bundelt de worker apart en biedt hem aan als tekst via de virtuele module `virtual:lidar-worker`. `scan.js` start hem als Blob-URL.

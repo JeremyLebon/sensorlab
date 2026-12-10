@@ -5,7 +5,7 @@ import {W,TDX,buildWorld,walkPos,groundH} from './world.js';
 import {renderer,scene,camera,controls,veh,buildWorldMeshes,themeColors} from './scene.js';
 import {updateRain,updateDust,updateFog} from './weather.js';
 import {view,setView,followCams,camSync,camSyncX} from './camera.js';
-import {resize,setLayout,buildLayoutButtons,VIS} from './layout.js';
+import {resize,setLayout,buildLayoutButtons,VIS,applyPerf} from './layout.js';
 import {buildPanels} from './panels.js';
 import {buildControls,syncControls,setMode} from './ui.js';
 import {applyState,buildExps,EXPS} from './experiments.js';
@@ -53,6 +53,7 @@ function dash(){const now=performance.now();if(now-dashT<100)return;dashT=now;co
   else if(!cr&&A.state!=='uit')why='<b>'+A.state+'</b>'+(A.obst||A.state==='op zicht'||A.state==='bocht'||A.state==='NOODREM'||A.state==='OVERNEMEN'||A.state==='VEILIG STOPPEN'?' · '+A.why+(A.ttc?' · TTC '+A.ttc.toFixed(1)+' s':''):'')+(EGO.mode==='auto'?'<br>rijstrook: '+A.lat:'');
   $('dWhy').innerHTML=why;$('dWhy').hidden=!why;}
 function frame(now){
+  if(S.perf==='zuinig'&&now-last<30){requestAnimationFrame(frame);return;}   // zuinig: ±30 beelden/s
   const dt=Math.min(0.1,(now-last)/1000);last=now;
   camSync();
   // eigen wagen (core/drive.js): cruise, manueel of autonoom. Noodrem: autonoom altijd, manueel als AEB aanstaat.
@@ -90,7 +91,7 @@ export function start(){
   new ResizeObserver(resize).observe($('viewsBox'));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeColors();updateFog();});
   buildPanels();buildLayoutButtons();buildControls();buildExps();syncControls();
-  buildWorld();buildWorldMeshes();F.worldDirty=false;resize();setView('free');for(const s of SENSORS)if(s.init)s.init();
+  buildWorld();buildWorldMeshes();F.worldDirty=false;applyPerf();setView('free');for(const s of SENSORS)if(s.init)s.init();
   initCan();initInsight();applyLight();
   setLayout(innerWidth<860?['world']:['world','lidar']);   // meer vensters via de knoppen bovenaan
   requestAnimationFrame(frame);

@@ -4,6 +4,7 @@
 import {$} from './util.js';
 import {stage,renderer,camera} from './scene.js';
 import {SENSORS} from './sensors.js';
+import {S} from './state.js';
 export const VIS=new Set(['world']);
 const sensorViews=()=>SENSORS.flatMap(s=>s.views||[]);
 export function buildLayoutButtons(){
@@ -23,6 +24,15 @@ export function setLayout(spec){
   document.querySelectorAll('#layoutSeg button').forEach(b=>b.classList.toggle('on',VIS.has(b.dataset.p)));
   requestAnimationFrame(resize);
 }
+// Een verborgen venster krijgt een tekenbuffer van 1×1 pixel: anders houdt elke WebGL-context zijn laatste (grote,
+// multisample) buffer vast in het geheugen.
 export function resize(){
   const list=[{stage,renderer,camera},...sensorViews()];
-  for(const v of list){const b=v.stage.getBoundingClientRect();if(b.width<2)continue;v.renderer.setSize(b.width,b.height,false);v.camera.aspect=b.width/Math.max(1,b.height);v.camera.updateProjectionMatrix();}}
+  for(const v of list){const b=v.stage.getBoundingClientRect();if(b.width<2){if(v.renderer.setSize)v.renderer.setSize(1,1,false);continue;}
+    v.renderer.setSize(b.width,b.height,false);v.camera.aspect=b.width/Math.max(1,b.height);v.camera.updateProjectionMatrix();}}
+// Prestaties: normaal = scherp tot 1,5× pixeldichtheid (een 4K- of retinascherm rekent anders 4× zoveel pixels),
+// zuinig = 1× pixeldichtheid en 30 beelden/s (core/loop.js).
+export function applyPerf(){
+  const pr=S.perf==='zuinig'?1:Math.min(window.devicePixelRatio||1,1.5);
+  for(const v of [{renderer},...sensorViews()])if(v.renderer&&v.renderer.setPixelRatio)v.renderer.setPixelRatio(pr);
+  resize();}
