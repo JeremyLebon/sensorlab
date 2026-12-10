@@ -12,7 +12,8 @@ browser van de laptop; de Pi serveert enkel de pagina en geeft de CAN-frames doo
 
 Gedrag op de bus
   - Eén bestuurder per post: de eerste laptop die frames stuurt, bestuurt de post. Andere laptops kijken mee
-    (hun frames gaan niet op de bus) tot ze de besturing overnemen ({"type": "take"}).
+    (hun frames gaan niet op de bus) tot ze de besturing overnemen ({"type": "take"}). Zendt de bestuurder langer
+    dan TIMEOUT s niets (tabblad op de achtergrond, laptop dicht), dan neemt een laptop die wel zendt automatisch over.
   - Vast ritme: de brug zendt elk CAN-ID zelf op zijn frequentie (die de simulator in zijn hello meegeeft) met
     de laatste data. Haperende wifi of een trage laptop verandert het ritme op de bus dus niet. Komt er langer dan TIMEOUT s niets binnen voor een ID, dan stopt de brug met dat ID:
     het display ziet een echte time-out (laptop weg, browser dicht).
@@ -273,6 +274,12 @@ class Bridge:
         cl.rx += 1
         cl.last_rx = time.monotonic()
         if self.ctl is None:                       # eerste laptop die zendt, bestuurt de post
+            self.ctl = cl
+            asyncio.ensure_future(self.push_roles())
+        elif cl is not self.ctl and cl.last_rx - self.ctl.last_rx > TIMEOUT:
+            # de bestuurder zendt niet meer (tabblad op de achtergrond of geminimaliseerd: de browser pauzeert de
+            # simulatie) → een laptop die wel zendt, neemt automatisch over
+            log.info("besturing automatisch naar %s: %s zendt al %.1f s niets", cl.ip, self.ctl.ip, cl.last_rx - self.ctl.last_rx)
             self.ctl = cl
             asyncio.ensure_future(self.push_roles())
         if cl is not self.ctl:

@@ -96,6 +96,13 @@ await sleep(1500);
 const seen2 = await peer('2');
 const n2 = id => (seen2['0x' + id] || {}).n || 0;
 ok(n2('110') === 0 && n2('120') >= 36, `rol radar: lidar ${n2('110')}×, radar ${n2('120')}× in 2 s`);
+// bestuurder op de achtergrond: een verborgen tabblad krijgt geen requestAnimationFrame meer, de simulatie en het zenden
+// staan stil (hier nagebootst door rAF uit te schakelen) → de andere laptop neemt automatisch over
+await page2.evaluate(() => { window.requestAnimationFrame = () => 0; });
+let auto = true;
+try { await page.waitForFunction(() => window.__sim.can().C.ctl === true, null, {timeout: 6000}); } catch { auto = false; }
+const seenB = await peer('1.5');
+ok(auto && ((seenB['0x120'] || {}).n || 0) >= 20, `bestuurder op de achtergrond → andere laptop bestuurt automatisch (radar ${(seenB['0x120'] || {}).n || 0}× in 1,5 s)`);
 // diagnosepagina
 const dp = await browser.newPage();const dErr = [];dp.on('pageerror', e => dErr.push(String(e)));
 await dp.goto('http://localhost:8081/diag');await sleep(1500);

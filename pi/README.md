@@ -28,7 +28,9 @@ frames van zijn eigen sensor op de bus (ID-blok, zie `docs/can.md`).
 ## De brug
 
 - **Eén bestuurder per post.** De eerste laptop die frames stuurt, bestuurt de post. Een tweede laptop kijkt mee
-  (zijn frames gaan niet op de bus) tot hij in het tabblad CAN op **Besturing overnemen** klikt.
+  (zijn frames gaan niet op de bus) tot hij in het tabblad CAN op **Besturing overnemen** klikt. Staat de pagina van
+  de bestuurder op de achtergrond (ander tabblad, geminimaliseerd, laptop dicht), dan pauzeert de browser de simulatie;
+  na 1 s zonder frames neemt een andere open pagina automatisch over.
 - **Vast ritme.** De brug zendt elk frame zelf op zijn frequentie (lidar 10 Hz, radar 20 Hz, …) met de laatste
   waarde van de laptop. Haperende wifi of een trage laptop verandert het ritme op de bus niet.
 - **Time-out.** Komt er 1 s niets van de laptop (tabblad dicht, slaapstand, buiten bereik), dan stopt de brug met die
