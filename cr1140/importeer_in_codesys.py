@@ -94,7 +94,7 @@ VAR CONSTANT
 	ID_RIJDEN		: UDINT := 16#101;
 	ID_VOERTUIG		: UDINT := 16#170;
 	T_TAKT			: TIME := T#50MS;
-	DT				: REAL := 0.05;		(* s, = T_TAKT *)
+	TAKT_S			: REAL := 0.05;		(* s, = T_TAKT (DT is een sleutelwoord: DATE_AND_TIME) *)
 	T_RX_TIMEOUT	: TIME := T#300MS;
 	aTOESTAND		: ARRAY [0..7] OF STRING(16) := ['uit', 'vrij', 'volgen', 'op zicht', 'bocht', 'NOODREM', 'OVERNEMEN', 'VEILIG STOPPEN'];
 END_VAR
@@ -143,14 +143,14 @@ IF xZend THEN
 	IF usiModusVraag = 1 THEN
 		(* manueel: gas en rem lopen op zolang de knop ingedrukt is, loslaten = snel terug naar 0 *)
 		IF xUp AND NOT xDown THEN
-			rGas := MIN(100.0, rGas + rGasStijgen * DT);
+			rGas := MIN(100.0, rGas + rGasStijgen * TAKT_S);
 		ELSE
-			rGas := MAX(0.0, rGas - 200.0 * DT);
+			rGas := MAX(0.0, rGas - 200.0 * TAKT_S);
 		END_IF
 		IF xDown THEN
-			rRem := MIN(100.0, rRem + rRemStijgen * DT);
+			rRem := MIN(100.0, rRem + rRemStijgen * TAKT_S);
 		ELSE
-			rRem := MAX(0.0, rRem - 400.0 * DT);
+			rRem := MAX(0.0, rRem - 400.0 * TAKT_S);
 		END_IF
 		IF xLeft AND NOT xRight THEN
 			iStuur := 100;
