@@ -36,6 +36,7 @@ body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--f-body);display:f
 .brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
 .name{font:700 22px/1 var(--f-display);letter-spacing:.01em}
 .sub{font:500 12px var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.ver{font:400 10px var(--f-mono);color:var(--muted);text-decoration:none;opacity:.8}.ver:hover{text-decoration:underline;opacity:1}
 .layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
 .views{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));min-width:0;min-height:0}
 .stage{position:relative;min-width:0;min-height:420px;overflow:hidden}
@@ -196,7 +197,7 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="name">Sensorlab</span><span class="sub">Autonome mobiliteit &amp; AI · labo sensoren</span></div>
+  <div class="brand"><span class="name">Sensorlab</span><span class="sub">Autonome mobiliteit &amp; AI · labo sensoren</span><a class="ver" id="ver" target="_blank" rel="noopener"></a></div>
   <div class="seg" id="layoutSeg" role="group" aria-label="Vensters tonen"></div>
 </header>
 <main class="layout">
@@ -243,7 +244,10 @@ svg.sky .skt{fill:#9fb3bd;font:9px var(--f-mono)}
   </aside>
 </main>
 <script type="module">
-/* sensorlab 0.1.0 · build 2026-12-10 */
+/* sensorlab 0.1.0 · 37cb979 · build 2026-12-10 12:06 */
+
+// <define:__BUILD__>
+var define_BUILD_default = { commit: "37cb979", dirty: false, branch: "can-koppeling", date: "2026-12-10 12:06", version: "0.1.0" };
 
 // src/core/util.js
 var D2R = Math.PI / 180;
@@ -1098,8 +1102,8 @@ function buildPrims() {
       if (p.s === "box") {
         const c = Math.cos(p.yaw), s = Math.sin(p.yaw), pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [dx + p.cx + a * p.lx / 2 * c - b * p.ly / 2 * s, dy + p.cy + a * p.lx / 2 * s + b * p.ly / 2 * c]);
         for (let i = 0; i < 4; i++) {
-          const A2 = pts[i], B2 = pts[(i + 1) % 4];
-          P5.push({ k: 0, o: ob, pi, x1: A2[0], y1: A2[1], x2: B2[0], y2: B2[1], z0: p.z0, z1: p.z1 });
+          const A2 = pts[i], B3 = pts[(i + 1) % 4];
+          P5.push({ k: 0, o: ob, pi, x1: A2[0], y1: A2[1], x2: B3[0], y2: B3[1], z0: p.z0, z1: p.z1 });
         }
       } else if (p.s === "cyl") P5.push({ k: 1, o: ob, pi, cx: dx + p.cx, cy: dy + p.cy, r: p.r, z0: p.z0, z1: p.z1 });
       else P5.push({ k: 0, o: ob, pi, x1: dx + p.x1, y1: dy + p.y1, x2: dx + p.x2, y2: dy + p.y2, z0: p.z0, z1: p.z1 });
@@ -1886,20 +1890,20 @@ function layerEls() {
   return a;
 }
 function selfBlock(ox, oy, oz, dx, dy, tE) {
-  for (const B2 of VEHB) {
+  for (const B3 of VEHB) {
     let tmin = 0, tmax = 1e9;
     if (Math.abs(dx) < 1e-12) {
-      if (ox < B2.x0 || ox > B2.x1) continue;
+      if (ox < B3.x0 || ox > B3.x1) continue;
     } else {
-      let a = (B2.x0 - ox) / dx, b = (B2.x1 - ox) / dx;
+      let a = (B3.x0 - ox) / dx, b = (B3.x1 - ox) / dx;
       if (a > b) [a, b] = [b, a];
       tmin = Math.max(tmin, a);
       tmax = Math.min(tmax, b);
     }
     if (Math.abs(dy) < 1e-12) {
-      if (oy < B2.y0 || oy > B2.y1) continue;
+      if (oy < B3.y0 || oy > B3.y1) continue;
     } else {
-      let a = (B2.y0 - oy) / dy, b = (B2.y1 - oy) / dy;
+      let a = (B3.y0 - oy) / dy, b = (B3.y1 - oy) / dy;
       if (a > b) [a, b] = [b, a];
       tmin = Math.max(tmin, a);
       tmax = Math.min(tmax, b);
@@ -1907,7 +1911,7 @@ function selfBlock(ox, oy, oz, dx, dy, tE) {
     if (tE < -1e-9) tmax = Math.min(tmax, -oz / tE);
     if (tmax <= tmin) continue;
     const za = oz + tmin * tE, zb = oz + tmax * tE, lo = Math.min(za, zb), hi = Math.max(za, zb);
-    if (hi >= B2.z0 && lo <= B2.z1) return true;
+    if (hi >= B3.z0 && lo <= B3.z1) return true;
   }
   return false;
 }
@@ -7515,6 +7519,14 @@ function start() {
 }
 
 // src/main.js
+var B2 = typeof define_BUILD_default !== "undefined" ? define_BUILD_default : { commit: "dev", dirty: false, date: "", branch: "" };
+var ver = document.getElementById("ver");
+if (ver) {
+  ver.textContent = "versie " + B2.commit + (B2.dirty ? "+" : "") + (B2.date ? " \xB7 " + B2.date.slice(0, 10) : "");
+  ver.title = "Gebouwd uit commit " + B2.commit + (B2.branch ? " (branch " + B2.branch + ")" : "") + (B2.dirty ? " met nog niet-gecommitte wijzigingen" : "") + (B2.date ? ", " + B2.date : "");
+  if (B2.commit !== "dev" && B2.commit !== "onbekend") ver.href = "https://github.com/JeremyLebon/sensorlab/commit/" + B2.commit;
+}
+window.__build = B2;
 start();
 </script>
 </body>

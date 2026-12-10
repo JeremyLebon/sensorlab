@@ -12,7 +12,7 @@ Sensorsimulator voor het vak Autonome mobiliteit en AI (VIVES, start voorjaar 20
 
 ## Architectuur (stap 2: ES-modules + sensor-interface)
 
-Echte ES-modules met `import`/`export`. Startpunt `src/main.js` → `core/loop.js` (`start()`). `build.mjs` bundelt met esbuild:
+Echte ES-modules met `import`/`export`. **Versie:** `build.mjs` zet `__BUILD__` (commit uit git, '+' bij niet-gecommitte wijzigingen in `src`); de kopbalk toont "versie <commit>" met een link naar GitHub. Daarom eerst de broncode committen, dan bouwen en `dist/` apart committen. Startpunt `src/main.js` → `core/loop.js` (`start()`). `build.mjs` bundelt met esbuild:
 offline als IIFE met three inline, en een CDN-versie (ESM, three extern via een importmap).
 
 **Regels voor gedeelde toestand**
