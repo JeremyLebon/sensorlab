@@ -35,7 +35,7 @@ frames van zijn eigen sensor op de bus (ID-blok, zie `docs/can.md`).
   frames. Het display ziet dan een echte time-out, zoals bij een uitgevallen sensor.
 - **Rol.** Enkel de frames van de sensor van de post (`ROL=` in `sensorlab.conf`, of op `/diag`). `ROL=alle` laat
   alles door.
-- **Bitrate.** De brug zet `can0` zelf op de ingestelde bitrate (standaard 500 kbit/s), ook na een wijziging op `/diag`.
+- **Bitrate.** De brug zet `can0` zelf op de ingestelde bitrate (standaard 250 kbit/s), ook na een wijziging op `/diag`.
 
 ## Diagnose voor de docent: http://10.42.0.1/diag
 

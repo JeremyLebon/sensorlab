@@ -15,7 +15,7 @@ en als DBC via de knop **DBC downloaden**.
 - **In het labo:** elke post zet enkel de frames van zijn eigen sensor op de bus (rol van de post). De Pi zendt elk
   frame op een vaste frequentie (hieronder per sensor), ook als de wifi van de laptop even hapert. Is de laptop
   langer dan 1 s weg, dan stoppen de frames: het display moet dat als time-out (sensor uitgevallen) behandelen.
-- **Bitrate:** standaard 500 kbit/s (in te stellen per post).
+- **Bitrate:** standaard 250 kbit/s (in te stellen per post).
 
 Voorbeeld: `0x110` met data `A5 03 …` → sector 0 = `0x03A5` = 933 × 0,01 m = **9,33 m**.
 Voorbeeld signed: lateraal `57 FF` → `0xFF57` = 65367 − 65536 = −169 × 0,01 m = **−1,69 m** (rechts).

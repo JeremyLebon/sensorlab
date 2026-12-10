@@ -6,7 +6,7 @@
 
 1. **Project en bibliotheek:** project voor de CR1140 met het pakket "CODESYS for ifm ecomatDisplay". Voeg
    `ifmRawCAN` (namespace `ifmRCAN`) en `ifmDevice` toe in de bibliotheekbeheerder. `CAN_Enable` in het FB zet de
-   interface op 500 kbit/s, net als de labopost.
+   interface op 250 kbit/s, net als de labopost.
 2. **Code:** *Extra → Scripting → Execute Script File…* en kies `importeer_in_codesys.py`. Het script maakt
    `GVL_Toetsen`, `FB_SimRijden` en `PLC_PRG` aan onder de Application (of vervangt hun tekst als ze al bestaan).
    Met de hand kan ook: plak de `.st`-bestanden; bij `FB_SimRijden` gaat alles boven "Implementatie" in het

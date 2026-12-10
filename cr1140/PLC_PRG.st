@@ -5,7 +5,7 @@ VAR
 END_VAR
 
 fbRijden(	eChannel			:= ifmDevice.CAN_CHANNEL.CHAN_0,
-			eBaudrate			:= ifmDevice.CAN_BAUDRATE.KBAUD_500,
+			eBaudrate			:= ifmDevice.CAN_BAUDRATE.KBAUD_250,
 			xF1					:= GVL_Toetsen.xF1,
 			xF2					:= GVL_Toetsen.xF2,
 			xF3					:= GVL_Toetsen.xF3,

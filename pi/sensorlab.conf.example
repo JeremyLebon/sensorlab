@@ -4,7 +4,7 @@
 
 POST=1                  # nummer van de post: hostnaam post1, getoond op de pagina
 ROL=lidar               # lidar | radar | ultra | gnss | imu | cam | alle  (welke sensor deze post op de bus zet)
-BITRATE=500000          # CAN-bitrate: 125000 | 250000 | 500000 | 1000000
+BITRATE=250000          # CAN-bitrate: 125000 | 250000 | 500000 | 1000000
 PIN=1234                # docentencode voor de instellingen op /diag (leeg = geen code)
 # geen # gebruiken in waarden: alles na # is commentaar
 

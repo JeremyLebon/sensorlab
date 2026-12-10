@@ -26,7 +26,7 @@ Berichten op /ws (JSON, één object per bericht)
                     {"type": "hello", "ua": "...", "frames": [[272, "LIDAR_SECT_1", 10], ...]}
                     {"type": "take"}
   brug → simulator  ontvangen frames in hetzelfde formaat, {"type": "status", "text": "..."},
-                    {"type": "config", "post": 3, "rol": "lidar", "bitrate": 500000},
+                    {"type": "config", "post": 3, "rol": "lidar", "bitrate": 250000},
                     {"type": "role", "ctl": true, "clients": 2}
 
 Configuratie: /etc/sensorlab/sensorlab.conf (KEY=waarde, van de bootpartitie) en daarboven de wijzigingen van de
@@ -85,7 +85,7 @@ class Config:
         self.file = c
         self.post = int(c.get("POST", "0") or 0)
         self.rol = c.get("ROL", "alle").lower()
-        self.bitrate = int(c.get("BITRATE", "500000") or 500000)
+        self.bitrate = int(c.get("BITRATE", "250000") or 250000)
         self.pin = c.get("PIN", "")
         try:
             over = json.loads(self.state_path.read_text())

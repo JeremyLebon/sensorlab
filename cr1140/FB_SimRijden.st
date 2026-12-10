@@ -6,7 +6,7 @@
    Gewone CAN (11-bit ID, 8 bytes, Intel), geen J1939. Bytelayout: docs/can.md in de repo sensorlab.
 
    Bibliotheken: ifmRawCAN (namespace ifmRCAN: CAN_Enable, CAN_Tx, CAN_Rx) en ifmDevice (CAN_CHANNEL, CAN_BAUDRATE).
-   CAN_Enable zet de interface aan op 500 kbit/s. CAN_Tx zendt enkel op de takt van 50 ms (xEnable één cyclus TRUE),
+   CAN_Enable zet de interface aan op 250 kbit/s. CAN_Tx zendt enkel op de takt van 50 ms (xEnable één cyclus TRUE),
    niet elke PLC-cyclus: anders wordt de busbelasting veel te hoog.
 
    Knoppen (zie README.md voor de koppeling via de hotkeys van de visualisatie):
@@ -18,7 +18,7 @@
 FUNCTION_BLOCK FB_SimRijden
 VAR_INPUT
 	eChannel		: ifmDevice.CAN_CHANNEL := ifmDevice.CAN_CHANNEL.CHAN_0;		(* CAN-interface van de CR1140 *)
-	eBaudrate		: ifmDevice.CAN_BAUDRATE := ifmDevice.CAN_BAUDRATE.KBAUD_500;	(* zelfde bitrate als de labopost *)
+	eBaudrate		: ifmDevice.CAN_BAUDRATE := ifmDevice.CAN_BAUDRATE.KBAUD_250;	(* zelfde bitrate als de labopost *)
 	xF1				: BOOL;		(* knoppen: TRUE zolang ingedrukt *)
 	xF2				: BOOL;
 	xF3				: BOOL;
@@ -98,7 +98,7 @@ END_VAR
 (* Implementatie                                                                                              *)
 (* ---------------------------------------------------------------------------------------------------------- *)
 
-(* 0. CAN-interface aanzetten (500 kbit/s) *)
+(* 0. CAN-interface aanzetten (250 kbit/s) *)
 fbEnable(	xEnable		:= TRUE,
 			eChannel	:= eChannel,
 			eBaudrate	:= eBaudrate,

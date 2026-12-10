@@ -15,7 +15,7 @@ case "$ROL" in cam) SENSOR=camera;; ultra) SENSOR=ultrasoon;; "") SENSOR=post$PO
 SSID=$(conf SSID); SSID=${SSID:-sensorlab-$SENSOR}
 PSK=$(conf WACHTWOORD); KANAAL=$(conf KANAAL); KANAAL=${KANAAL:-36}
 LAND=$(conf LAND); LAND=${LAND:-BE}; ADRES=$(conf ADRES); ADRES=${ADRES:-10.42.0.1}
-BITRATE=$(conf BITRATE); BITRATE=${BITRATE:-500000}
+BITRATE=$(conf BITRATE); BITRATE=${BITRATE:-250000}
 IMAGE=$(conf IMAGE); IMAGE=${IMAGE:-nobel86/sensorlab-pi}; TAG=$(conf TAG); TAG=${TAG:-latest}
 
 # hostnaam
