@@ -159,6 +159,9 @@ Rekentijd op de main thread per volledige scan (headless Chrome, swiftshader): 1
 
 ## Open punten
 
+- **Afsluiten en herstarten vanuit `/diag`** (vraag van Nobel): knoppen *Afsluiten* en *Herstarten* in het blok Instellingen, met de docentencode (`PIN`). De container draait met beperkte rechten: via een kleine host-service of `systemctl poweroff` over D-Bus (logind), niet door de container `privileged` te maken.
+- **Aan/uit-knop van de Pi 5 testen onder Ubuntu** (`post1`): korte druk = afsluiten via logind (`HandlePowerKey=poweroff`, standaard). Op Ubuntu werkt de knop niet zonder `irqbalance` (Launchpad-bug 2057822): eventueel in `setup.sh` controleren.
+
 - Experimenten nalezen (Nobel).
 - Experimenten nalezen (Nobel): radar 16–22, ultrasoon 23–29, GNSS 30–34, IMU 35–38, camera 39–43.
 - Eventueel: montage met slepen in de 3D-wereld; GPU-lidar.
